@@ -11,7 +11,11 @@
          requests it; never used in the background. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Location permissions otherwise imply these as required, which drops
+         devices without location hardware from Play. -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
     <!-- Analytics never uses the advertising ID, ad services attribution or
          the Play install referrer that Firebase would otherwise add. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
