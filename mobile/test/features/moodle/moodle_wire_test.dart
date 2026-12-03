@@ -261,6 +261,42 @@ void main() {
     );
     expect(attendanceQr(url.replaceFirst('https:', 'http:')), isNull);
   });
+  test('quick check-in QR links are accepted and normalized', () {
+    const code =
+        'niuq1.1796257233.56f561af77355f29799cd0f458ace2a9b3196e62e20cc325e6baef99ec3b6002';
+    const link =
+        'https://euni.niu.edu.tw/local/niuattendancequick/qrcheckin.php?sessionid=4500&code=$code';
+    expect('${attendanceQr(link)}', link);
+    expect(isQuickCheckIn(attendanceQr(link)!), isTrue);
+    expect('${attendanceLink('掃這個 $link 。')}', link);
+    expect(attendanceQr('$link&sessionid=1'), isNull);
+    expect(attendanceQr(link.replaceFirst('4500', '0')), isNull);
+    expect(attendanceQr(link.replaceFirst('qrcheckin', 'qrdisplay')), isNull);
+    expect(attendanceQr(link.replaceFirst('euni.', 'evil.')), isNull);
+  });
+  test('quick check-in pages map to confirm, waiting and expired', () {
+    final original = attendanceQr(
+      'https://euni.niu.edu.tw/local/niuattendancequick/qrcheckin.php?sessionid=4500&code=niuq1.1.ab',
+    )!;
+    AttendanceOutcome page(String body) => attendanceOutcome(
+      original: original,
+      response: original,
+      body: body,
+      notifications: '',
+      hasForm: false,
+    );
+    expect(
+      page('確認 QR code 簽到\n系統已驗證您掃描的是目前有效的 QR code。請等待 3 秒後確認簽到。'),
+      AttendanceOutcome.requiresAction,
+    );
+    expect(
+      page('簽到已暫存\n您已通過本次驗證。若被抽中，畫面會自動切換至複核碼。'),
+      AttendanceOutcome.pending,
+    );
+    expect(page('複核碼 382'), AttendanceOutcome.requiresAction);
+    expect(page('此 QR code 已失效，請重新掃描'), AttendanceOutcome.expired);
+    expect(page(''), AttendanceOutcome.unknown);
+  });
   test('attendance success requires explicit notification on module view', () {
     final original = attendanceQr(
       'https://euni.niu.edu.tw/mod/attendance/attendance.php?qrpass=abc&sessid=5',

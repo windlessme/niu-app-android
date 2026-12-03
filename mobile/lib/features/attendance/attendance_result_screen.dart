@@ -113,6 +113,12 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
     super.dispose();
   }
 
+  /// The school's page needs the student, or must stay open while the teacher
+  /// may still ask for an on-site verification code.
+  bool get onPage =>
+      outcome == AttendanceOutcome.requiresAction ||
+      outcome == AttendanceOutcome.pending;
+
   bool get success =>
       outcome == AttendanceOutcome.recorded ||
       outcome == AttendanceOutcome.alreadyRecorded;
@@ -135,6 +141,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
     AttendanceOutcome.failed => 'M 園區沒有記錄這次點名。',
     AttendanceOutcome.unknown => 'M 園區沒有回傳可確認的結果。',
     AttendanceOutcome.requiresAction => '請在 M 園區頁面選擇出席狀態後送出。',
+    AttendanceOutcome.pending => '簽到已暫存，請留在這個畫面等老師完成點名設定。',
   };
 
   Future<void> inspect(InAppWebViewController web, WebUri? url) async {
@@ -202,9 +209,9 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
       outcome = next;
       message = notice.isEmpty ? _defaultMessage(next) : notice;
       resolvedAt = DateTime.now();
-      if (next == AttendanceOutcome.requiresAction) showWeb = true;
+      if (onPage) showWeb = true;
     });
-    if (next != AttendanceOutcome.requiresAction) {
+    if (!onPage) {
       success ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact();
     }
   }
@@ -247,8 +254,15 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Quick check-in codes expire within a minute and are meant for the
+    // classroom, so only Moodle's own attendance links are offered to share.
     final showShare =
-        success && error == null && !shareDismissed && !showWeb && !demo;
+        success &&
+        error == null &&
+        !shareDismissed &&
+        !showWeb &&
+        !demo &&
+        !isQuickCheckIn(widget.target);
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -260,7 +274,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
         titleSpacing: NiuSpacing.xs,
         title: const Text('點名結果'),
         actions: [
-          if (showWeb && outcome != AttendanceOutcome.requiresAction)
+          if (showWeb && !onPage)
             TextButton(
               onPressed: () => setState(() => showWeb = false),
               child: const Text('摘要'),
@@ -324,8 +338,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
                                   title: '無法完成點名',
                                   message: error!,
                                 )
-                              : outcome == null ||
-                                    outcome == AttendanceOutcome.requiresAction
+                              : outcome == null || onPage
                               ? _loading(context, canShowWeb: true)
                               : _summary(context),
                         ),

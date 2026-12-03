@@ -327,32 +327,56 @@ class AttendanceRepository {
   }
 }
 
+/// The school's quick check-in plugin, whose QR codes expire within a minute.
+const quickCheckInPath = '/local/niuattendancequick/qrcheckin.php';
+
+bool isQuickCheckIn(Uri uri) => uri.path == quickCheckInPath;
+
+/// Normalizes an attendance QR link: Moodle's `attendance.php?qrpass&sessid`
+/// or the quick check-in `qrcheckin.php?sessionid&code`.
 Uri? attendanceQr(String raw) {
   final u = Uri.tryParse(raw.trim());
   if (u == null ||
       u.scheme != 'https' ||
       u.host != 'euni.niu.edu.tw' ||
       u.port != 443 ||
-      u.userInfo.isNotEmpty ||
-      u.path.toLowerCase() != '/mod/attendance/attendance.php') {
+      u.userInfo.isNotEmpty) {
     return null;
   }
   final q = <String, List<String>>{};
   for (final e in u.queryParametersAll.entries) {
     q.putIfAbsent(e.key.toLowerCase(), () => []).addAll(e.value);
   }
-  if (q.length != 2 || q['qrpass']?.length != 1 || q['sessid']?.length != 1) {
+  final (path, secretKey, sessionKey) = switch (u.path.toLowerCase()) {
+    '/mod/attendance/attendance.php' => (
+      '/mod/attendance/attendance.php',
+      'qrpass',
+      'sessid',
+    ),
+    quickCheckInPath => (quickCheckInPath, 'code', 'sessionid'),
+    _ => (null, '', ''),
+  };
+  if (path == null ||
+      q.length != 2 ||
+      q[secretKey]?.length != 1 ||
+      q[sessionKey]?.length != 1) {
     return null;
   }
-  final pass = q['qrpass']!.single;
-  final session = q['sessid']!.single;
-  if (pass.isEmpty || pass.length > 256 || (int.tryParse(session) ?? 0) <= 0) {
+  final secret = q[secretKey]!.single;
+  final session = q[sessionKey]!.single;
+  if (secret.isEmpty ||
+      secret.length > 256 ||
+      (int.tryParse(session) ?? 0) <= 0) {
     return null;
   }
-  return Uri.https('euni.niu.edu.tw', '/mod/attendance/attendance.php', {
-    'qrpass': pass,
-    'sessid': session,
-  });
+  // Same parameter order as the school's own links.
+  return Uri.https(
+    'euni.niu.edu.tw',
+    path,
+    path == quickCheckInPath
+        ? {'sessionid': session, 'code': secret}
+        : {'qrpass': secret, 'sessid': session},
+  );
 }
 
 /// Accepts a link pasted from a classmate's message, which may include
@@ -379,6 +403,10 @@ enum AttendanceOutcome {
   alreadyRecorded,
   expired,
   requiresAction,
+
+  /// Quick check-in accepted the scan but waits for the teacher; the page
+  /// must stay open in case it switches to an on-site verification code.
+  pending,
   failed,
   unknown,
 }
@@ -412,6 +440,18 @@ AttendanceOutcome attendanceOutcome({
         '二维码已过期',
       ].any((p) => compact.contains(p.replaceAll(' ', '')))) {
     return AttendanceOutcome.expired;
+  }
+  if (response.path.startsWith('/local/niuattendancequick/')) {
+    // The waiting page also mentions 複核碼, so check it first.
+    if (compact.contains('簽到已暫存')) return AttendanceOutcome.pending;
+    if (compact.contains('複核碼') ||
+        compact.contains('確認qrcode簽到') ||
+        compact.contains('確認簽到')) {
+      return AttendanceOutcome.requiresAction;
+    }
+    if (['過期', '失效', 'expired'].any(compact.contains)) {
+      return AttendanceOutcome.expired;
+    }
   }
   if (attendanceQr('$response') == attendanceQr('$original') &&
       attendanceQr('$original') != null &&
