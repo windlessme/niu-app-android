@@ -1,5 +1,15 @@
 {
   "schemaVersion": 1,
-  "revision": 3,
-  "announcements": []
+  "revision": 4,
+  "announcements": [
+    {
+      "id": "2026-12-attendance-update",
+      "title": "點名功能更新中",
+      "body": "學校已經更新點名功能，維護團隊正在準備更新 GPS 點名與複合功能，祝期末歐趴！",
+      "level": "info",
+      "popup": true,
+      "start": "2026-12-03",
+      "end": "2027-01-17"
+    }
+  ]
 }
