@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-03。目前版本：**1.3.11+164**。
+給接手的 Claude Code session。最後更新：2026-12-03。目前版本：**1.3.12+165**。
 
 ## 專案概況
 
@@ -32,7 +32,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.3.11 (164)**（2026-12-03 推送）。
+  - internal：**1.3.12 (165)**（2026-12-03 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -235,6 +235,7 @@
 | 1.3.9 | `e2821e7` | 多人比對的共同空堂改成**人數熱度格**（`group_availability.dart`）：每節依有空人數深淺、全員打勾；點格子顯示「N 人中 M 人有空」、有空的人（點名字只看他有空的時間，藍色）與其他人的課名；沒有全員空堂時列「最多人有空的時間」（至少 2 人）。一對一比對仍用週視圖 |
 | 1.3.10 | `f8126ae` | 學校的圖書館 `QRCode/Number/`、`QRCode/Create/Barcode` 改成要帶 ccsys1 SSO Bearer token（同 iOS 1.7.1）。`LibraryRepository` 用 `CampusSession.ssoTokenFor(account)` 取同帳號的 token，另加 Origin／Referer `https://ccsys1.niu.edu.tw`；401／403 時呼叫 `rejectSsoToken` 標記需重新登入，畫面顯示「登入狀態已過期…」。Android 沒有 token 續期，iOS 會先續期再背景重新登入 |
 | 1.3.11 | `a84f8e9` | 學校新版點名（`local/niuattendancequick`）：QR 內容是 `qrcheckin.php?sessionid=…&code=niuq1.<時間>.<簽章>`，老師畫面約 35 秒換一次。`attendanceQr` 兩種格式都收。新版網頁流程是「確認 QR code 簽到」（等 3 秒，學生自己按確認簽到）→「簽到已暫存」（留在頁面，被抽中會自動換成複核碼）。`attendanceOutcome` 對前者回 `requiresAction`、後者回新的 `pending`，兩者都直接顯示學校網頁，不自動按按鈕。新版連結不提供分享。頁面文字依 2026-12-03 使用者錄的影片，實際 HTML 還沒看過 |
+| 1.3.12 | `631681d` | 新版點名的 GPS 模式。外掛（`local/niuattendancequick`）有 QR、GPS＋QR、僅 GPS、手動四種；頁面：`qrcheckin.php`（QR）、`checkin.php?sessionid`（GPS，GPS＋QR 會再帶 code）、`audit.php`（複核）、`status.php`（暫存頁輪詢 JSON，要 sesskey）。僅 GPS 沒有 QR，學生從 Attendance 活動頁的「GPS 定位簽到」按鈕進入，app 裡是出席紀錄的「在學校網頁查看完整紀錄」。新增定位權限（`ACCESS_FINE/COARSE_LOCATION`，`MainActivity` 的 `requestLocation`），`MoodleWebScreen` 與點名結果頁只允許 `https://euni.niu.edu.tw` 取得定位（`school_location.dart`）。`quickCheckInOutcome` 用外掛 zh_tw 字串判斷結果（可用 `core_get_component_strings` 取得）。隱私權政策已加定位說明 |
 
 另外：
 
@@ -395,7 +396,7 @@
   - 課表類的小工具會用 `WidgetClockReceiver` 加 `wakeBy`，在上下課時間點和半夜更新。
   - **RemoteViews 不能用單純的 `<View>`**，用了小工具會顯示 Can't load widget；間距請用 margin。
 - **原生端的課表副本**：小工具、上課提醒、上課中通知都讀 `ScheduleStore` 的 snapshot。`CampusNotifications.refresh()` 每次都會呼叫 `_saveSchedule()`，只要有課表和學期日期就寫入（以前只有開啟上課提醒時才寫，所以小工具一直顯示「同步課表」）。
-- **新版點名**（1.3.11）：`qrcheckin.php` 的確認頁、暫存頁都留在學校網頁上給學生操作；複核碼是頁面自己用 JS 切換，不會觸發 `onLoadStop`，所以 app 不追蹤複核結果。
+- **新版點名**（1.3.11、1.3.12，見版本表）：`qrcheckin.php` 的確認頁、暫存頁都留在學校網頁上給學生操作；複核碼是頁面自己用 JS 切換，不會觸發 `onLoadStop`，所以 app 不追蹤複核結果。
 - **快速點名的入口**是 `AttendanceEntry`：先等 M 園區登入恢復，成功就直接開掃描器，只有真的沒登入時才顯示 M 園區登入。以前冷啟動會停在 M 園區頁面。
 - **上課中通知**（`ClassInProgress.kt`）：
   - 「通知設定 → 上課中通知」，預設關閉；開啟時跟上課提醒一樣，會把課表和學期日期寫進原生端（`CampusNotifications.setClassNow`）。
