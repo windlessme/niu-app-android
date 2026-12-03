@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../shared/shared.dart';
 import 'moodle_repository.dart';
+import '../../core/platform/school_location.dart';
 
 class MoodleWebScreen extends StatefulWidget {
   const MoodleWebScreen({
@@ -94,7 +95,9 @@ class _MoodleWebScreenState extends State<MoodleWebScreen> {
                     allowFileAccess: false,
                     allowContentAccess: true,
                     supportMultipleWindows: false,
+                    geolocationEnabled: true,
                   ),
+                  onGeolocationPermissionsShowPrompt: schoolLocationPrompt,
                   shouldOverrideUrlLoading: (_, action) async =>
                       action.request.url != null &&
                           allowed(Uri.parse('${action.request.url}'))

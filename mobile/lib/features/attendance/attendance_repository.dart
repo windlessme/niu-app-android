@@ -327,57 +327,57 @@ class AttendanceRepository {
   }
 }
 
-/// The school's quick check-in plugin, whose QR codes expire within a minute.
-const quickCheckInPath = '/local/niuattendancequick/qrcheckin.php';
+/// The school's NIU 快速點名 plugin. Its QR codes expire within a minute:
+/// QR only opens `qrcheckin.php`, GPS＋QR the GPS page `checkin.php`. GPS
+/// only has no QR; students open `checkin.php` from the Attendance activity.
+const quickCheckInPrefix = '/local/niuattendancequick/';
 
-bool isQuickCheckIn(Uri uri) => uri.path == quickCheckInPath;
+bool isQuickCheckIn(Uri uri) => uri.path.startsWith(quickCheckInPrefix);
 
-/// Normalizes an attendance QR link: Moodle's `attendance.php?qrpass&sessid`
-/// or the quick check-in `qrcheckin.php?sessionid&code`.
+/// Normalizes an attendance QR link: Moodle's `attendance.php?qrpass&sessid`,
+/// or a quick check-in page such as `qrcheckin.php?sessionid&code`.
 Uri? attendanceQr(String raw) {
   final u = Uri.tryParse(raw.trim());
   if (u == null ||
       u.scheme != 'https' ||
       u.host != 'euni.niu.edu.tw' ||
       u.port != 443 ||
-      u.userInfo.isNotEmpty) {
+      u.userInfo.isNotEmpty ||
+      u.fragment.isNotEmpty) {
     return null;
   }
   final q = <String, List<String>>{};
   for (final e in u.queryParametersAll.entries) {
     q.putIfAbsent(e.key.toLowerCase(), () => []).addAll(e.value);
   }
-  final (path, secretKey, sessionKey) = switch (u.path.toLowerCase()) {
-    '/mod/attendance/attendance.php' => (
-      '/mod/attendance/attendance.php',
-      'qrpass',
-      'sessid',
-    ),
-    quickCheckInPath => (quickCheckInPath, 'code', 'sessionid'),
-    _ => (null, '', ''),
-  };
-  if (path == null ||
-      q.length != 2 ||
-      q[secretKey]?.length != 1 ||
-      q[sessionKey]?.length != 1) {
+  if (q.values.any((v) => v.length != 1 || v.single.length > 256)) {
     return null;
   }
-  final secret = q[secretKey]!.single;
-  final session = q[sessionKey]!.single;
-  if (secret.isEmpty ||
-      secret.length > 256 ||
-      (int.tryParse(session) ?? 0) <= 0) {
+  final path = u.path.toLowerCase();
+  if (path == '/mod/attendance/attendance.php') {
+    final pass = q['qrpass']?.single ?? '';
+    if (q.length != 2 || pass.isEmpty || !_session(q['sessid'])) return null;
+    return Uri.https('euni.niu.edu.tw', path, {
+      'qrpass': pass,
+      'sessid': q['sessid']!.single,
+    });
+  }
+  // The teacher's display page carries only the session; a student link
+  // also carries the code that proves the scan.
+  if (!RegExp(r'^/local/niuattendancequick/[a-z0-9_]+\.php$').hasMatch(path) ||
+      !_session(q['sessionid']) ||
+      q.length < 2 ||
+      q.length > 4 ||
+      q.entries.any((e) => e.key != 'sessionid' && e.value.single.isEmpty)) {
     return null;
   }
-  // Same parameter order as the school's own links.
-  return Uri.https(
-    'euni.niu.edu.tw',
-    path,
-    path == quickCheckInPath
-        ? {'sessionid': session, 'code': secret}
-        : {'qrpass': secret, 'sessid': session},
-  );
+  return Uri.https('euni.niu.edu.tw', path, {
+    for (final e in q.entries) e.key: e.value.single,
+  });
 }
+
+bool _session(List<String>? value) =>
+    value?.length == 1 && (int.tryParse(value!.single) ?? 0) > 0;
 
 /// Accepts a link pasted from a classmate's message, which may include
 /// surrounding text, as on iOS.
@@ -441,17 +441,9 @@ AttendanceOutcome attendanceOutcome({
       ].any((p) => compact.contains(p.replaceAll(' ', '')))) {
     return AttendanceOutcome.expired;
   }
-  if (response.path.startsWith('/local/niuattendancequick/')) {
-    // The waiting page also mentions 複核碼, so check it first.
-    if (compact.contains('簽到已暫存')) return AttendanceOutcome.pending;
-    if (compact.contains('複核碼') ||
-        compact.contains('確認qrcode簽到') ||
-        compact.contains('確認簽到')) {
-      return AttendanceOutcome.requiresAction;
-    }
-    if (['過期', '失效', 'expired'].any(compact.contains)) {
-      return AttendanceOutcome.expired;
-    }
+  if (isQuickCheckIn(response)) {
+    final outcome = quickCheckInOutcome(compact, errorCodes);
+    if (outcome != null) return outcome;
   }
   if (attendanceQr('$response') == attendanceQr('$original') &&
       attendanceQr('$original') != null &&
@@ -501,4 +493,53 @@ AttendanceOutcome attendanceOutcome({
     return AttendanceOutcome.recorded;
   }
   return AttendanceOutcome.unknown;
+}
+
+/// The NIU 快速點名 plugin's own wording (its zh_tw strings), without spaces.
+AttendanceOutcome? quickCheckInOutcome(String compact, List<String> codes) {
+  bool any(List<String> phrases) =>
+      phrases.any((p) => compact.contains(p.replaceAll(' ', '').toLowerCase()));
+  if (codes.any(
+        (c) => const {
+          'qrtokenexpired',
+          'invalidqrchallenge',
+          'invalidgpsexceptionchallenge',
+        }.contains(c),
+      ) ||
+      any(['此 QR code 已失效', '確認流程已失效', '例外申請已過期'])) {
+    return AttendanceOutcome.expired;
+  }
+  if (any([
+    'QR code 驗證通過，已完成簽到',
+    '已通過 GPS 範圍驗證並完成簽到',
+    '簽到已寫入 Attendance',
+    '教師已確認現場複核，出席紀錄已完成',
+  ])) {
+    return AttendanceOutcome.recorded;
+  }
+  if (codes.any(
+        (c) => const {
+          'sessionnotavailable',
+          'outsidegpsrange',
+          'gpsexceptiondisabled',
+          'gpsnotconfigured',
+        }.contains(c),
+      ) ||
+      any(['本次點名尚未開放、已結束', '超出允許的', '教師未通過本次現場複核', '本次點名未開放 GPS 定位失敗例外申請'])) {
+    return AttendanceOutcome.failed;
+  }
+  // The waiting page also mentions 複核碼, so check it before the code pages.
+  if (any(['簽到已暫存'])) return AttendanceOutcome.pending;
+  if (any([
+    '確認 QR code 簽到',
+    '確認簽到',
+    '現場隨機複核',
+    '複核碼',
+    'GPS 定位簽到',
+    '確認定位並簽到',
+    'GPS 例外現場驗證',
+  ])) {
+    return AttendanceOutcome.requiresAction;
+  }
+  return null;
 }

@@ -271,7 +271,23 @@ void main() {
     expect('${attendanceLink('掃這個 $link 。')}', link);
     expect(attendanceQr('$link&sessionid=1'), isNull);
     expect(attendanceQr(link.replaceFirst('4500', '0')), isNull);
-    expect(attendanceQr(link.replaceFirst('qrcheckin', 'qrdisplay')), isNull);
+    expect(
+      attendanceQr(
+        'https://euni.niu.edu.tw/local/niuattendancequick/qrdisplay.php?sessionid=4500',
+      ),
+      isNull,
+    );
+    expect(attendanceQr('$link#x'), isNull);
+    expect(attendanceQr(link.replaceFirst('qrcheckin', '../x')), isNull);
+    // GPS＋QR codes open the plugin's GPS page with the scanned code; the
+    // GPS-only page (no code) is reached from the Attendance activity.
+    expect(attendanceQr(link.replaceFirst('qrcheckin', 'checkin')), isNotNull);
+    expect(
+      attendanceQr(
+        'https://euni.niu.edu.tw/local/niuattendancequick/checkin.php?sessionid=4500',
+      ),
+      isNull,
+    );
     expect(attendanceQr(link.replaceFirst('euni.', 'evil.')), isNull);
   });
   test('quick check-in pages map to confirm, waiting and expired', () {
@@ -293,9 +309,29 @@ void main() {
       page('簽到已暫存\n您已通過本次驗證。若被抽中，畫面會自動切換至複核碼。'),
       AttendanceOutcome.pending,
     );
-    expect(page('複核碼 382'), AttendanceOutcome.requiresAction);
-    expect(page('此 QR code 已失效，請重新掃描'), AttendanceOutcome.expired);
+    expect(page('現場隨機複核\n請立即向教師出示'), AttendanceOutcome.requiresAction);
+    expect(page('GPS 定位簽到\n請允許瀏覽器取得目前位置'), AttendanceOutcome.requiresAction);
+    expect(
+      page('此 QR code 已失效，請重新掃描教師目前顯示的 QR code。'),
+      AttendanceOutcome.expired,
+    );
+    expect(page('簽到已暫存\n簽到已寫入 Attendance。'), AttendanceOutcome.recorded);
+    expect(page('已通過 GPS 範圍驗證並完成簽到。'), AttendanceOutcome.recorded);
+    expect(page('您距離教師設定位置約 120 公尺，超出允許的 50 公尺範圍。'), AttendanceOutcome.failed);
+    expect(page('本次點名尚未開放、已結束，或您目前無法自助簽到。'), AttendanceOutcome.failed);
+    expect(page('教師未通過本次現場複核'), AttendanceOutcome.failed);
     expect(page(''), AttendanceOutcome.unknown);
+    expect(
+      attendanceOutcome(
+        original: original,
+        response: original,
+        body: '',
+        notifications: '',
+        hasForm: false,
+        errorCodes: ['qrtokenexpired'],
+      ),
+      AttendanceOutcome.expired,
+    );
   });
   test('attendance success requires explicit notification on module view', () {
     final original = attendanceQr(

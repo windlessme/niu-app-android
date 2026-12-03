@@ -7,6 +7,7 @@ import android.Manifest
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.ClipData
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.core.view.WindowCompat
@@ -17,6 +18,12 @@ class MainActivity : FlutterActivity() {
     private val registrationDocuments by lazy { RegistrationDocuments(this) }
     private val scheduleWallpaper by lazy { ScheduleWallpaper(this) }
     private var permissionResult: MethodChannel.Result? = null
+    private var locationResult: MethodChannel.Result? = null
+    private val locationPermissions = arrayOf(
+        Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    private fun locationPermitted() = locationPermissions.any {
+        checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+    }
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "niulife/registration")
@@ -37,6 +44,17 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "niulife/app")
             .setMethodCallHandler { call, result ->
+                if (call.method == "requestLocation") {
+                    when {
+                        locationPermitted() -> result.success(true)
+                        locationResult != null -> result.error("busy", "Permission request in progress", null)
+                        else -> {
+                            locationResult = result
+                            requestPermissions(locationPermissions, 201)
+                        }
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "version") return@setMethodCallHandler result.notImplemented()
                 try {
                     val info = packageManager.getPackageInfo(packageName, 0)
@@ -155,6 +173,10 @@ class MainActivity : FlutterActivity() {
     }
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 201) {
+            locationResult?.success(locationPermitted())
+            locationResult = null
+        }
         if (requestCode == 200) {
             permissionResult?.success(ScheduleReminders.permitted(this))
             permissionResult = null
