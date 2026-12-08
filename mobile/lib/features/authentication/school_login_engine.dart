@@ -9,6 +9,22 @@ export 'school_login_scripts.dart';
 
 final schoolLoginUri = Uri.parse('https://ccsys1.niu.edu.tw/SSO/login');
 
+/// The school's token from its HttpOnly cookie, preferring access over
+/// refresh tokens. The session verifies it before accepting it.
+Future<String?> schoolCookieToken() async {
+  final cookies = await CookieManager.instance().getCookies(
+    url: WebUri('https://ccsys1.niu.edu.tw/SSO/API/Authorization/info'),
+  );
+  final jwt = RegExp(r'^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$');
+  final tokens = cookies.where((c) => jwt.hasMatch('${c.value}')).toList()
+    ..sort(
+      (a, b) =>
+          (a.name.toLowerCase().contains('refresh') ? 1 : 0) -
+          (b.name.toLowerCase().contains('refresh') ? 1 : 0),
+    );
+  return tokens.isEmpty ? null : '${tokens.first.value}';
+}
+
 /// Polls one school login page every 500 ms until a token or a rejection.
 /// Works with both visible and headless WebViews.
 class SchoolLoginDriver {
@@ -16,12 +32,15 @@ class SchoolLoginDriver {
     required this.account,
     required this.password,
     this.deadline = const Duration(seconds: 120),
+    this.cookieToken = schoolCookieToken,
   });
   final String account;
   final String password;
   final Duration deadline;
+  final Future<String?> Function() cookieToken;
   final _result = Completer<SchoolLoginOutcome>();
   final _clock = Stopwatch();
+  Duration? _signedInAt;
   InAppWebViewController? _web;
   Timer? _timer;
   bool _busy = false, _filled = false, _submitted = false;
@@ -63,6 +82,22 @@ class SchoolLoginDriver {
         final token = '${state['token'] ?? ''}';
         final error = '${state['error'] ?? ''}';
         if (token.isNotEmpty) return finish(SchoolLoginSucceeded(token));
+        if (state['signedIn'] == true) {
+          final cookie = await cookieToken();
+          if (cookie != null) return finish(SchoolLoginSucceeded(cookie));
+          // The cookie can land a moment after the reply.
+          _signedInAt ??= _clock.elapsed;
+          if (_clock.elapsed - _signedInAt! >= const Duration(seconds: 5)) {
+            return finish(
+              const SchoolLoginRejected(
+                SchoolLoginRejection.unavailable,
+                '無法取得登入憑證',
+                '校方已確認帳號密碼，但 App 無法取得登入憑證。請稍後再試一次。',
+              ),
+            );
+          }
+          return;
+        }
         // Human-verification notices are not a rejected password.
         if (error.isNotEmpty &&
             !error.contains('驗證') &&

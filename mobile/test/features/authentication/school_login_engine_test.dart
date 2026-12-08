@@ -44,8 +44,11 @@ let token = '', popup = null;
 global.sessionStorage = {getItem: () => token};
 global.getComputedStyle = () => ({visibility: 'visible'});
 global.document = {querySelector: () => popup, querySelectorAll: () => []};
+global.window = {}; window.top = window;
+global.location = {origin: 'https://ccsys1.niu.edu.tw', href: 'https://ccsys1.niu.edu.tw/SSO/login'};
+global.XMLHttpRequest = function(){}; XMLHttpRequest.prototype.open = () => {};
 const state = () => JSON.parse(eval(${jsonEncode(schoolLoginStateScript)}));
-assert.deepEqual(state(), {token: '', error: ''});
+assert.deepEqual(state(), {token: '', signedIn: false, error: ''});
 // "登入中…" info popup must not count as a rejection.
 popup = {innerText: '登入中…', getClientRects: () => [1], getAttribute: () => 'info', querySelector: () => null};
 assert.equal(state().error, '');
@@ -53,6 +56,39 @@ popup = {innerText: '帳號或密碼錯誤', getClientRects: () => [1], getAttri
 assert.equal(state().error, '帳號或密碼錯誤');
 token = 'jwt';
 assert.equal(state().token, 'jwt');
+''');
+  });
+
+  test('state watches the login reply now that the token is a cookie', () {
+    node('''
+const assert = require('node:assert/strict');
+global.sessionStorage = {getItem: () => null};
+global.getComputedStyle = () => ({visibility: 'visible'});
+global.document = {querySelector: () => null, querySelectorAll: () => []};
+global.window = {}; window.top = window;
+global.location = {origin: 'https://ccsys1.niu.edu.tw', href: 'https://ccsys1.niu.edu.tw/SSO/login'};
+global.XMLHttpRequest = function(){ this.listeners = {}; };
+XMLHttpRequest.prototype.open = function(){};
+XMLHttpRequest.prototype.addEventListener = function(type, f){ this.listeners[type] = f; };
+const state = () => JSON.parse(eval(${jsonEncode(schoolLoginStateScript)}));
+const reply = (method, url, status, body, responseType = '') => {
+  const xhr = new XMLHttpRequest();
+  xhr.open(method, url);
+  Object.assign(xhr, {status, responseType, response: body,
+    responseText: typeof body === 'string' ? body : undefined});
+  if (xhr.listeners.load) xhr.listeners.load();
+};
+assert.equal(state().signedIn, false);
+reply('GET', '/SSO/API/Authorization/info', 200, '{"token":"x"}');
+assert.deepEqual(state(), {token: '', signedIn: false, error: ''});
+reply('POST', 'API/Login', 401, '{"message":"帳號或密碼錯誤"}');
+assert.equal(state().signedIn, false);
+reply('POST', 'https://ccsys1.niu.edu.tw/SSO/API/Login', 200, '{"todo":"ChangeNow"}');
+assert.equal(state().signedIn, false);
+reply('POST', 'API/Login', 200, {exp: '2026-12-08T12:00:00'}, 'json');
+assert.deepEqual(state(), {token: '', signedIn: true, error: ''});
+reply('POST', '/SSO/API/Login', 200, '{"token":"a.b.c"}');
+assert.deepEqual(state(), {token: 'a.b.c', signedIn: true, error: ''});
 ''');
   });
 
