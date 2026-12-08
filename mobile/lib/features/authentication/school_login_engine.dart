@@ -9,20 +9,30 @@ export 'school_login_scripts.dart';
 
 final schoolLoginUri = Uri.parse('https://ccsys1.niu.edu.tw/SSO/login');
 
-/// The school's token from its HttpOnly cookie, preferring access over
-/// refresh tokens. The session verifies it before accepting it.
+/// The school's token from its HttpOnly cookie `niu_sso_at`, an encrypted
+/// JWT (five parts) that the API still accepts as a Bearer token. Other
+/// JWT-shaped cookies are a fallback, refresh tokens last. The session
+/// verifies it before accepting it.
 Future<String?> schoolCookieToken() async {
   final cookies = await CookieManager.instance().getCookies(
     url: WebUri('https://ccsys1.niu.edu.tw/SSO/API/Authorization/info'),
   );
-  final jwt = RegExp(r'^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$');
-  final tokens = cookies.where((c) => jwt.hasMatch('${c.value}')).toList()
-    ..sort(
-      (a, b) =>
-          (a.name.toLowerCase().contains('refresh') ? 1 : 0) -
-          (b.name.toLowerCase().contains('refresh') ? 1 : 0),
-    );
-  return tokens.isEmpty ? null : '${tokens.first.value}';
+  return pickSchoolCookieToken({for (final c in cookies) c.name: '${c.value}'});
+}
+
+String? pickSchoolCookieToken(Map<String, String> cookies) {
+  final jwt = RegExp(
+    r'^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]*){2}((\.[A-Za-z0-9_-]*){2})?$',
+  );
+  int rank(String name) => name == 'niu_sso_at'
+      ? 0
+      : name.toLowerCase().contains('refresh')
+      ? 2
+      : 1;
+  final names =
+      cookies.keys.where((name) => jwt.hasMatch(cookies[name]!)).toList()
+        ..sort((a, b) => rank(a) - rank(b));
+  return names.isEmpty ? null : cookies[names.first];
 }
 
 /// Polls one school login page every 500 ms until a token or a rejection.

@@ -92,6 +92,23 @@ assert.deepEqual(state(), {token: 'a.b.c', signedIn: true, error: ''});
 ''');
   });
 
+  test('the cookie token is the encrypted niu_sso_at', () {
+    const jwe = 'eyJhbGciOiJBMjU2S1cifQ.a_b-c.iv.cipher.tag';
+    expect(
+      pickSchoolCookieToken({
+        'niu_sso_rt': 'eyJ.h.s',
+        'theme': 'dark',
+        'niu_sso_at': jwe,
+      }),
+      jwe,
+    );
+    expect(
+      pickSchoolCookieToken({'refresh': 'r.r.r', 'access': 'a.a.a'}),
+      'a.a.a',
+    );
+    expect(pickSchoolCookieToken({'session': 'opaque', 'x': 'a.b'}), isNull);
+  });
+
   test('school messages map to the same outcomes as iOS', () {
     expect(
       classifySchoolLoginError('帳號已被鎖定').kind,

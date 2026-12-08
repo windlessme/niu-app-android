@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-08。目前版本：**1.3.14+167**。
+給接手的 Claude Code session。最後更新：2026-12-08。目前版本：**1.3.15+168**。
 
 ## 專案概況
 
@@ -32,7 +32,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.3.14 (167)**（2026-12-08 推送）。
+  - internal：**1.3.15 (168)**（2026-12-08 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -238,6 +238,7 @@
 | 1.3.12 | `631681d` | 新版點名的 GPS 模式。外掛（`local/niuattendancequick`）有 QR、GPS＋QR、僅 GPS、手動四種；頁面：`qrcheckin.php`（QR）、`checkin.php?sessionid`（GPS，GPS＋QR 會再帶 code）、`audit.php`（複核）、`status.php`（暫存頁輪詢 JSON，要 sesskey）。僅 GPS 沒有 QR，學生從 Attendance 活動頁的「GPS 定位簽到」按鈕進入，app 裡是出席紀錄的「在學校網頁查看完整紀錄」。新增定位權限（`ACCESS_FINE/COARSE_LOCATION`，`MainActivity` 的 `requestLocation`），`MoodleWebScreen` 與點名結果頁只允許 `https://euni.niu.edu.tw` 取得定位（`school_location.dart`）。`quickCheckInOutcome` 用外掛 zh_tw 字串判斷結果（可用 `core_get_component_strings` 取得）。隱私權政策已加定位說明 |
 | 1.3.13 | — | 定位權限會讓 Play 預設要求 `android.hardware.location*`，1.3.12 因此少支援 8 部裝置。Manifest 把 `location`、`location.gps`、`location.network` 都標成 `required="false"`。之後加任何權限都要檢查它隱含的硬體需求 |
 | 1.3.14 | — | 校方 SSO 改版：請求帶 `X-Auth-Transport: cookie`，token 改放 HttpOnly cookie，sessionStorage 的 `niu_sso_token` 啟動時會被刪掉，登入完成後 app 一直等不到 token。`schoolLoginStateScript` 改成監看頁面自己的 `POST /SSO/API/Login` 回應（XHR 與 fetch），回應若帶 token 就直接用；只標示登入成功時，`SchoolLoginDriver` 用 `CookieManager` 讀 `ccsys1` 上 JWT 形式的 cookie（refresh 排後），交給 `acceptToken` 用 Bearer 驗證。登入成功 5 秒內仍拿不到憑證就顯示「無法取得登入憑證」，不再卡到逾時 |
+| 1.3.15 | — | 1.3.14 讀不到 cookie 憑證：學校的 cookie 是 `niu_sso_at`，內容是加密的 JWT（JWE，五段），1.3.14 只認三段的 JWT。`pickSchoolCookieToken` 優先取 `niu_sso_at`，三段或五段都接受。已確認這個值當 Bearer 呼叫 `/SSO/API/Authorization/info` 與圖書館 `/QRCode/Number/` 都回 200 |
 
 另外：
 
