@@ -387,6 +387,7 @@ void main() {
     final repository = LibraryRepository(
       schoolClient('https://sso.niu.edu.tw')..httpClientAdapter = adapter,
       token: (account) => account == 'b123' ? 'fixture-token' : null,
+      ticket: (token) async => 'ticket-for-$token',
     );
     await expectLater(
       repository.image(' B123 ', LibraryCodeKind.entrance),
@@ -394,7 +395,7 @@ void main() {
     );
     final request = adapter.requests.single;
     expect(request.path, '/QRCode/Number/');
-    expect(request.headers['Authorization'], 'Bearer fixture-token');
+    expect(request.headers['Authorization'], 'Bearer ticket-for-fixture-token');
     expect(jsonDecode(request.extra['wireBody'] as String), {
       'role': 'student',
       'acnt': 'b123',
@@ -407,6 +408,7 @@ void main() {
     final repository = LibraryRepository(
       schoolClient('https://sso.niu.edu.tw')..httpClientAdapter = adapter,
       token: (account) => account == 'other' ? 'fixture-token' : null,
+      ticket: (_) async => throw StateError('unexpected ticket'),
     );
     for (final kind in LibraryCodeKind.values) {
       await expectLater(
@@ -428,6 +430,7 @@ void main() {
     final repository = LibraryRepository(
       schoolClient('https://sso.niu.edu.tw')..httpClientAdapter = adapter,
       token: (_) => 'fixture-token',
+      ticket: (_) async => 'fixture-ticket',
       onRejected: rejected.add,
     );
     await expectLater(
@@ -435,6 +438,39 @@ void main() {
       throwsA(isA<LibraryLoginRequired>()),
     );
     expect(adapter.requests.single.path, '/QRCode/Create/Barcode');
+    expect(rejected, ['fixture-token']);
+  });
+
+  test('the QRCode ticket comes from the portal cookie', () async {
+    final adapter = WireAdapter((_) => {'Ticket': 'fixture-ticket'});
+    final sso = SsoApiClient(
+      schoolClient('https://ccsys1.niu.edu.tw')..httpClientAdapter = adapter,
+    );
+    expect(await sso.qrCodeTicket('fixture-token'), 'fixture-ticket');
+    final request = adapter.requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/SSO/API/Authorization/qrcode-ticket');
+    expect(request.headers['Cookie'], 'niu_sso_at=fixture-token');
+    expect(request.headers['Origin'], 'https://ccsys1.niu.edu.tw');
+    expect(request.headers['User-Agent'], isNot(startsWith('Dart')));
+    expect(request.headers.containsKey('Authorization'), false);
+
+    final rejected = <String>[];
+    final repository = LibraryRepository(
+      schoolClient('https://sso.niu.edu.tw')
+        ..httpClientAdapter = WireAdapter((_) => throw StateError('no call')),
+      token: (_) => 'fixture-token',
+      ticket: (_) async => throw DioException.badResponse(
+        statusCode: 401,
+        requestOptions: RequestOptions(),
+        response: Response(requestOptions: RequestOptions(), statusCode: 401),
+      ),
+      onRejected: rejected.add,
+    );
+    await expectLater(
+      repository.image('b123', LibraryCodeKind.entrance),
+      throwsA(isA<LibraryLoginRequired>()),
+    );
     expect(rejected, ['fixture-token']);
   });
 }

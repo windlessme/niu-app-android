@@ -32,19 +32,24 @@ class SsoApiClient {
     if (http.options.baseUrl != 'https://ccsys1.niu.edu.tw') {
       throw ArgumentError('SSO requires its own school origin');
     }
+    // The SSO API refuses Dio's default `Dart/…` agent with 403.
+    http.options.headers['User-Agent'] = 'NIULife (Android)';
   }
   final Dio http;
+
+  /// Since 2026-12 the API takes the token only as the portal's own cookie,
+  /// with its Origin; a Bearer header, even alongside the cookie, gets 403.
+  static Map<String, String> _auth(String token) => {
+    'Cookie': 'niu_sso_at=$token',
+    'Origin': 'https://ccsys1.niu.edu.tw',
+    'Referer': 'https://ccsys1.niu.edu.tw/SSO/',
+  };
 
   /// Discover identity only through the school's authenticated endpoint.
   Future<Map<String, dynamic>> info(String token) async {
     final response = await http.get<Map<String, dynamic>>(
       '/SSO/API/Authorization/info',
-      options: Options(
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Referer': 'https://ccsys1.niu.edu.tw/SSO/login',
-        },
-      ),
+      options: Options(headers: _auth(token)),
     );
     final body = response.data;
     final data = body?['data'] is Map<String, dynamic> ? body!['data'] : body;
@@ -86,13 +91,29 @@ class SsoApiClient {
   Future<Uri> academicEntry(String token, String account) async {
     final response = await http.get<Map<String, dynamic>>(
       '/SSO/API/GUID/${Uri.encodeComponent(account.toLowerCase())}',
-      options: Options(headers: {'Authorization': 'Bearer $token'}),
+      options: Options(headers: _auth(token)),
     );
     final guid = response.data?['guid'];
     if (guid is! String || guid.isEmpty) {
       throw const SchoolApiException('sso_guid_missing');
     }
     return Uri.https('acade.niu.edu.tw', '/NIU/Login.aspx', {'GUID': guid});
+  }
+
+  /// A short-lived ticket (about two minutes) the library's QRCode API takes
+  /// as its Bearer token in place of the SSO token.
+  Future<String> qrCodeTicket(String token) async {
+    final response = await http.post<Map<String, dynamic>>(
+      '/SSO/API/Authorization/qrcode-ticket',
+      // IIS answers 411 without a length.
+      data: '',
+      options: Options(headers: _auth(token)),
+    );
+    final ticket = response.data?['Ticket'];
+    if (ticket is! String || ticket.trim().isEmpty) {
+      throw const SchoolApiException('sso_ticket_missing');
+    }
+    return ticket;
   }
 }
 

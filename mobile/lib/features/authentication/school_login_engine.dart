@@ -10,7 +10,7 @@ export 'school_login_scripts.dart';
 final schoolLoginUri = Uri.parse('https://ccsys1.niu.edu.tw/SSO/login');
 
 /// The school's token from its HttpOnly cookie `niu_sso_at`, an encrypted
-/// JWT (five parts) that the API still accepts as a Bearer token. Other
+/// JWT (five parts) that the API takes back as the same cookie. Other
 /// JWT-shaped cookies are a fallback, refresh tokens last. The session
 /// verifies it before accepting it.
 Future<String?> schoolCookieToken() async {

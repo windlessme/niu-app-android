@@ -77,7 +77,9 @@ void main() {
           request.uri.toString(),
           'https://ccsys1.niu.edu.tw/SSO/API/Authorization/info',
         );
-        expect(request.headers['Authorization'], 'Bearer $token');
+        expect(request.headers['Cookie'], 'niu_sso_at=$token');
+        expect(request.headers['Origin'], 'https://ccsys1.niu.edu.tw');
+        expect(request.headers.containsKey('Authorization'), false);
         expect(request.followRedirects, false);
       }
     },

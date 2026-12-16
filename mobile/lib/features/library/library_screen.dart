@@ -36,6 +36,7 @@ class _LibraryScreenState extends State<LibraryScreen>
           : LibraryRepository(
               schoolClient('https://sso.niu.edu.tw'),
               token: CampusSession.instance.ssoTokenFor,
+              ticket: CampusSession.instance.sso.qrCodeTicket,
               onRejected: CampusSession.instance.rejectSsoToken,
             ));
   LibraryCodeKind kind = LibraryCodeKind.entrance;

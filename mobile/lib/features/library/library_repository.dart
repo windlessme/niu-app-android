@@ -9,16 +9,18 @@ class LibraryLoginRequired implements Exception {
 }
 
 class LibraryRepository {
-  LibraryRepository(this.http, {this.token, this.onRejected}) {
+  LibraryRepository(this.http, {this.token, this.ticket, this.onRejected}) {
     if (http.options.baseUrl != 'https://sso.niu.edu.tw') {
       throw ArgumentError('Library origin');
     }
   }
   final Dio http;
 
-  /// The QRCode API requires the ccsys1 SSO bearer token the portal sends.
-  /// Returns null unless the token belongs to [account].
+  /// The SSO token, null unless it belongs to [account].
   final String? Function(String account)? token;
+
+  /// Trades the SSO token for the ticket the QRCode API takes as its Bearer.
+  final Future<String> Function(String token)? ticket;
   final void Function(String token)? onRejected;
 
   Future<Response<T>> _post<T>(
@@ -27,9 +29,10 @@ class LibraryRepository {
     Map<String, String> body,
     Options options,
   ) async {
-    final bearer = token?.call(account);
-    if (bearer == null) throw const LibraryLoginRequired();
+    final sso = token?.call(account);
+    if (sso == null || ticket == null) throw const LibraryLoginRequired();
     try {
+      final bearer = await ticket!(sso);
       return await http.post<T>(
         path,
         data: body,
@@ -47,7 +50,7 @@ class LibraryRepository {
       );
     } on DioException catch (error) {
       if ([401, 403].contains(error.response?.statusCode)) {
-        onRejected?.call(bearer);
+        onRejected?.call(sso);
         throw const LibraryLoginRequired();
       }
       rethrow;
