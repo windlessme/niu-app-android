@@ -40,11 +40,16 @@ class AcademicPortalScreen extends StatefulWidget {
     this.header,
     this.demoSnapshot,
     this.cacheKey,
+    this.cacheFirst = false,
   });
 
   /// Keeps the last snapshot under this key (see [PortalSnapshotCache]) and
   /// shows it while a fresh one loads, or instead of an error.
   final String? cacheKey;
+
+  /// Opens on the cached snapshot without reading the school page; pull
+  /// down or the refresh button reads it again.
+  final bool cacheFirst;
 
   /// Review demo: the value this page's extraction would return. Without it,
   /// the page is unavailable in demo mode; no WebView is ever created.
@@ -113,7 +118,7 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     session.addListener(sessionChanged);
     session.registerCleanup(clearWebData);
-    start();
+    start(preferCache: widget.cacheFirst);
   }
 
   @override
@@ -187,7 +192,7 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
     );
   }
 
-  Future<void> start() async {
+  Future<void> start({bool preferCache = false}) async {
     final current = ++generation;
     readRun = '$current-${DateTime.now().microsecondsSinceEpoch}';
     epoch = session.coordinator.epoch;
@@ -230,6 +235,8 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
       await showDemo(current);
       return;
     }
+    if (preferCache && await showCached(current)) return;
+    if (!mounted || current != generation) return;
     unawaited(restoreCache(current));
     syncWork();
     menuClicked = false;
@@ -278,6 +285,38 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
       return;
     }
     setState(() => cached = value);
+  }
+
+  /// Shows the cached snapshot as the page; false when there is none.
+  Future<bool> showCached(int current) async {
+    final key = widget.cacheKey;
+    final owner = session.account;
+    if (key == null) return false;
+    final value = await PortalSnapshotCache.of(session).read(key);
+    if (!mounted ||
+        current != generation ||
+        value == null ||
+        session.account != owner) {
+      return false;
+    }
+    setState(() {
+      cached = value;
+      snapshot = value.data;
+      snapshotAt = value.updatedAt;
+      loading = false;
+    });
+    syncWork();
+    return true;
+  }
+
+  /// Pull to refresh: reads the page again and settles when it is done.
+  Future<void> refresh() async {
+    if (loading || reconnecting) return;
+    await start();
+    final until = DateTime.now().add(widget.loadTimeout);
+    while (mounted && loading && DateTime.now().isBefore(until)) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
   }
 
   void saveCache(dynamic value) {
@@ -634,7 +673,7 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
           NiuIconButton(
             tooltip: '重新整理',
             icon: NiuIcons.refresh,
-            onPressed: loading || reconnecting ? null : start,
+            onPressed: loading || reconnecting ? null : () => start(),
           ),
         ],
       ),
@@ -852,12 +891,20 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
                                   failed: stale && blocked,
                                   offline: stale && session.isOffline,
                                   onRetry: stale && error != null
-                                      ? start
+                                      ? () => start()
                                       : null,
                                 ),
                               ),
                             Expanded(
-                              child: widget.snapshotBuilder!(context, shown),
+                              child: widget.cacheFirst
+                                  ? RefreshIndicator(
+                                      onRefresh: refresh,
+                                      child: widget.snapshotBuilder!(
+                                        context,
+                                        shown,
+                                      ),
+                                    )
+                                  : widget.snapshotBuilder!(context, shown),
                             ),
                           ],
                         ),
@@ -900,7 +947,7 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
                                   NiuError(
                                     title: '無法取得資料',
                                     message: error!,
-                                    onRetry: start,
+                                    onRetry: () => start(),
                                     secondaryAction: Wrap(
                                       alignment: WrapAlignment.center,
                                       children: [

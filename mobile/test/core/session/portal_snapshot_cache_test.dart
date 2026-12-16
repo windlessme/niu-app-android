@@ -51,12 +51,13 @@ void main() {
     expect(vault.values['portalCache'], isNull);
   });
 
-  Widget portal() => MaterialApp(
+  Widget portal({bool cacheFirst = false}) => MaterialApp(
     theme: NiuTheme.light,
     home: AcademicPortalScreen(
       title: '成績',
       session: session,
       cacheKey: 'grades.history',
+      cacheFirst: cacheFirst,
       extractScript: 'null',
       loadTimeout: const Duration(seconds: 1),
       webViewBuilder: (_) => const SizedBox.expand(),
@@ -87,6 +88,39 @@ void main() {
     expect(find.text('更新失敗，顯示上次的資料'), findsOneWidget);
     expect(find.text('無法取得資料'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cache first opens on what was read and reads only on refresh', (
+    tester,
+  ) async {
+    await seed({
+      'rows': [
+        ['1141', '必修', '3', '微積分', '88'],
+      ],
+    });
+    await tester.pumpWidget(portal(cacheFirst: true));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('共 1 門'), findsOneWidget);
+    expect(find.text('正在更新'), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    expect(session.portalRequests, 0);
+
+    await tester.tap(find.byTooltip('重新整理'));
+    await tester.pump();
+    await tester.pump();
+    expect(session.portalRequests, 1);
+    expect(find.text('共 1 門'), findsOneWidget);
+    expect(find.text('正在更新'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('cache first without a cache reads the school', (tester) async {
+    await tester.pumpWidget(portal(cacheFirst: true));
+    await tester.pump();
+    await tester.pump();
+    expect(session.portalRequests, 1);
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('without a cache the page still waits for the school', (

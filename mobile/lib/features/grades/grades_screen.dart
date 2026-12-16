@@ -264,12 +264,15 @@ class _GradesScreenState extends State<GradesScreen> {
     ),
     menuLabel: menus[mode],
     cacheKey: 'grades.${mode.name}',
+    // Switching 期中／學期／歷年 shows what was read; pull down to read again.
+    cacheFirst: true,
     extractScript: gradeExtractScript(mode),
     demoSnapshot: () => DemoData.grades(mode.name),
     onSnapshot: mode == GradeMode.midterm
         ? (_, _) async => GradeWarningMemory.revision.value++
         : null,
     snapshotBuilder: (context, value) => ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: NiuLayout.page(
         context,
         top: NiuSpacing.xs,
