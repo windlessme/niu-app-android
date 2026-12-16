@@ -40,7 +40,10 @@ const warning = page('https://acade.niu.edu.tw/NIU/Application/GRD/GRD30/GRD3060
   tr([cell('1'), cell('A0001'), cell('甲老師'), cell('程式設計'), cell(''), cell('', false), cell('', false), cell('', false), cell(' '), cell('資工一')]),
   tr([cell('2'), cell('A0002'), cell('乙老師'), cell('普通物理'), cell('是'), cell('', true), cell('', false), cell('', true), cell('缺交作業'), cell('資工一')]),
 ]);
-const emptyList = page('https://acade.niu.edu.tw/NIU/Application/GRD/GRD30/GRD3060_01.aspx?progcd=GRD3060', [th([cell('學年期')])]);
+const listUrl = 'https://acade.niu.edu.tw/NIU/Application/GRD/GRD30/GRD3060_01.aspx?progcd=GRD3060';
+const emptyList = page(listUrl, [th([cell('學年期')])], {'#DataGrid': {}});
+// While loading, viewFrame holds a GRD3060_01 with no grid at all.
+const blank = page(listUrl, [th([])]);
 
 function run(window, docs) {
   window.document = docs[0];
@@ -70,9 +73,17 @@ assert.deepEqual(value.warnings[1], {
 assert.equal(value.warnings[0].warned, false);
 assert.equal(value.warnings[0].other, '');
 
-// No warning data this term: an empty list, not a wait.
+// The blank placeholder is not a term list without warnings.
+const loading = {__niuAcademicRun: 'run-4'};
+assert.equal(run(loading, [menu, grades]), null);
+assert.equal(run(loading, [menu, blank]), null);
+assert.equal(run(loading, [menu, warning, blank]).warnings.length, 2);
+
+// No warning data this term: an empty list once the page has settled.
 const quiet = {__niuAcademicRun: 'run-2'};
 assert.equal(run(quiet, [menu, grades]), null);
+assert.equal(run(quiet, [menu, emptyList]), null);
+emptyList.__niuSeen -= 2000;
 assert.deepEqual(run(quiet, [menu, emptyList]).warnings, []);
 
 // The warning page never comes: grades alone after 20 s.

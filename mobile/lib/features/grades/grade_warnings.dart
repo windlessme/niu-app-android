@@ -82,13 +82,17 @@ if (detail) {
   }).filter(r => r.name);
   return done(rows);
 }
-const list = docs.find(d => /GRD3060_01/i.test(d.URL) && ready(d));
+// viewFrame briefly holds an empty GRD3060_01 too; only the term list has
+// a grid.
+const list = docs.find(d => /GRD3060_01/i.test(d.URL) && ready(d) && d.querySelector('#DataGrid'));
 if (list) {
   // The term list opens its one row by itself; press 詳 if it has not.
+  // No row at all means no warnings this term, once the page has settled.
   const open = list.querySelector('#DataGrid [onclick*="doEdit"]');
-  if (!open) return done([]);
   if (!list.__niuSeen) list.__niuSeen = Date.now();
-  if (!list.__niuOpened && Date.now() - list.__niuSeen > 2500) { list.__niuOpened = true; open.click(); }
+  const waited = Date.now() - list.__niuSeen;
+  if (!open) { if (waited > 1500) return done([]); }
+  else if (!list.__niuOpened && waited > 2500) { list.__niuOpened = true; open.click(); }
 } else {
   // The leaf if its folder is open, else the folder; never the same link
   // twice in a run, which would close a folder again.
