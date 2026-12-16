@@ -113,17 +113,32 @@ class GradeWarningMemory {
   const GradeWarningMemory._();
   static const _enabledKey = 'grades.warningReminder';
   static const _dismissedKey = 'grades.warningDismissed';
+  static const _collapsedKey = 'grades.warningCollapsed';
 
-  /// Whether home shows the reminder at all; on unless turned off.
+  /// Whether home shows the reminder at all; on unless turned off in 設定.
   static final enabled = ValueNotifier<bool>(true);
+
+  /// Whether the 期中 tab shows the warning card folded.
+  static final collapsed = ValueNotifier<bool>(false);
 
   /// Bumped when a new 期中 snapshot arrives or a reminder is closed.
   static final revision = ValueNotifier<int>(0);
 
   static Future<void> load() async {
     try {
-      enabled.value =
-          (await SharedPreferences.getInstance()).getBool(_enabledKey) ?? true;
+      final prefs = await SharedPreferences.getInstance();
+      enabled.value = prefs.getBool(_enabledKey) ?? true;
+      collapsed.value = prefs.getBool(_collapsedKey) ?? false;
+    } catch (_) {}
+  }
+
+  static Future<void> toggleCollapsed() async {
+    collapsed.value = !collapsed.value;
+    try {
+      await (await SharedPreferences.getInstance()).setBool(
+        _collapsedKey,
+        collapsed.value,
+      );
     } catch (_) {}
   }
 
@@ -206,51 +221,77 @@ class GradeWarningSection extends StatelessWidget {
         ),
       );
     }
-    return NiuSection(
-      first: true,
-      title: '期中預警',
-      action: NiuBadge(
-        label: '${warned.length} 科',
-        tone: NiuTone.warning,
-        solid: true,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          NiuCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (i, w) in warned.indexed) ...[
-                  if (i > 0)
-                    Divider(
-                      height: 1,
-                      indent: NiuSpacing.lg,
-                      color: NiuColors.of(context).hairline,
-                    ),
-                  _WarningRow(warning: w),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: NiuSpacing.sm),
-          ValueListenableBuilder<bool>(
-            valueListenable: GradeWarningMemory.enabled,
-            builder: (context, on, _) => NiuCard(
-              padding: EdgeInsets.zero,
-              child: SwitchListTile(
-                value: on,
-                onChanged: GradeWarningMemory.setEnabled,
-                title: Text('在首頁提醒', style: theme.textTheme.titleSmall),
-                subtitle: Text(
-                  '首頁顯示被預警的科目，也可以在首頁直接關閉',
-                  style: theme.textTheme.bodySmall,
+    final colors = NiuColors.of(context);
+    return ValueListenableBuilder<bool>(
+      valueListenable: GradeWarningMemory.collapsed,
+      builder: (context, folded, _) => NiuCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              button: true,
+              expanded: !folded,
+              label: '期中預警 ${warned.length} 科',
+              excludeSemantics: true,
+              child: InkWell(
+                onTap: GradeWarningMemory.toggleCollapsed,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    NiuSpacing.lg,
+                    NiuSpacing.md,
+                    NiuSpacing.md,
+                    NiuSpacing.md,
+                  ),
+                  child: Row(
+                    children: [
+                      const NiuIconTile(
+                        icon: Icons.warning_amber_rounded,
+                        hue: NiuHue.orange,
+                      ),
+                      const SizedBox(width: NiuSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '期中預警 ${warned.length} 科',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            if (folded)
+                              Text(
+                                [for (final w in warned) w.name].join('、'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                          ],
+                        ),
+                      ),
+                      AnimatedRotation(
+                        turns: folded ? -0.25 : 0,
+                        duration: NiuMotion.duration(context),
+                        child: Icon(
+                          Icons.expand_more_rounded,
+                          color: colors.inkSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+            if (!folded)
+              for (final w in warned) ...[
+                Divider(
+                  height: 1,
+                  indent: NiuSpacing.lg,
+                  color: colors.hairline,
+                ),
+                _WarningRow(warning: w),
+              ],
+          ],
+        ),
       ),
     );
   }
@@ -293,7 +334,7 @@ class _WarningRow extends StatelessWidget {
 }
 
 /// Home card listing warned courses from the last 期中 read. Closing it
-/// hides this set of courses; turning it off lives on the 期中 tab.
+/// hides this set of courses; turning it off lives in 設定.
 class GradeWarningReminder extends StatefulWidget {
   const GradeWarningReminder({super.key, this.session});
   final CampusSession? session;
@@ -346,7 +387,7 @@ class _GradeWarningReminderState extends State<GradeWarningReminder> {
     final key = signature;
     setState(() => warned = const []);
     if (key != null) unawaited(GradeWarningMemory.dismiss(key));
-    showNiuMessage(context, '已移除。要完全關閉，請到「成績 → 期中」。');
+    showNiuMessage(context, '已移除。要完全關閉，請到「設定」。');
   }
 
   @override

@@ -25,6 +25,15 @@ class GradeCourse {
       ? '體育'
       : '其他';
 
+  /// A 期中／學期 score cell as shown: blank or the school's 未上傳 (and
+  /// similar) mean not out yet; 未通過 is a result and stays.
+  static String termScore(String raw) {
+    final text = raw.trim();
+    return text.isEmpty || RegExp(r'^尚?未(上傳|公布|送出|登錄|輸入)$').hasMatch(text)
+        ? '尚未公布'
+        : text;
+  }
+
   /// `115`, `1` → `115 學年度 上學期`; empty when the parts aren't a term.
   static String semesterLabel(String year, String term) {
     final name = {'1': '上', '2': '下', '3': '暑'}[term.trim()];

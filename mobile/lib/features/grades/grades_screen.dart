@@ -177,7 +177,7 @@ class _GradesScreenState extends State<GradesScreen> {
               : GradeCourse.semesterLabel(r[1], r[2]),
           name: r[4],
           type: r[3],
-          score: r[5].isEmpty ? '尚未公布' : r[5],
+          score: GradeCourse.termScore(r[5]),
         ),
     ];
     final published = courses.where((c) => c.score != '尚未公布').length;

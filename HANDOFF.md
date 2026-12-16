@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-16。目前版本：**1.5.2+173**。
+給接手的 Claude Code session。最後更新：2026-12-16。目前版本：**1.5.3+174**。
 
 ## 專案概況
 
@@ -15,7 +15,7 @@
 
 在 `mobile/` 底下執行：
 
-1. `set -o pipefail; tool/verify.sh`，包含 calendar/toolchain/分層/DOM 檢查、`dart format`、`flutter analyze`、`flutter test`，目前 538 項測試。
+1. `set -o pipefail; tool/verify.sh`，包含 calendar/toolchain/分層/DOM 檢查、`dart format`、`flutter analyze`、`flutter test`，目前 540 項測試。
 2. 把 `pubspec.yaml` 的 patch 版號和 build number 各加一。
 3. commit 到 `main`，**push 到 origin main**。
 4. `flutter build appbundle --release`，上傳到 Play internal 軌道（步驟見下節）。**每個新版本都要推。**
@@ -32,7 +32,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.5.2 (173)**（2026-12-16 推送）。
+  - internal：**1.5.3 (174)**（2026-12-16 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -114,8 +114,9 @@
   ・新增「課表交換」：用 QR Code 和同學交換課表（iOS 版也能互掃），可以看同學的課表、多人一起找共同空堂；共同空堂用顏色深淺顯示每節有幾個人有空，點格子看誰有空、其他人在上什麼課
   ・修正部分手機登入校務系統時出現「登入驗證未完成」
   ・新增「館藏查詢」：用書名、作者、主題或 ISBN 找書，直接看在館幾本、哪一樓與索書號，可篩選實體館藏、出版年、語言等
+  ・修正期中、學期成績「已公布」把未上傳的科目也算進去
   ・成績切換學期、期中、歷年不再每次重讀，直接顯示上次的資料，下拉即可更新
-  ・成績「期中」加上期中預警：列出被預警的科目與原因（期中評量、出席率、報告/評量），首頁也會提醒，可以移除或關閉
+  ・成績「期中」加上期中預警：列出被預警的科目與原因（期中評量、出席率、報告/評量），可以收合；首頁也會提醒，可以移除，或在設定關閉
   ```
 - 公開測試的使用者會自動拿到 versionCode 較大的正式版，公開測試軌道不用特別處理。release 名稱用 `X.Y.Z (versionCode)`，附一句 zh-TW 版本說明。
 - 上傳流程（每個新版本都要做）：`flutter build appbundle --release`，然後用 MCP 依序 `edits_insert` → `bundles_upload` → `tracks_update`（internal，status `completed`）→ `edits_commit`。
@@ -247,6 +248,7 @@
 | 1.5.0 | — | 成績「期中」分頁加上期中預警，首頁提醒卡可移除、可在期中頁關閉。細節見「期中預警（1.5.0）」 |
 | 1.5.1 | — | 1.5.0 有預警卻顯示「目前沒有期中預警資料」：載入時 viewFrame 會短暫出現一份沒有表格的空白 `GRD3060_01`，script 把它當成沒有資料。改成只認有 `#DataGrid` 的 `_01`，沒有「詳」也要等 1.5 秒才回傳空清單 |
 | 1.5.2 | — | 成績改成快取優先（使用者 2026-12-16 要求）：`AcademicPortalScreen(cacheFirst: true)` 開頁時有快取就直接顯示、不開 WebView；下拉（`RefreshIndicator`）或右上角重新整理才讀學校，沒有快取時照常讀。切換學期／期中／歷年各自用自己的快取。首頁預警提醒因此也只會在讀過期中後更新 |
+| 1.5.3 | — | 期中預警改成可收合的卡片（記住收合狀態 `grades.warningCollapsed`）；首頁提醒的開關從期中頁移到「設定 → 首頁 → 期中預警提醒」（使用者 2026-12-16 要求）。另外修正期中／學期「已公布」：學校把未上傳的成績顯示成「未上傳」，以前只把空白當未公布，所以顯示 11/11；`GradeCourse.termScore` 把空白與「（尚）未上傳／公布／送出／登錄／輸入」當成尚未公布，「未通過」照常算已公布 |
 
 另外：
 
@@ -442,7 +444,7 @@
   - 2026-12-16 用使用者的 session 實測，整段約 7 秒。
   - **載入中 viewFrame 會短暫出現沒有表格的空白 `GRD3060_01`**（`GRD5131` 也一樣）。只認有 `#DataGrid` 的 `_01`；沒有「詳」也要等 1.5 秒才當成沒有資料。App 會在頁面 readystatechange 時立刻 poll，所以比 750ms 間隔更容易抓到中間狀態；之後改這類 script 要用高頻輪詢（約 80ms）實測。
 - 快取在原本的 `grades.midterm`；1.5.0 以前的快取沒有 `warnings`，不顯示預警區塊。
-- 首頁提醒 `GradeWarningReminder`（`CampusHomeScreen.reminders`，在公告上面）只讀 `grades.midterm` 快取，不在背景開 WebView，所以要看過一次「期中」才會出現。按 X 會記住這組被預警的課號（`grades.warningDismissed`），之後預警科目變了才會再出現；「期中」的「在首頁提醒」開關（`grades.warningReminder`）可以完全關閉。點卡片開 `/grades?tab=midterm`。
+- 首頁提醒 `GradeWarningReminder`（`CampusHomeScreen.reminders`，在公告上面）只讀 `grades.midterm` 快取，不在背景開 WebView，所以要看過一次「期中」才會出現。按 X 會記住這組被預警的課號（`grades.warningDismissed`），之後預警科目變了才會再出現；「設定 → 首頁 → 期中預警提醒」（`grades.warningReminder`）可以完全關閉；1.5.3 以前這個開關在期中頁，使用者覺得放那裡很奇怪。期中頁的預警卡片可收合（`grades.warningCollapsed`），收合時標題列列出科目名稱。點卡片開 `/grades?tab=midterm`。
 - 示範模式的期中資料有一科預警。測試：`test/fixtures/grade_warning_dom.cjs`（兩段流程、沒有資料、逾時）。
 
 ## 館藏查詢（1.4.0）

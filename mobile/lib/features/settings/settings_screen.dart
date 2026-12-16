@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/platform/app_version.dart';
+import '../grades/grade_warnings.dart';
 import '../notifications/campus_notifications.dart';
 import '../notifications/notification_settings_screen.dart';
 import '../../shared/shared.dart';
@@ -217,6 +218,33 @@ class SettingsScreen extends StatelessWidget {
                     '清除失敗，請再試一次',
                   ),
                 ),
+            ],
+          ),
+        ],
+        if (signedIn) ...[
+          const NiuEyebrow('首頁'),
+          NiuGroup(
+            children: [
+              ValueListenableBuilder<bool>(
+                valueListenable: GradeWarningMemory.enabled,
+                builder: (context, on, _) => Semantics(
+                  toggled: on,
+                  child: NiuRow(
+                    icon: Icons.warning_amber_rounded,
+                    hue: NiuHue.orange,
+                    title: '期中預警提醒',
+                    subtitle: '在首頁顯示被預警的科目',
+                    chevron: false,
+                    onTap: () => GradeWarningMemory.setEnabled(!on),
+                    trailing: ExcludeSemantics(
+                      child: Switch(
+                        value: on,
+                        onChanged: GradeWarningMemory.setEnabled,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ],

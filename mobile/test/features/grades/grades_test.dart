@@ -9,6 +9,7 @@ import 'package:niu_mobile/features/grades/grade_warnings.dart';
 import 'package:niu_mobile/features/grades/grades_models.dart';
 import 'package:niu_mobile/features/grades/grades_screen.dart';
 import 'package:niu_mobile/features/grades/grades_widgets.dart';
+import 'package:niu_mobile/features/settings/settings_screen.dart';
 import 'package:niu_mobile/shared/shared.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -81,6 +82,14 @@ void main() {
       file.path,
     ]);
     expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+  });
+
+  test('未上傳 and blank term scores are not out yet; 未通過 is', () {
+    expect(GradeCourse.termScore('未上傳'), '尚未公布');
+    expect(GradeCourse.termScore(' '), '尚未公布');
+    expect(GradeCourse.termScore('尚未公布'), '尚未公布');
+    expect(GradeCourse.termScore('68.00'), '68.00');
+    expect(GradeCourse.termScore('未通過'), '未通過');
   });
 
   test('warnings parse reasons; snapshots without them stay unknown', () {
@@ -164,6 +173,7 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       GradeWarningMemory.enabled.value = true;
+      GradeWarningMemory.collapsed.value = false;
       session = CampusSession(vault: MemoryVault(), platformCleanup: []);
       await session.enterDemo();
     });
@@ -206,13 +216,42 @@ void main() {
       await open(tester);
       await tester.tap(find.text('期中'));
       await tester.pumpAndSettle();
-      expect(find.text('期中預警'), findsOneWidget);
-      expect(find.widgetWithText(NiuBadge, '1 科'), findsOneWidget);
       expect(find.widgetWithText(NiuBadge, '期中評量'), findsOneWidget);
       expect(find.widgetWithText(NiuBadge, '出席率'), findsOneWidget);
-      await tester.tap(find.text('在首頁提醒'));
+      expect(find.text('在首頁提醒'), findsNothing);
+      // Folding keeps the names on the header and remembers the choice.
+      await tester.tap(find.text('期中預警 1 科'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(NiuBadge, '出席率'), findsNothing);
+      expect(find.text('計算機組織'), findsWidgets);
+      expect(GradeWarningMemory.collapsed.value, isTrue);
+      await tester.tap(find.text('期中預警 1 科'));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(NiuBadge, '出席率'), findsOneWidget);
+    });
+
+    testWidgets('設定 turns the home reminder off', (tester) async {
+      tester.view.physicalSize = const Size(400, 3000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NiuTheme.light,
+          home: const SettingsScreen(username: 'b1234567'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('期中預警提醒'), findsOneWidget);
+      await tester.tap(find.text('期中預警提醒'));
       await tester.pumpAndSettle();
       expect(GradeWarningMemory.enabled.value, isFalse);
+      expect(
+        (await SharedPreferences.getInstance()).getBool(
+          'grades.warningReminder',
+        ),
+        isFalse,
+      );
     });
 
     testWidgets('home reminder can be removed and turned off', (tester) async {
