@@ -40,10 +40,14 @@ class CampusHomeScreen extends StatelessWidget {
     this.onOpenCourse,
     this.demo = false,
     this.announcements,
+    this.reminders,
   });
 
   /// Announcement cards under the greeting (see AnnouncementBoard).
   final Widget? announcements;
+
+  /// The student's own reminders, above the announcements (期中預警).
+  final Widget? reminders;
 
   /// Google Play review demo: everything shown is sample data.
   final bool demo;
@@ -168,6 +172,7 @@ class CampusHomeScreen extends StatelessWidget {
                         ],
                       ),
               ),
+              ?reminders,
               ?announcements,
               // Store screenshots show the app as students see it.
               if (demo && !storeScreenshots) ...[

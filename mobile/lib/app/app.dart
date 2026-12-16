@@ -22,6 +22,8 @@ import '../features/events/events_screen.dart';
 import '../features/schedule/custom_courses.dart';
 import '../features/events/event_actions.dart';
 import '../features/events/events_demo.dart';
+import '../features/grades/grade_warnings.dart';
+import '../features/grades/grades_models.dart';
 import '../features/grades/grades_screen.dart';
 import '../features/graduation/graduation_screen.dart';
 import '../features/home/home_screen.dart';
@@ -103,6 +105,9 @@ class _NiuAppState extends State<NiuApp> {
                   hasSchedule: session.cachedSchedule != null,
                   onOpenCourse: _openCourse,
                   demo: session.isDemo,
+                  reminders: storeScreenshots
+                      ? null
+                      : const GradeWarningReminder(),
                   announcements: storeScreenshots
                       ? null
                       : const AnnouncementBoard(),
@@ -194,7 +199,14 @@ class _NiuAppState extends State<NiuApp> {
       ),
       GoRoute(
         path: '/grades',
-        builder: (_, _) => const AuthGate(title: '成績', child: GradesScreen()),
+        builder: (_, state) => AuthGate(
+          title: '成績',
+          child: GradesScreen(
+            initialMode: state.uri.queryParameters['tab'] == 'midterm'
+                ? GradeMode.midterm
+                : GradeMode.finalTerm,
+          ),
+        ),
       ),
       GoRoute(
         path: '/graduation',

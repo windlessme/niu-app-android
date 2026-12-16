@@ -7,6 +7,7 @@ import 'app/app.dart';
 import 'core/analytics/app_analytics.dart';
 import 'core/demo/demo_account.dart';
 import 'core/network/school_trust.dart';
+import 'features/grades/grade_warnings.dart';
 import 'features/home/name_mask.dart';
 
 void main() {
@@ -24,6 +25,7 @@ void main() {
   }
   // Read before the home screen needs it; the name stays hidden until then.
   NameMask.load();
+  GradeWarningMemory.load();
   // Analytics starts alongside the app; nothing waits on it.
   AppAnalytics.instance.start();
   runApp(const ProviderScope(child: NiuApp()));

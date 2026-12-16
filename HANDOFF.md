@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-16。目前版本：**1.4.0+170**。
+給接手的 Claude Code session。最後更新：2026-12-16。目前版本：**1.5.0+171**。
 
 ## 專案概況
 
@@ -15,7 +15,7 @@
 
 在 `mobile/` 底下執行：
 
-1. `set -o pipefail; tool/verify.sh`，包含 calendar/toolchain/分層/DOM 檢查、`dart format`、`flutter analyze`、`flutter test`，目前 532 項測試。
+1. `set -o pipefail; tool/verify.sh`，包含 calendar/toolchain/分層/DOM 檢查、`dart format`、`flutter analyze`、`flutter test`，目前 536 項測試。
 2. 把 `pubspec.yaml` 的 patch 版號和 build number 各加一。
 3. commit 到 `main`，**push 到 origin main**。
 4. `flutter build appbundle --release`，上傳到 Play internal 軌道（步驟見下節）。**每個新版本都要推。**
@@ -32,7 +32,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.4.0 (170)**（2026-12-16 推送）。
+  - internal：**1.5.0 (171)**（2026-12-16 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -114,6 +114,7 @@
   ・新增「課表交換」：用 QR Code 和同學交換課表（iOS 版也能互掃），可以看同學的課表、多人一起找共同空堂；共同空堂用顏色深淺顯示每節有幾個人有空，點格子看誰有空、其他人在上什麼課
   ・修正部分手機登入校務系統時出現「登入驗證未完成」
   ・新增「館藏查詢」：用書名、作者、主題或 ISBN 找書，直接看在館幾本、哪一樓與索書號，可篩選實體館藏、出版年、語言等
+  ・成績「期中」加上期中預警：列出被預警的科目與原因（期中評量、出席率、報告/評量），首頁也會提醒，可以移除或關閉
   ```
 - 公開測試的使用者會自動拿到 versionCode 較大的正式版，公開測試軌道不用特別處理。release 名稱用 `X.Y.Z (versionCode)`，附一句 zh-TW 版本說明。
 - 上傳流程（每個新版本都要做）：`flutter build appbundle --release`，然後用 MCP 依序 `edits_insert` → `bundles_upload` → `tracks_update`（internal，status `completed`）→ `edits_commit`。
@@ -242,6 +243,7 @@
 | 1.3.15 | — | 1.3.14 讀不到 cookie 憑證：學校的 cookie 是 `niu_sso_at`，內容是加密的 JWT（JWE，五段），1.3.14 只認三段的 JWT。`pickSchoolCookieToken` 優先取 `niu_sso_at`，三段或五段都接受。已確認這個值當 Bearer 呼叫 `/SSO/API/Authorization/info` 與圖書館 `/QRCode/Number/` 都回 200 |
 | 1.3.16 | — | 快速點名改成在 App 介面操作。確認頁（有「確認簽到」按鈕的 requiresAction）顯示 App 自己的確認鍵和學校倒數；學生按下後，App 才用 `quickConfirmScript` 按網頁上的按鈕，不會自動按。暫存（pending）也改成 App 畫面。這些頁面的倒數、暫存狀態和複核碼都是原頁面用 JS 更新，不會觸發 `onLoadStop`，所以 `onPage` 期間每秒輪詢 `inspect(poll: true)`；輪詢時忽略 unknown。寫入 Attendance 後切到成功畫面，被抽中複核就切到網頁並震動 |
 | 1.4.0 | — | 新增館藏查詢（小工具、圖書館頁「更多服務」，路由 `/library/catalog`，不需登入）。細節見「館藏查詢（1.4.0）」 |
+| 1.5.0 | — | 成績「期中」分頁加上期中預警，首頁提醒卡可移除、可在期中頁關閉。細節見「期中預警（1.5.0）」 |
 
 另外：
 
@@ -426,6 +428,18 @@
 - **無邊框畫面**：`MainActivity.onCreate` 呼叫 `WindowCompat.enableEdgeToEdge(window)`（需要 androidx.core 1.17.0），讓 Android 14 以下也跟 15 以上一樣畫到系統列底下。
 - 這台機器多了 Android 14 模擬器 `niu_api34`，可以測舊版 Android。release 版在上面驗證過：示範登入、主分頁、信件底部按鈕、設定頁捲到底，都沒有被系統列遮住。
 - 發版指令請整串用 `set -e`。曾經發生驗證失敗，但後面不同行的 commit／push 還是執行，結果推了一個 CI 會失敗的 commit（`4c13851`）。
+
+## 期中預警（1.5.0）
+
+- 學校頁面：「成績及計分冊 → 期中預警 → 學生查詢當學期預警」，`GRD3060`。`_01` 是學期清單（只有當學期一列，會自己開「詳」），`_02` 在 viewFrame 顯示各科明細，`#DataGrid` 欄位：序號、課號、授課教師、中文課名、期中警示（`是`／空白）、期中評量成績、出席率、報告/評量、其他、開課班級。
+- **期中評量成績、出席率、報告/評量是 disabled checkbox**（`DataGrid_ctlNN_IS_WARYING`／`IS_ATTEND`／`IS_ASSESS`），不是文字，要讀 `input.checked`。
+- 不另開分頁（使用者 2026-12-16 決定，成績分頁不要再多），放在「期中」最上面。實作是 `gradeExtractScript(GradeMode.midterm)` 兩段式（`lib/features/grades/grade_warnings.dart` 的 `gradeWarningStage`）：
+  1. 讀到 GRD5131 結果後，把成績存在 top window 的 `__niuMidterm`（以 `__niuAcademicRun` 區分每次讀取）。
+  2. 同一個 WebView 點選單（葉節點；沒展開就先點「期中預警」；同一次讀取同一個連結只點一次，避免把資料夾關回去），讀到 `_02` 才把 `{...成績, warnings}` 一起回傳。`_01` 沒有任何列時回傳 `warnings: []`；20 秒等不到就回傳 `warnings: null`（畫面顯示「這次沒有讀到」），不擋成績。
+  - 2026-12-16 用使用者的 session 實測，整段約 7 秒。
+- 快取在原本的 `grades.midterm`；1.5.0 以前的快取沒有 `warnings`，不顯示預警區塊。
+- 首頁提醒 `GradeWarningReminder`（`CampusHomeScreen.reminders`，在公告上面）只讀 `grades.midterm` 快取，不在背景開 WebView，所以要看過一次「期中」才會出現。按 X 會記住這組被預警的課號（`grades.warningDismissed`），之後預警科目變了才會再出現；「期中」的「在首頁提醒」開關（`grades.warningReminder`）可以完全關閉。點卡片開 `/grades?tab=midterm`。
+- 示範模式的期中資料有一科預警。測試：`test/fixtures/grade_warning_dom.cjs`（兩段流程、沒有資料、逾時）。
 
 ## 館藏查詢（1.4.0）
 

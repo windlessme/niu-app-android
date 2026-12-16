@@ -101,6 +101,20 @@ abstract final class DemoData {
         ['4', '1151', 'B3E0104A', '必修', '機率與統計', '91'],
         ['5', '1151', 'B3G0201A', '選修', '軟體工程實務', ''],
       ],
+      'warnings': [
+        {'code': 'B3E0101A', 'teacher': '王老師', 'name': '資料結構'},
+        {
+          'code': 'B3E0102A',
+          'teacher': '林老師',
+          'name': '計算機組織',
+          'warned': true,
+          'grade': true,
+          'attendance': true,
+        },
+        {'code': 'B3E0103A', 'teacher': '陳老師', 'name': '作業系統'},
+        {'code': 'B3E0104A', 'teacher': '張老師', 'name': '機率與統計'},
+        {'code': 'B3G0201A', 'teacher': '李老師', 'name': '軟體工程實務'},
+      ],
     },
     'finalTerm' => {
       'title': '114 學年度 下學期',

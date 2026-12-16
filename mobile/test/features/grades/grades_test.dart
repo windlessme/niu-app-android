@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/core/session/campus_session.dart';
 import 'package:niu_mobile/features/grades/grade_statistics.dart';
+import 'package:niu_mobile/features/grades/grade_warnings.dart';
 import 'package:niu_mobile/features/grades/grades_models.dart';
 import 'package:niu_mobile/features/grades/grades_screen.dart';
 import 'package:niu_mobile/features/grades/grades_widgets.dart';
 import 'package:niu_mobile/shared/shared.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fakes.dart';
 
@@ -65,6 +67,35 @@ void main() {
       file.path,
     ]);
     expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+  });
+
+  test('期中 reads its grades, then 期中預警 in the same session', () {
+    final dir = Directory.systemTemp.createTempSync('grade_warning');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/scripts.json')
+      ..writeAsStringSync(
+        jsonEncode({'midterm': gradeExtractScript(GradeMode.midterm)}),
+      );
+    final result = Process.runSync('node', [
+      'test/fixtures/grade_warning_dom.cjs',
+      file.path,
+    ]);
+    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+  });
+
+  test('warnings parse reasons; snapshots without them stay unknown', () {
+    final list = GradeWarning.parse({
+      'warnings': [
+        {'name': '普通物理', 'code': 'A2', 'warned': true, 'grade': true},
+        {'name': '', 'warned': true},
+        {'name': '國文', 'other': '缺課'},
+      ],
+    })!;
+    expect([for (final w in list) w.name], ['普通物理', '國文']);
+    expect(list.first.reasons, ['期中評量']);
+    expect(list.last.reasons, ['缺課']);
+    expect(GradeWarning.parse({'rows': []}), isNull);
+    expect(GradeWarningMemory.signature(list), 'A2,國文');
   });
 
   test('cached 歷年 snapshots from before ranks were mapped show no rank', () {
@@ -131,6 +162,8 @@ void main() {
   group('screen (demo data)', () {
     late CampusSession session;
     setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      GradeWarningMemory.enabled.value = true;
       session = CampusSession(vault: MemoryVault(), platformCleanup: []);
       await session.enterDemo();
     });
@@ -167,6 +200,50 @@ void main() {
       // Neither is out yet; three of five courses are.
       expect(find.text('—'), findsNWidgets(2));
       expect(find.text('3 / 5 科', findRichText: true), findsOneWidget);
+    });
+
+    testWidgets('期中 shows warned courses with their reasons', (tester) async {
+      await open(tester);
+      await tester.tap(find.text('期中'));
+      await tester.pumpAndSettle();
+      expect(find.text('期中預警'), findsOneWidget);
+      expect(find.widgetWithText(NiuBadge, '1 科'), findsOneWidget);
+      expect(find.widgetWithText(NiuBadge, '期中評量'), findsOneWidget);
+      expect(find.widgetWithText(NiuBadge, '出席率'), findsOneWidget);
+      await tester.tap(find.text('在首頁提醒'));
+      await tester.pumpAndSettle();
+      expect(GradeWarningMemory.enabled.value, isFalse);
+    });
+
+    testWidgets('home reminder can be removed and turned off', (tester) async {
+      Future<void> pump() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: NiuTheme.light,
+            home: Scaffold(body: GradeWarningReminder(session: session)),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump();
+      expect(find.text('期中預警：1 科'), findsOneWidget);
+      expect(find.text('計算機組織'), findsOneWidget);
+      await tester.tap(find.byTooltip('移除期中預警提醒'));
+      await tester.pumpAndSettle();
+      expect(find.text('期中預警：1 科'), findsNothing);
+      // The same courses stay removed.
+      await tester.pumpWidget(const SizedBox());
+      await pump();
+      expect(find.text('期中預警：1 科'), findsNothing);
+
+      SharedPreferences.setMockInitialValues({});
+      GradeWarningMemory.revision.value++;
+      await tester.pumpAndSettle();
+      expect(find.text('期中預警：1 科'), findsOneWidget);
+      await GradeWarningMemory.setEnabled(false);
+      await tester.pumpAndSettle();
+      expect(find.text('期中預警：1 科'), findsNothing);
     });
 
     for (final dark in [false, true]) {

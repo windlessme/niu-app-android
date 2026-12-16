@@ -3,6 +3,7 @@ import '../../core/demo/demo_data.dart';
 import '../../core/session/campus_session.dart';
 import '../academic_portal/academic_portal_screen.dart';
 import 'grade_statistics.dart';
+import 'grade_warnings.dart';
 import 'grades_models.dart';
 import 'grades_widgets.dart';
 import '../../shared/shared.dart';
@@ -38,23 +39,43 @@ String gradeExtractScript(GradeMode mode) =>
   // The query page (_01) has a DataGrid too; the results page is the one
   // with a 成績 column. Wait for it to finish rather than read it half-built.
   const doc = docs.find(d => d.URL.includes('${mode == GradeMode.midterm ? 'GRD5131' : 'GRD5130'}') && d.readyState === 'complete' && Array.from(d.querySelectorAll('#DataGrid tr:first-child > *'), c => clean(c.innerText)).includes('成績'));
+  const read = () => {
+    const rows = Array.from(doc.querySelectorAll('#DataGrid tr'), r => Array.from(r.querySelectorAll('td'), c => clean(c.innerText))).filter(r => r.length >= 6 && r[4]);
+    const rank = clean(doc.querySelector('#QTable2 > tbody > tr:nth-child(2) > td:nth-child(2) > table > tbody > tr:nth-child(2) > td:nth-child(4)')?.innerText);
+    return {rows, rank, average: clean(doc.querySelector('#Q_CRS_AVG_MARK')?.innerText), title: clean(doc.body.innerText).match(/\\d{2,3}\\s*學年度\\s*第?\\s*[上下暑123]\\s*學期/)?.[0] || ''};
+  };
+  ${mode == GradeMode.midterm ? '''
+  // 期中 also reads 期中預警: keep the grades on the top window for this
+  // run while the same session opens the warning page.
+  let stash = window.__niuMidterm;
+  if (!stash || stash.run !== window.__niuAcademicRun) {
+    if (!doc) return null;
+    stash = window.__niuMidterm = {run: window.__niuAcademicRun, value: read(), at: Date.now()};
+  }
+  const mid = stash.value;
+  $gradeWarningStage
+  ''' : '''
   if (!doc) return null;
-  const rows = Array.from(doc.querySelectorAll('#DataGrid tr'), r => Array.from(r.querySelectorAll('td'), c => clean(c.innerText))).filter(r => r.length >= 6 && r[4]);
-  const rank = clean(doc.querySelector('#QTable2 > tbody > tr:nth-child(2) > td:nth-child(2) > table > tbody > tr:nth-child(2) > td:nth-child(4)')?.innerText);
-  return JSON.stringify({rows, rank, average: clean(doc.querySelector('#Q_CRS_AVG_MARK')?.innerText), title: clean(doc.body.innerText).match(/\\d{2,3}\\s*學年度\\s*第?\\s*[上下暑123]\\s*學期/)?.[0] || ''});
+  return JSON.stringify(read());
+  '''}
   '''}
 })()
 ''';
 
 class GradesScreen extends StatefulWidget {
-  const GradesScreen({super.key, this.session});
+  const GradesScreen({
+    super.key,
+    this.session,
+    this.initialMode = GradeMode.finalTerm,
+  });
   final CampusSession? session;
+  final GradeMode initialMode;
   @override
   State<GradesScreen> createState() => _GradesScreenState();
 }
 
 class _GradesScreenState extends State<GradesScreen> {
-  GradeMode mode = GradeMode.finalTerm;
+  late GradeMode mode = widget.initialMode;
 
   /// 歷年 term shown on its own, by key (`1142`); null for every term.
   String? semesterFilter;
@@ -160,9 +181,17 @@ class _GradesScreenState extends State<GradesScreen> {
         ),
     ];
     final published = courses.where((c) => c.score != '尚未公布').length;
+    // Snapshots from before 1.5.0 have no warnings; show nothing for them.
+    final warnings = mode == GradeMode.midterm && value.containsKey('warnings')
+        ? [
+            GradeWarningSection(warnings: GradeWarning.parse(value)),
+            const SizedBox(height: NiuSpacing.lg),
+          ]
+        : const <Widget>[];
     if (published == 0) {
-      return const [
-        NiuEmpty(
+      return [
+        ...warnings,
+        const NiuEmpty(
           icon: NiuIcons.grades,
           title: '還沒有成績',
           message: '學校公布成績後會出現在這裡。',
@@ -174,6 +203,7 @@ class _GradesScreenState extends State<GradesScreen> {
     final average = '${value['average'] ?? ''}'.trim();
     final rank = formatRank('${value['rank'] ?? ''}');
     return [
+      ...warnings,
       NiuCard(
         padding: const EdgeInsets.all(NiuSpacing.xl),
         child: Row(
@@ -236,6 +266,9 @@ class _GradesScreenState extends State<GradesScreen> {
     cacheKey: 'grades.${mode.name}',
     extractScript: gradeExtractScript(mode),
     demoSnapshot: () => DemoData.grades(mode.name),
+    onSnapshot: mode == GradeMode.midterm
+        ? (_, _) async => GradeWarningMemory.revision.value++
+        : null,
     snapshotBuilder: (context, value) => ListView(
       padding: NiuLayout.page(
         context,

@@ -79,12 +79,13 @@ void main() {
 
   test('term grades are read from the results page, once it has loaded', () {
     // acade shows a query page (_01, also a #DataGrid) next to the results
-    // page (_02); only the one with a 成績 column holds the grades.
+    // page (_02); only the one with a 成績 column holds the grades. 期中
+    // reads the same way, then 期中預警 (grade_warning_dom.cjs).
     final result = Process.runSync('node', [
       '-e',
       '''
 const assert = require('node:assert/strict');
-const script = ${jsonEncode(gradeExtractScript(GradeMode.midterm))};
+const script = ${jsonEncode(gradeExtractScript(GradeMode.finalTerm))};
 const cell = t => ({innerText: t, textContent: t});
 function page(path, header, rows, readyState = 'complete') {
   // The header row is <th> cells, so it has no <td>.
@@ -97,8 +98,8 @@ function page(path, header, rows, readyState = 'complete') {
     querySelectorAll: s => s === '#DataGrid tr:first-child > *' ? header.map(cell) : s === '#DataGrid tr' ? trs : [],
   };
 }
-const query = page('GRD5131_01.aspx', ['', '學年期', '系所名稱', '學號', '中文姓名'], [['詳', '1151', '資工系', 'B1', '王']]);
-const results = page('GRD5131_02.aspx', ['序號', '學年度', '學期', '選別', '中文課名', '成績'], [['1', '115', '1', '必修', '資料結構', '未上傳']], 'loading');
+const query = page('GRD5130_01.aspx', ['', '學年期', '系所名稱', '學號', '中文姓名'], [['詳', '1151', '資工系', 'B1', '王']]);
+const results = page('GRD5130_02.aspx', ['序號', '學年度', '學期', '選別', '中文課名', '成績'], [['1', '115', '1', '必修', '資料結構', '未上傳']], 'loading');
 global.window = {document: query, frames: [{document: results, frames: []}]};
 assert.equal(eval(script), null);
 results.readyState = 'complete';
