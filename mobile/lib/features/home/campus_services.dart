@@ -106,6 +106,14 @@ abstract final class CampusServices {
     '/tools/campus-map',
   );
 
+  static const catalog = CampusService(
+    '館藏查詢',
+    '找書與架上位置',
+    Icons.menu_book_rounded,
+    NiuHue.purple,
+    '/library/catalog',
+  );
+
   static const lunch = CampusService(
     '午餐吃什麼',
     '隨機抽麵、飯或其他',
@@ -116,13 +124,13 @@ abstract final class CampusServices {
 
   static const tools = CampusService(
     '小工具',
-    '午餐吃什麼、校園地圖',
+    '館藏查詢、校園地圖、午餐',
     Icons.widgets_rounded,
     NiuHue.purple,
     '/tools',
   );
 
-  static const toolbox = [lunch, campusMap];
+  static const toolbox = [catalog, campusMap, lunch];
 
   static const home = [
     mail,

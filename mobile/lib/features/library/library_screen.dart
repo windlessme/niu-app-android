@@ -409,6 +409,13 @@ class _LibraryScreenState extends State<LibraryScreen>
           child: NiuGroup(
             children: [
               NiuRow(
+                title: '館藏查詢',
+                subtitle: '找書、在館數量與架上位置',
+                icon: Icons.menu_book_rounded,
+                hue: NiuHue.purple,
+                onTap: () => GoRouter.of(context).push('/library/catalog'),
+              ),
+              NiuRow(
                 title: '設備預約',
                 subtitle: '研究小間、討論室與 Switch',
                 icon: Icons.meeting_room_outlined,

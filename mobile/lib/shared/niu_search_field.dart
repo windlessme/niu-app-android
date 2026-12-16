@@ -8,10 +8,12 @@ class NiuSearchField extends StatefulWidget {
     this.controller,
     this.hint = '搜尋',
     this.onChanged,
+    this.onSubmitted,
   });
   final TextEditingController? controller;
   final String hint;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   @override
   State<NiuSearchField> createState() => _NiuSearchFieldState();
 }
@@ -32,6 +34,7 @@ class _NiuSearchFieldState extends State<NiuSearchField> {
         builder: (context, value, _) => TextField(
           controller: controller,
           onChanged: widget.onChanged,
+          onSubmitted: widget.onSubmitted,
           textInputAction: TextInputAction.search,
           decoration: InputDecoration(
             hintText: widget.hint,

@@ -27,6 +27,7 @@ import '../features/graduation/graduation_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/today_courses.dart';
 import '../features/library/library_screen.dart';
+import '../features/library/catalog_screen.dart';
 import '../features/library/library_space_screen.dart';
 import '../features/mail/mail_screen.dart';
 import '../features/moodle/course_matcher.dart';
@@ -232,6 +233,10 @@ class _NiuAppState extends State<NiuApp> {
           allowLocalAccount: true,
           child: MailScreen(),
         ),
+      ),
+      GoRoute(
+        path: '/library/catalog',
+        builder: (_, _) => const CatalogScreen(),
       ),
       GoRoute(
         path: '/library/spaces',
