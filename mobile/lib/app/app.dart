@@ -58,6 +58,7 @@ import 'deep_links.dart';
 import '../features/academic_calendar/calendar_providers.dart';
 import '../features/moodle/moodle_links.dart';
 import '../features/moodle/moodle_course_screen.dart';
+import '../features/whats_new/whats_new.dart';
 
 class NiuApp extends StatefulWidget {
   const NiuApp({super.key});
@@ -95,22 +96,24 @@ class _NiuAppState extends State<NiuApp> {
                   session,
                   CustomCourseStore.instance,
                 ]),
-                builder: (_, _) => CampusHomeScreen(
-                  name: session.hasLocalAccount ? session.displayName : null,
-                  department: session.profile['facultyName']?.toString(),
-                  courses: _todayCourses(),
-                  onRefresh: session.retryRestore,
-                  offline: session.isOffline,
-                  ssoNeedsReauthentication: session.ssoNeedsReauthentication,
-                  hasSchedule: session.cachedSchedule != null,
-                  onOpenCourse: _openCourse,
-                  demo: session.isDemo,
-                  reminders: storeScreenshots
-                      ? null
-                      : const GradeWarningReminder(),
-                  announcements: storeScreenshots
-                      ? null
-                      : const AnnouncementBoard(),
+                builder: (_, _) => WhatsNewPrompt(
+                  child: CampusHomeScreen(
+                    name: session.hasLocalAccount ? session.displayName : null,
+                    department: session.profile['facultyName']?.toString(),
+                    courses: _todayCourses(),
+                    onRefresh: session.retryRestore,
+                    offline: session.isOffline,
+                    ssoNeedsReauthentication: session.ssoNeedsReauthentication,
+                    hasSchedule: session.cachedSchedule != null,
+                    onOpenCourse: _openCourse,
+                    demo: session.isDemo,
+                    reminders: storeScreenshots
+                        ? null
+                        : const GradeWarningReminder(),
+                    announcements: storeScreenshots
+                        ? null
+                        : const AnnouncementBoard(),
+                  ),
                 ),
               ),
             ),

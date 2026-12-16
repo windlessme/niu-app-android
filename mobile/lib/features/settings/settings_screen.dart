@@ -8,6 +8,7 @@ import 'credits_repository.dart';
 import '../announcements/announcements_screen.dart';
 import 'privacy_screen.dart';
 import 'credits_screen.dart';
+import '../whats_new/whats_new.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
@@ -331,6 +332,24 @@ class SettingsScreen extends StatelessWidget {
                 context: context,
                 applicationName: 'NIU-Life',
               ),
+            ),
+            ValueListenableBuilder(
+              valueListenable: WhatsNew.version,
+              builder: (context, _, _) {
+                final notes = WhatsNew.currentNotes;
+                if (notes == null) return const SizedBox.shrink();
+                return NiuRow(
+                  icon: Icons.auto_awesome_rounded,
+                  hue: NiuHue.purple,
+                  title: '本版更新內容',
+                  subtitle: '查看 ${notes.version} 新增與改善的項目',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => WhatsNewScreen(notes: notes),
+                    ),
+                  ),
+                );
+              },
             ),
             FutureBuilder<AppVersion?>(
               future: AppVersion.current(),

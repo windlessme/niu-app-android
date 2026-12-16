@@ -9,6 +9,7 @@ import 'core/demo/demo_account.dart';
 import 'core/network/school_trust.dart';
 import 'features/grades/grade_warnings.dart';
 import 'features/home/name_mask.dart';
+import 'features/whats_new/whats_new.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,6 +24,8 @@ void main() {
   if (storeScreenshots) {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   }
+  // First to read preferences, before launch work writes to them.
+  WhatsNew.load();
   // Read before the home screen needs it; the name stays hidden until then.
   NameMask.load();
   GradeWarningMemory.load();
