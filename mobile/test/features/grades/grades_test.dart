@@ -173,7 +173,7 @@ void main() {
     setUp(() async {
       SharedPreferences.setMockInitialValues({});
       GradeWarningMemory.enabled.value = true;
-      GradeWarningMemory.collapsed.value = false;
+      await GradeWarningMemory.load();
       session = CampusSession(vault: MemoryVault(), platformCleanup: []);
       await session.enterDemo();
     });
@@ -216,18 +216,21 @@ void main() {
       await open(tester);
       await tester.tap(find.text('期中'));
       await tester.pumpAndSettle();
+      // Folded by default, with the courses named on the header.
+      expect(find.text('期中預警 1 科'), findsOneWidget);
+      expect(find.text('計算機組織'), findsWidgets);
+      expect(find.widgetWithText(NiuBadge, '出席率'), findsNothing);
+      await tester.tap(find.text('期中預警 1 科'));
+      await tester.pumpAndSettle();
       expect(find.widgetWithText(NiuBadge, '期中評量'), findsOneWidget);
       expect(find.widgetWithText(NiuBadge, '出席率'), findsOneWidget);
-      expect(find.text('在首頁提醒'), findsNothing);
-      // Folding keeps the names on the header and remembers the choice.
-      await tester.tap(find.text('期中預警 1 科'));
-      await tester.pumpAndSettle();
-      expect(find.widgetWithText(NiuBadge, '出席率'), findsNothing);
-      expect(find.text('計算機組織'), findsWidgets);
-      expect(GradeWarningMemory.collapsed.value, isTrue);
-      await tester.tap(find.text('期中預警 1 科'));
-      await tester.pumpAndSettle();
-      expect(find.widgetWithText(NiuBadge, '出席率'), findsOneWidget);
+      expect(GradeWarningMemory.collapsed.value, isFalse);
+      expect(
+        (await SharedPreferences.getInstance()).getBool(
+          'grades.warningCollapsed',
+        ),
+        isFalse,
+      );
     });
 
     testWidgets('設定 turns the home reminder off', (tester) async {

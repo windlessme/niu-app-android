@@ -118,8 +118,9 @@ class GradeWarningMemory {
   /// Whether home shows the reminder at all; on unless turned off in 設定.
   static final enabled = ValueNotifier<bool>(true);
 
-  /// Whether the 期中 tab shows the warning card folded.
-  static final collapsed = ValueNotifier<bool>(false);
+  /// Whether the 期中 tab shows the warning card folded; folded unless
+  /// opened.
+  static final collapsed = ValueNotifier<bool>(true);
 
   /// Bumped when a new 期中 snapshot arrives or a reminder is closed.
   static final revision = ValueNotifier<int>(0);
@@ -128,7 +129,7 @@ class GradeWarningMemory {
     try {
       final prefs = await SharedPreferences.getInstance();
       enabled.value = prefs.getBool(_enabledKey) ?? true;
-      collapsed.value = prefs.getBool(_collapsedKey) ?? false;
+      collapsed.value = prefs.getBool(_collapsedKey) ?? true;
     } catch (_) {}
   }
 
