@@ -27,13 +27,18 @@ Dio schoolClient(String origin) {
   );
 }
 
+/// The agent sent to school servers, which refuse anything but a browser.
+const schoolUserAgent =
+    'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 '
+    '(KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
 class SsoApiClient {
   SsoApiClient(this.http) {
     if (http.options.baseUrl != 'https://ccsys1.niu.edu.tw') {
       throw ArgumentError('SSO requires its own school origin');
     }
-    // The SSO API refuses Dio's default `Dart/…` agent with 403.
-    http.options.headers['User-Agent'] = 'NIULife (Android)';
+    // The SSO API answers 403 to agents it does not take for a browser.
+    http.options.headers['User-Agent'] = schoolUserAgent;
   }
   final Dio http;
 

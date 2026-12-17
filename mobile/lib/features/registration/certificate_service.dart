@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import '../../core/network/school_clients.dart';
 import '../../core/session/campus_session.dart';
 import 'registration_data.dart';
 import '../../core/demo/demo_documents.dart';
@@ -124,8 +125,7 @@ class CertificateService {
             responseType: ResponseType.bytes,
             validateStatus: (status) => status != null && status < 400,
             headers: {
-              // Like the SSO API, school servers may refuse Dart's agent.
-              'User-Agent': 'NIULife (Android)',
+              'User-Agent': schoolUserAgent,
               if (jar.isNotEmpty)
                 'Cookie': [
                   for (final e in jar.entries) '${e.key}=${e.value}',

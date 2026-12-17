@@ -452,7 +452,7 @@ void main() {
     expect(request.path, '/SSO/API/Authorization/qrcode-ticket');
     expect(request.headers['Cookie'], 'niu_sso_at=fixture-token');
     expect(request.headers['Origin'], 'https://ccsys1.niu.edu.tw');
-    expect(request.headers['User-Agent'], isNot(startsWith('Dart')));
+    expect(request.headers['User-Agent'], schoolUserAgent);
     expect(request.headers.containsKey('Authorization'), false);
 
     final rejected = <String>[];
