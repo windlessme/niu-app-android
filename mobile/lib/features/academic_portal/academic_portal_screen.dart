@@ -101,7 +101,7 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
   bool reusedAcademicSession = false;
   bool reconnecting = false;
   bool interactionRequired = false;
-  final Set<String> navigated = {};
+  final navigated = PageRequests();
   bool targetReady = false;
   bool eventLoginRequired = false;
   bool eventRecoveryAttempted = false;
@@ -519,7 +519,7 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
           final next = Uri.tryParse(navigation);
           if (next != null &&
               PortalPolicy.academic.allows(next) &&
-              navigated.add(next.toString())) {
+              navigated.allow(next.toString())) {
             await web.loadUrl(
               urlRequest: URLRequest(
                 url: WebUri(next.toString()),
@@ -1031,3 +1031,28 @@ function collect(w) { try { docs.push(w.document); for(let i=0;i<w.frames.length
 collect(window);
 const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
 ''';
+
+/// Each school page is asked for once, unless the WebView is still on the
+/// page that asked for it a while later: Android can drop a load issued
+/// while the school's frames are still settling, which left 在學證明 on the
+/// acade home page.
+class PageRequests {
+  PageRequests({DateTime Function()? clock}) : clock = clock ?? DateTime.now;
+  final DateTime Function() clock;
+  static const retryAfter = Duration(seconds: 4);
+  static const maxTries = 3;
+  final _asked = <String, ({DateTime at, int tries})>{};
+
+  bool allow(String url) {
+    final now = clock();
+    final last = _asked[url];
+    if (last != null &&
+        (last.tries >= maxTries || now.difference(last.at) < retryAfter)) {
+      return false;
+    }
+    _asked[url] = (at: now, tries: (last?.tries ?? 0) + 1);
+    return true;
+  }
+
+  void clear() => _asked.clear();
+}

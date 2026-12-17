@@ -6,6 +6,24 @@ import 'package:niu_mobile/features/academic_portal/academic_portal_screen.dart'
 import 'package:niu_mobile/features/academic_portal/academic_portal_scripts.dart';
 
 void main() {
+  test('a page the WebView never left for is asked for again', () {
+    var now = DateTime(2026, 12, 17);
+    final requests = PageRequests(clock: () => now);
+    const page =
+        'https://acade.niu.edu.tw/NIU/Application/ENR/ENR50/ENR5020_01.aspx';
+    expect(requests.allow(page), true);
+    now = now.add(const Duration(seconds: 1));
+    expect(requests.allow(page), false);
+    now = now.add(PageRequests.retryAfter);
+    expect(requests.allow(page), true);
+    now = now.add(PageRequests.retryAfter);
+    expect(requests.allow(page), true);
+    now = now.add(PageRequests.retryAfter);
+    expect(requests.allow(page), false, reason: 'never loops');
+    requests.clear();
+    expect(requests.allow(page), true);
+  });
+
   testWidgets('platform host fills body and timeout remains visible', (
     tester,
   ) async {
