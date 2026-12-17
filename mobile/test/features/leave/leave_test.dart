@@ -172,6 +172,38 @@ location.pathname='/NIU/Application/FLO/FLO00/FLO0030_01.aspx';assert.equal(eval
     ]);
     expect(result.exitCode, 0, reason: result.stderr.toString());
   });
+  test('a menu folder whose children never loaded is opened again', () {
+    final result = Process.runSync('node', [
+      '-e',
+      '''
+const assert=require('node:assert/strict');const clicks=[];
+const nodes={};
+const folder=(text,n)=>({textContent:text,dataset:{},ownerDocument:menu,
+ getAttribute:()=>"javascript:TreeView_PopulateNode(Menu_TreeView_Data,"+n+",document.getElementById('Menu_TreeViewn"+n+"'),null)",
+ click(){clicks.push(text);}});
+const menu={location:{href:'https://acade.niu.edu.tw/NIU/Menutree.aspx'},getElementById:id=>nodes[id]||null,querySelectorAll:()=>links};
+const links=[folder('學務系統',9),folder('學生請假',15)];
+global.window={document:menu,frames:[]};
+const script=${jsonEncode(leaveMenuNavigation(false))};
+eval(script);eval(script);eval(script);
+assert.deepEqual(clicks,['學務系統','學生請假']);
+// 學務系統 opened; 學生請假 lost its load and stays shut.
+nodes.Menu_TreeViewn9Nodes={style:{display:'block'}};
+for(const a of links)a.dataset.niuLeaveOpened=String(Date.now()-4000);
+eval(script);
+assert.deepEqual(clicks,['學務系統','學生請假','學生請假']);
+eval(script);
+assert.equal(clicks.length,3,'not again right away');
+for(const a of links)a.dataset.niuLeaveOpened=String(Date.now()-4000);
+eval(script);eval(script);
+for(const a of links)a.dataset.niuLeaveOpened=String(Date.now()-4000);
+eval(script);
+assert.equal(clicks.filter(c=>c==='學生請假').length,3,'at most two retries');
+assert.equal(clicks.filter(c=>c==='學務系統').length,1,'an open folder is never folded');
+''',
+    ]);
+    expect(result.exitCode, 0, reason: result.stderr.toString());
+  });
   test('statistics agrees once; application still requires interaction', () {
     final result = Process.runSync('node', [
       '-e',

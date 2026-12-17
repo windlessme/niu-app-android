@@ -29,13 +29,17 @@ void main() {
     expect(await lastSeen(), '1.6.0');
   });
 
-  test('an update from before the record shows this version only', () async {
-    expect(await load('1.6.0', {'home.isNameMasked': false}), ['1.6.0']);
-    expect(await lastSeen(), isNull);
-    await WhatsNew.markSeen();
-    expect(WhatsNew.pending.value, isEmpty);
-    expect(await lastSeen(), '1.6.0');
-  });
+  test(
+    'an update from before the record shows the latest notes only',
+    () async {
+      expect(await load('1.5.7', {'home.isNameMasked': false}), ['1.5.6']);
+      expect(await load('1.6.0', {'home.isNameMasked': false}), ['1.6.0']);
+      expect(await lastSeen(), isNull);
+      await WhatsNew.markSeen();
+      expect(WhatsNew.pending.value, isEmpty);
+      expect(await lastSeen(), '1.6.0');
+    },
+  );
 
   test('every unseen version up to the installed one, newest first', () async {
     expect(await load('1.6.0', {WhatsNew.lastSeenKey: '1.5.5'}), [

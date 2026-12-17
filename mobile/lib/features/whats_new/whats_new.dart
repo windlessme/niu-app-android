@@ -85,9 +85,13 @@ class WhatsNew {
               ]
             : const [];
       } else {
-        // Updated from a version before this record: this version only.
+        // Updated from a version before this record: the latest notes
+        // only, which may belong to an earlier version than this one.
         unseen = used
-            ? catalog.where((n) => n.version == current).toList()
+            ? catalog
+                  .where((n) => !isNewer(n.version, current))
+                  .take(1)
+                  .toList()
             : const [];
       }
       pending.value = storeScreenshots ? const [] : unseen;

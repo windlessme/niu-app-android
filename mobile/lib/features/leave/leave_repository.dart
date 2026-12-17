@@ -167,9 +167,14 @@ String leaveMenuNavigation(
   }
  }
  const labels=${jsonEncode(application ? ['學務系統', '學生請假', '學生請假作業', '學生請假申請'] : ['學務系統', '學生請假', '查詢作業', '請假紀錄'])};
+ // A folder is open once its child list shows. Folders load their children
+ // from the school on first click; a lost load leaves it shut.
+ const shut=a=>{const m=(a.getAttribute('href')||'').match(/getElementById\\('([^']+)'\\)/);const n=m&&a.ownerDocument.getElementById(m[1]+'Nodes');return !n||n.style.display==='none';};
  for(const label of labels){
   for(const d of docs){const a=Array.from(d.querySelectorAll('a')).find(e=>e.textContent.trim()===label);
    if(a && !a.dataset.niuLeaveOpened){a.dataset.niuLeaveOpened=String(Date.now());a.click();return null;}
+   if(a && label!==labels[labels.length-1] && shut(a) && Date.now()-Number(a.dataset.niuLeaveOpened)>3000 && Number(a.dataset.niuLeaveRetries||0)<2){
+    a.dataset.niuLeaveRetries=String(Number(a.dataset.niuLeaveRetries||0)+1);a.dataset.niuLeaveOpened=String(Date.now());a.click();return null;}
    // The page link (never a folder, which would fold up again) is clicked
    // again at most twice when MainFrame drops the navigation.
    if(a && label===labels[labels.length-1] && Date.now()-Number(a.dataset.niuLeaveOpened)>8000 && Number(a.dataset.niuLeaveRetries||0)<2){
