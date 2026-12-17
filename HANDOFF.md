@@ -114,7 +114,7 @@
   【修正與優化】
   ・配合學校系統更新，修正無法登入（登入驗證未完成）
   ・修正請假紀錄有時一直顯示「正在向學校系統讀取資料」
-  ・配合學校系統更新，修正在學證明顯示「找不到你的註冊資料」與無法下載 PDF
+  ・配合學校系統更新，修正在學證明顯示「找不到你的註冊資料」、停在校務系統首頁與無法下載 PDF
   ```
 - 公開測試的使用者會自動拿到 versionCode 較大的正式版，公開測試軌道不用特別處理。release 名稱用 `X.Y.Z (versionCode)`，附一句 zh-TW 版本說明。
 - 上傳流程（每個新版本都要做）：`flutter build appbundle --release`（不要和 `flutter test` 同時跑：test 會改寫 `GeneratedPluginRegistrant.java` 加入 integration_test，release 編譯就會失敗），然後用 MCP 依序 `edits_insert` → `bundles_upload` → `tracks_update`（internal，status `completed`）→ `edits_commit`。
