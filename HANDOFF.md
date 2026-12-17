@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-16。目前版本：**1.5.7+178**。
+給接手的 Claude Code session。最後更新：2026-12-16。目前版本：**1.5.8+179**。
 
 ## 專案概況
 
@@ -35,7 +35,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.5.7 (178)**（2026-12-17 推送）。
+  - internal：**1.5.8 (179)**（2026-12-17 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -113,6 +113,7 @@
   ```
   【修正與優化】
   ・修正請假紀錄有時一直顯示「正在向學校系統讀取資料」
+  ・配合學校系統更新，修正在學證明顯示「找不到你的註冊資料」與無法下載 PDF
   ```
 - 公開測試的使用者會自動拿到 versionCode 較大的正式版，公開測試軌道不用特別處理。release 名稱用 `X.Y.Z (versionCode)`，附一句 zh-TW 版本說明。
 - 上傳流程（每個新版本都要做）：`flutter build appbundle --release`，然後用 MCP 依序 `edits_insert` → `bundles_upload` → `tracks_update`（internal，status `completed`）→ `edits_commit`。
@@ -249,6 +250,7 @@
 | 1.5.5 | — | 學校 2026-12 改了 SSO API：`niu_sso_at` 只收 Cookie（加 `Origin: https://ccsys1.niu.edu.tw`），帶 Bearer（就算同時有 Cookie）一律 403，假 token 回 401；`Dart/…`、`okhttp/…` 的 User-Agent 也會 403，`SsoApiClient` 改送 `NIULife (Android)`。圖書館 QRCode 不再收 SSO token，要先 `POST /SSO/API/Authorization/qrcode-ticket`（Cookie＋Origin，body 要有長度，否則 IIS 回 411）換 `{Ticket, Exp}`（約 2 分鐘），再拿 Ticket 當 Bearer 呼叫 `sso.niu.edu.tw/QRCode/Number/`、`Create/Barcode`。info、GUID、門禁碼、借書條碼都用真實帳號實測過 |
 | 1.5.6 | — | 新版本功能提示（同 iOS `WhatsNewStore`）：`lib/features/whats_new/whats_new.dart`。更新後第一次停在首頁分頁時跳出「本次更新內容」底部面板，按「開始使用」或滑掉都算看過；設定「關於」有「本版更新內容」。紀錄在 SharedPreferences `app.whatsNew.lastSeenVersion`；沒有紀錄時，偏好設定是空的就當新安裝（不跳、直接記下版本），否則只顯示不超過目前版本的最新一筆（正式版使用者跳過幾個沒有說明的修正版也看得到）。**發佈要介紹自己的版本前，在 `ReleaseNotes.catalog` 最上面加一筆**，版本號要和 pubspec 的 versionName 一致；純修正的小版本可以不加 |
 | 1.5.7 | — | 使用者回報請假紀錄卡在「正在向學校系統讀取資料」、學校網頁停在首頁。原因：選單資料夾（如「學生請假」是 `TreeView_PopulateNode`，第一次點才向學校載入子項目）的載入失敗時，`leaveMenuNavigation` 只會重試最後一層，資料夾不會再點。現在資料夾點了 3 秒仍沒有展開（`<節點 id>Nodes` 不存在或 `display:none`）就再點，最多兩次；已展開的不會再點（避免收合）。用真實帳號在 Chrome 攔掉 1～2 次載入驗證過，約 5／8 秒讀到。新版本提示：沒有紀錄的舊使用者改為顯示不超過目前版本的最新一筆 |
+| 1.5.8 | — | 使用者回報在學證明顯示「找不到你的註冊資料」。學校 2026-12 改了「查詢註冊」（ENR5020_01）：只列登入者自己，拿掉 `#Q_STNO` 查詢欄和 `GoToPrint` 列印鍵（原始碼註解「列印在學證明已改由其他程式提供」）。`registrationExtractScript` 沒有 `Q_STNO` 時改用表格各列一致的學號、有資料就可列印。PDF 舊網址 `ccsys…/AcadeExport/StudyProved/{學號}` 現在沒登入會導到登入頁。新流程（`CertificateService.download`，純 HTTP、每次下載自帶 cookie、只允許 acade／ccsys 的 https）：`session.academicEntry()` 的 `Login.aspx?GUID` 登入 acade → 選單「學籍及畢審→註冊作業→列印在學證明」的 `MenuRedirect.aspx?url=…`（`url` 是加密的固定值，寫在 `CertificateService.menuRedirect`）回傳 `window.open('https://ccsys…/StudyProvedSso?GUID=…')` → 302 `Account/Sso?guid=…`（設 ccsys cookie）→ 302 `StudyProved` 回 PDF。GUID 一次性。用真實帳號以 curl 跑通並確認 PDF 內容；Dart 版只有模擬測試（token 過期）。選單的加密 `url` 若改變，會顯示下載失敗，要重抓選單 onclick |
 
 另外：
 
@@ -382,7 +384,7 @@
 - 成績、在學證明加了快取：
   - `PortalSnapshotCache`（`lib/core/session/portal_snapshot_cache.dart`）存在 vault 的 `portalCache`，綁帳號，登出時清掉。key 有 `grades.midterm`、`grades.finalTerm`、`grades.history`、`registration`。
   - `AcademicPortalScreen` 新增 `cacheKey`：打開時先顯示上次的資料，上方用 `NiuSyncStatus` 顯示「正在更新」，背景照常向學校讀取，讀到後換成新資料並更新快取。讀取失敗、逾時或學校要求登入時，保留舊資料並顯示「更新失敗，顯示上次的資料」和「再試一次」。沒有快取時，行為和以前一樣。
-  - 在學證明的 PDF 是直接向 ccsys 的 `StudyProved/{學號}` 下載，不靠 WebView session，所以顯示快取時也能用。
+  - 在學證明的 PDF 不靠 WebView session，所以顯示快取時也能用。1.5.8 起的流程見版本表 1.5.8（以前直接下載 `StudyProved/{學號}`，學校已改成要登入）。
 
 ## Google Analytics（0.13.19）
 

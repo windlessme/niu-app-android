@@ -26,9 +26,12 @@ class RegistrationData {
   }
 }
 
-// Verified ENR5020_01 DOM: #Q_STNO, #DataGrid and its actual TH labels.
+// Verified ENR5020_01 DOM: #DataGrid and its actual TH labels.
 // PAY1..PAY5 occur only in columnCodeAry1 on the inspected student page;
 // that array describes a different grid layout and is NOT row data.
+// Since 2026-12 the page lists only the signed-in student, without the
+// #Q_STNO query field or the GoToPrint button; printing moved to the
+// menu's 列印在學證明 (see CertificateService).
 const registrationExtractScript = r'''
 (() => {
   const docs = [];
@@ -47,10 +50,16 @@ const registrationExtractScript = r'''
     '學雜費','前學期學分費','就學貸款','請註冊假應註冊日期','欠書欠款','本學期註冊日期'];
   const rows = [...grid.rows].filter(r => r !== header && r.cells.length === headings.length && !r.querySelector('th'))
     .map(r => Object.fromEntries(headings.map((h,i) => [h, clean(r.cells[i].textContent) || null]).filter(([h]) => allowed.includes(h))));
+  const query = doc.getElementById('Q_STNO');
+  if (!query) {
+    // One student per page: every row names the same 學號, or none is trusted.
+    const ids = [...new Set(rows.map(r => clean(r['學號']).toLowerCase()))];
+    return JSON.stringify({student: ids.length === 1 ? ids[0] : '', rows, printable: rows.length > 0});
+  }
   const button = doc.getElementById('GoToPrint');
   let valid = false;
   try { valid = typeof doc.defaultView.valideMessage === 'function' && doc.defaultView.valideMessage('Q_') === true; } catch (_) {}
-  return JSON.stringify({student: clean(doc.getElementById('Q_STNO')?.value), rows,
+  return JSON.stringify({student: clean(query.value), rows,
     printable: !!button && !button.disabled && valid});
 })()
 ''';

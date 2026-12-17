@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import '../../core/session/campus_session.dart';
@@ -62,17 +64,11 @@ class CertificateService {
     _request?.cancel();
     final token = CancelToken();
     _request = token;
-    // A separate client intentionally carries no acade cookies to ccsys.
-    final response = await client.get<List<int>>(
-      Uri.https(
-        'ccsys.niu.edu.tw',
-        '/MvcTeam/AcadeExport/StudyProved/${data.student}',
-      ).toString(),
-      cancelToken: token,
-      options: Options(
-        followRedirects: false,
-        responseType: ResponseType.bytes,
-      ),
+    final response = await download(
+      client,
+      await session.academicEntry(),
+      token: token,
+      check: check,
     );
     check();
     final bytes = response.data ?? const <int>[];
@@ -89,6 +85,79 @@ class CertificateService {
     );
     check();
     return result ?? false;
+  }
+
+  /// The menu's 列印在學證明: the school encrypts the target, the same for
+  /// every student. It answers with a one-time ccsys SSO link.
+  static final menuRedirect = Uri.parse(
+    'https://acade.niu.edu.tw/NIU/MenuRedirect.aspx?url=7IKSdWb1hdMFsJ2aLrgQDK3IEVveZFCSYf%2fuA7j7%2bZCmsoWmYp85PtR%2bMKTs7JXYbDCB5aMZyri04%2bt1CbpEqq%2b2x4YOQRKD',
+  );
+  static final _ssoLink = RegExp(
+    r'''https://ccsys\.niu\.edu\.tw/MvcTeam/AcadeExport/StudyProvedSso\?GUID=[^'"\s<>]+''',
+  );
+
+  /// Since 2026-12 ccsys serves the certificate only to its own session,
+  /// opened from that link: sign in to acade, open the menu entry, follow
+  /// the link. Cookies stay with this one download and their own host.
+  static Future<Response<List<int>>> download(
+    Dio client,
+    Uri academicEntry, {
+    CancelToken? token,
+    void Function()? check,
+  }) async {
+    final cookies = <String, Map<String, String>>{};
+    Future<Response<List<int>>> get(Uri uri) async {
+      for (var hop = 0; hop < 6; hop++) {
+        if (uri.scheme != 'https' ||
+            !const {
+              'acade.niu.edu.tw',
+              'ccsys.niu.edu.tw',
+            }.contains(uri.host)) {
+          throw StateError('校方轉到了未預期的網址');
+        }
+        final jar = cookies[uri.host] ?? const {};
+        final response = await client.getUri<List<int>>(
+          uri,
+          cancelToken: token,
+          options: Options(
+            followRedirects: false,
+            responseType: ResponseType.bytes,
+            validateStatus: (status) => status != null && status < 400,
+            headers: {
+              // Like the SSO API, school servers may refuse Dart's agent.
+              'User-Agent': 'NIULife (Android)',
+              if (jar.isNotEmpty)
+                'Cookie': [
+                  for (final e in jar.entries) '${e.key}=${e.value}',
+                ].join('; '),
+            },
+          ),
+        );
+        check?.call();
+        for (final header in response.headers['set-cookie'] ?? const []) {
+          final pair = header.split(';').first;
+          final at = pair.indexOf('=');
+          if (at > 0) {
+            (cookies[uri.host] ??= {})[pair.substring(0, at).trim()] = pair
+                .substring(at + 1)
+                .trim();
+          }
+        }
+        final status = response.statusCode ?? 0;
+        final location = response.headers.value('location');
+        if (status < 300 || location == null) return response;
+        uri = uri.resolve(location);
+      }
+      throw StateError('校方轉址次數過多');
+    }
+
+    await get(academicEntry);
+    final menu = await get(menuRedirect);
+    final link = _ssoLink.firstMatch(
+      utf8.decode(menu.data ?? const [], allowMalformed: true),
+    );
+    if (link == null) throw StateError('校方未提供在學證明連結');
+    return get(Uri.parse(link.group(0)!));
   }
 
   Future<void> clear() async {
