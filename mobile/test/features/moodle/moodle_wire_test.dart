@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niu_mobile/core/network/device_user_agent.dart';
 import 'package:niu_mobile/core/network/school_clients.dart';
 import 'package:niu_mobile/features/moodle/moodle_repository.dart';
 import 'package:niu_mobile/features/attendance/attendance_repository.dart';
@@ -452,7 +453,7 @@ void main() {
     expect(request.path, '/SSO/API/Authorization/qrcode-ticket');
     expect(request.headers['Cookie'], 'niu_sso_at=fixture-token');
     expect(request.headers['Origin'], 'https://ccsys1.niu.edu.tw');
-    expect(request.headers['User-Agent'], schoolUserAgent);
+    expect(request.headers['User-Agent'], await DeviceUserAgent.current);
     expect(request.headers.containsKey('Authorization'), false);
 
     final rejected = <String>[];

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
-import '../../core/network/school_clients.dart';
+import '../../core/network/device_user_agent.dart';
 import '../../core/session/campus_session.dart';
 import 'registration_data.dart';
 import '../../core/demo/demo_documents.dart';
@@ -107,6 +107,7 @@ class CertificateService {
     void Function()? check,
   }) async {
     final cookies = <String, Map<String, String>>{};
+    final agent = await DeviceUserAgent.current;
     Future<Response<List<int>>> get(Uri uri) async {
       for (var hop = 0; hop < 6; hop++) {
         if (uri.scheme != 'https' ||
@@ -125,7 +126,7 @@ class CertificateService {
             responseType: ResponseType.bytes,
             validateStatus: (status) => status != null && status < 400,
             headers: {
-              'User-Agent': schoolUserAgent,
+              'User-Agent': agent,
               if (jar.isNotEmpty)
                 'Cookie': [
                   for (final e in jar.entries) '${e.key}=${e.value}',

@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-17。目前版本：**1.5.10+181**。
+給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.5.11+182**。
 
 ## 專案概況
 
@@ -35,7 +35,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.5.10 (181)**（2026-12-17 推送）。
+  - internal：**1.5.11 (182)**（2026-12-21 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -254,6 +254,7 @@
 | 1.5.8 | — | 使用者回報在學證明顯示「找不到你的註冊資料」。學校 2026-12 改了「查詢註冊」（ENR5020_01）：只列登入者自己，拿掉 `#Q_STNO` 查詢欄和 `GoToPrint` 列印鍵（原始碼註解「列印在學證明已改由其他程式提供」）。`registrationExtractScript` 沒有 `Q_STNO` 時改用表格各列一致的學號、有資料就可列印。PDF 舊網址 `ccsys…/AcadeExport/StudyProved/{學號}` 現在沒登入會導到登入頁。新流程（`CertificateService.download`，純 HTTP、每次下載自帶 cookie、只允許 acade／ccsys 的 https）：`session.academicEntry()` 的 `Login.aspx?GUID` 登入 acade → 選單「學籍及畢審→註冊作業→列印在學證明」的 `MenuRedirect.aspx?url=…`（`url` 是加密的固定值，寫在 `CertificateService.menuRedirect`）回傳 `window.open('https://ccsys…/StudyProvedSso?GUID=…')` → 302 `Account/Sso?guid=…`（設 ccsys cookie）→ 302 `StudyProved` 回 PDF。GUID 一次性。用真實帳號以 curl 跑通並確認 PDF 內容；Dart 版只有模擬測試（token 過期）。選單的加密 `url` 若改變，會顯示下載失敗，要重抓選單 onclick |
 | 1.5.9 | — | 使用者回報 1.5.8 登入顯示「登入驗證未完成（HTTP 403）」。學校 2026-12-17 起 SSO API 對 User-Agent `NIULife (Android)` 一律回 403，訊息「不支援此用戶端，請改用瀏覽器開啟校務入口網」（其他任何 UA 都正常回 401），1.5.6 正式版同樣受影響。使用者決定改送 Android Chrome 的 UA：共用常數 `schoolUserAgent`（`school_clients.dart`），SSO API 和在學證明下載都用它。學校若再改成檢查 `Sec-Fetch-*`／`sec-ch-ua` 或 Cloudflare Turnstile（CSP 已允許 challenges.cloudflare.com），純 HTTP 會失效；長期建議找電算中心談正式存取 |
 | 1.5.10 | — | 使用者回報在學證明卡在校務系統首頁。用真實帳號在 Chrome 照 app 流程（GUID 登入 → MainFrame → 直接載 `ENR5020_01.aspx`）跑是正常的；另開一個 acade 登入不會踢掉原本的；過期 session 會 302 到 `TimeOutPage.aspx`（app 已處理）。推測同請假：WebView 漏掉在 MainFrame 發出的換頁，而 `AcademicPortalScreen` 同一網址只載一次。改成 `PageRequests`：同一網址 4 秒後仍停在原頁就再要一次，最多 3 次。裝置上的實際原因未證實 |
+| 1.5.11 | — | 1.5.10 又出現登入 HTTP 403：學校把 1.5.9 寫死的那串 Chrome UA 整串列入封鎖（同串加任何字尾也 403，改版本號或機型就 401）。改成同 iOS `DeviceUserAgent`：`lib/core/network/device_user_agent.dart` 讀系統 WebView 的 UA，去掉 `Build/…`、`; wv`、`Version/4.0` 當作這支手機的 Chrome UA，每台不同；啟動時 `DeviceUserAgent.load()`，SSO API（interceptor）和在學證明下載都等它。讀不到時才用 `fallback`。長期仍建議找電算中心談 |
 
 另外：
 
