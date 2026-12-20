@@ -1,5 +1,17 @@
 {
   "schemaVersion": 1,
-  "revision": 5,
-  "announcements": []
+  "revision": 6,
+  "announcements": [
+    {
+      "id": "2026-12-login-blocked",
+      "title": "校務系統登入不穩定，請更新 App",
+      "body": "最近學校系統開始限制 App 的連線，部分同學登入時會看到「登入驗證未完成」或 HTTP 403。我們已經推出新版恢復登入，請到 Google Play 更新到最新版本。\n\n如果學校之後再調整，我們也會盡快跟進。NIU-Life 的目標是讓宜大同學少一點校務系統的不便，像其他學校的學生 App 一樣，提供好用的校園生活體驗。",
+      "level": "warning",
+      "popup": true,
+      "start": "2026-12-21",
+      "end": "2027-01-31",
+      "url": "https://play.google.com/store/apps/details?id=me.windless.niulife",
+      "linkLabel": "前往 Google Play 更新"
+    }
+  ]
 }
