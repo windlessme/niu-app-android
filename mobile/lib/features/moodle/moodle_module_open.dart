@@ -71,7 +71,8 @@ void openMoodleModule(
     case 'url' when files.length == 1:
       openMoodleUrl(context, repository, '${files.single['fileurl']}', name);
       return;
-    case 'resource' when files.length == 1:
+    // A folder of one file is that file.
+    case 'resource' || 'folder' when files.length == 1:
       return pushMoodle(
         context,
         MoodleAttachmentScreen(

@@ -21,6 +21,13 @@ class UpcomingController extends ChangeNotifier {
   DateTime now = DateTime.now();
   int _generation = 0;
 
+  /// Assignments of [course] that can still be handed in.
+  int pendingIn(int course) => (items ?? const <UpcomingAssignment>[])
+      .where(
+        (i) => i.courseId == course && i.group(now) != UpcomingGroup.closed,
+      )
+      .length;
+
   /// Loads when the course set changed; keeps the list otherwise.
   void show(Map<int, String> courses, {Map<int, NiuHue> hues = const {}}) {
     this.hues = hues;

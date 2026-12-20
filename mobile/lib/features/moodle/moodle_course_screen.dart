@@ -7,6 +7,7 @@ import '../attendance/attendance_repository.dart';
 import '../attendance/attendance_screen.dart';
 import 'course_detail_presentation.dart';
 import 'course_detail_widgets.dart';
+import 'course_files.dart';
 import 'course_presentation.dart';
 import 'course_resource_tile.dart';
 import 'course_widgets.dart';
@@ -488,6 +489,9 @@ class _MoodleCourseScreenState extends State<MoodleCourseScreen> {
 
   List<Widget> _sections(BuildContext context) {
     final now = DateTime.now();
+    final files = overview.contents.loaded
+        ? CourseFile.from(overview.resourceSections)
+        : const <CourseFile>[];
     final pending = overview.pending;
     final latest = overview.latestAnnouncements.take(3).toList();
     return [
@@ -572,6 +576,26 @@ class _MoodleCourseScreenState extends State<MoodleCourseScreen> {
           ],
         ),
       ),
+      if (files.isNotEmpty)
+        NiuSection(
+          title: '最近的教材',
+          child: NiuGroup(
+            children: [
+              for (final f in files.take(3))
+                CourseFileRow(file: f, repository: widget.repository, now: now),
+              NiuRow(
+                title: '查看全部教材（${files.length}）',
+                onTap: () => pushMoodle(
+                  context,
+                  CourseFilesScreen(
+                    repository: widget.repository,
+                    files: files,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       NiuSection(
         title: '課程內容',
         child: NiuGroup(

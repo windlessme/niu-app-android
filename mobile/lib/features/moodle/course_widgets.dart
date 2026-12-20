@@ -33,9 +33,13 @@ class MoodleCourseCard extends StatelessWidget {
     super.key,
     required this.course,
     required this.onTap,
+    this.pending = 0,
   });
   final CoursePresentation course;
   final VoidCallback onTap;
+
+  /// Assignments still to hand in, from 即將截止.
+  final int pending;
 
   @override
   Widget build(BuildContext context) {
@@ -86,6 +90,13 @@ class MoodleCourseCard extends StatelessWidget {
                               Text(
                                 course.code,
                                 style: theme.textTheme.labelSmall,
+                              ),
+                            ],
+                            if (pending > 0) ...[
+                              const SizedBox(height: NiuSpacing.sm),
+                              NiuBadge(
+                                label: '$pending 份要交',
+                                tone: NiuTone.accent,
                               ),
                             ],
                             // Moodle's own completion tracking, as on iOS.

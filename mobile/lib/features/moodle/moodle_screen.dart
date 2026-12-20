@@ -6,6 +6,7 @@ import '../authentication/login_screen.dart';
 import 'moodle_repository.dart';
 import 'moodle_session_store.dart';
 import 'moodle_login_service.dart';
+import 'moodle_announcements.dart';
 import 'moodle_courses_screen.dart';
 
 class MoodleScreen extends StatefulWidget {
@@ -130,6 +131,7 @@ class _MoodleScreenState extends State<MoodleScreen> {
   Future<void> clearSession() async {
     loginGeneration++;
     await repository?.invalidate();
+    await AnnouncementReads.clear();
     if (!mounted) return;
     setState(() {
       repository = null;

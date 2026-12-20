@@ -17,6 +17,32 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.6.0', [
+      ReleaseNote(
+        Icons.campaign_rounded,
+        NiuHue.orange,
+        '所有課程公告一次看',
+        'M 園區新增「所有課程公告」，各門課的公告依時間排在一起，新的會標成未讀，可以只看某一門課。',
+      ),
+      ReleaseNote(
+        Icons.description_rounded,
+        NiuHue.blue,
+        '最近的教材',
+        '課程頁直接列出最近上傳的檔案，資料夾裡的檔案也會攤開，一週內的新檔案標 NEW。',
+      ),
+      ReleaseNote(
+        Icons.assignment_turned_in_rounded,
+        NiuHue.green,
+        '交作業前先確認',
+        '上傳前會檢查檔案格式、數量與大小；正式繳交前列出要交的檔案，遲交也會先提醒。',
+      ),
+      ReleaseNote(
+        Icons.class_rounded,
+        NiuHue.purple,
+        '課程卡片標出要交幾份',
+        '課程列表直接顯示每門課還有幾份作業要交。',
+      ),
+    ]),
     ReleaseNotes('1.5.12', [
       ReleaseNote(
         Icons.login_rounded,

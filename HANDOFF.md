@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.5.12+183**。
+給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.6.0+184**。
 
 ## 專案概況
 
@@ -36,7 +36,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.5.12 (183)**（2026-12-21 推送）。
+  - internal：**1.6.0 (184)**（2026-12-21 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -112,6 +112,11 @@
   ```
 - **下一個正式版的說明草稿**（1.5.10 (181) 之後的累計改動；1.5.10 的說明已包含登入、請假、在學證明）：
   ```
+  【新功能】
+  ・M 園區「所有課程公告」：各課公告集中查看，標出未讀
+  ・課程頁新增「最近的教材」，資料夾裡的檔案也直接列出
+  ・交作業前檢查檔案格式與大小，繳交前列出檔案並提醒遲交
+  ・課程列表標出每門課還有幾份作業要交
   【修正與優化】
   ・配合學校系統更新，再次修正無法登入（登入驗證未完成／HTTP 403）
   ・M 園區待繳作業寫出星期與截止時間，標出還剩多久，並分清楚逾期後還能不能補交
@@ -256,6 +261,7 @@
 | 1.5.10 | — | 使用者回報在學證明卡在校務系統首頁。用真實帳號在 Chrome 照 app 流程（GUID 登入 → MainFrame → 直接載 `ENR5020_01.aspx`）跑是正常的；另開一個 acade 登入不會踢掉原本的；過期 session 會 302 到 `TimeOutPage.aspx`（app 已處理）。推測同請假：WebView 漏掉在 MainFrame 發出的換頁，而 `AcademicPortalScreen` 同一網址只載一次。改成 `PageRequests`：同一網址 4 秒後仍停在原頁就再要一次，最多 3 次。裝置上的實際原因未證實 |
 | 1.5.11 | — | 1.5.10 又出現登入 HTTP 403：學校把 1.5.9 寫死的那串 Chrome UA 整串列入封鎖（同串加任何字尾也 403，改版本號或機型就 401）。改成同 iOS `DeviceUserAgent`：`lib/core/network/device_user_agent.dart` 讀系統 WebView 的 UA，去掉 `Build/…`、`; wv`、`Version/4.0` 當作這支手機的 Chrome UA，每台不同；啟動時 `DeviceUserAgent.load()`，SSO API（interceptor）和在學證明下載都等它。讀不到時才用 `fallback`。長期仍建議找電算中心談 |
 | 1.5.12 | — | M 園區「即將截止」：`UpcomingRules.when`（今天／明天（二）／12/24（四）＋時間，午夜 00:00 寫成前一天 24:00）、`countdown`（剩 N 分鐘／小時（<48h）／天、已逾期…）；逾期依 `cutoffdate` 分 `late`（逾期・還能補交）與 `closed`（已截止・無法繳交，排最後）；分組 今天／明天／本週／之後，卡片內也有組標題；每列左側是課程色條（`courseHue`，由 `UpcomingController.show(hues:)` 傳入），右側倒數徽章（<24h 橘、逾期紅）。課程頁「下一份待繳」改顯示倒數。`whats_new_test` 新增檢查：`ReleaseNotes.catalog` 第一筆必須是 pubspec 版本，**每次發版都要寫本次更新內容**（使用者要每版都跳提示；內容先給使用者改過再寫進去） |
+| 1.6.0 | — | **M 園區改版第二批**。課程卡片 `MoodleCourseCard(pending:)` 標「N 份要交」（`UpcomingController.pendingIn`，不算已截止）。課程頁總覽加「最近的教材」（`course_files.dart`：`CourseFile.from` 把 resource 與 folder 裡的檔案攤平、新的在上，7 天內標 NEW，`CourseFilesScreen` 可搜尋）；只有一個檔案的資料夾直接開檔。**沒有改回分頁**：1.0.30 為了跟 iOS 一致刻意拿掉分頁，保留總覽。「所有課程公告」（`moodle_announcements.dart`）：M 園區主頁「即將截止」下一列，`AnnouncementsController` 平行讀各課公告（單一課失敗不影響其他），未讀只存手機（`moodle.announcements.read`／`.since`，第一次使用前 14 天的算已讀，登出時 `AnnouncementReads.clear()`），可篩未讀與課程、全部標為已讀。交作業（`assignment_rules.dart`）：從 `configs` 讀 `filetypeslist`（只認 `.ext`，群組名稱如 document 不檢查）、`maxfilesubmissions`、`maxsubmissionsizebytes`，上傳前擋格式／數量／大小；上傳確認列出上傳後的檔案與被取代的舊檔；繳交確認列出要交的檔案，逾期時說明遲交與 `cutoffdate`。作業頁截止時間改用 `UpcomingRules.deadline` |
 
 另外：
 

@@ -1,9 +1,11 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import '../../shared/shared.dart';
+import 'assignment_rules.dart';
 import 'course_detail_presentation.dart';
 import 'moodle_repository.dart';
 import 'moodle_links.dart';
+import 'moodle_upcoming.dart';
 
 class MoodleAssignmentScreen extends StatefulWidget {
   const MoodleAssignmentScreen({
@@ -19,6 +21,7 @@ class MoodleAssignmentScreen extends StatefulWidget {
 
 class _MoodleAssignmentScreenState extends State<MoodleAssignmentScreen> {
   int get id => number(widget.assignment['id']);
+  late final rules = AssignmentRules(widget.assignment);
   late Future<Json> future = widget.repository.submission(id);
   bool busy = false;
   bool accept = false;
@@ -59,7 +62,9 @@ class _MoodleAssignmentScreenState extends State<MoodleAssignmentScreen> {
         message: text,
         confirmLabel: action,
       );
-  Future<void> upload() async {
+
+  /// [saved] are the files Moodle holds now, which the upload replaces.
+  Future<void> upload(List<String> saved) async {
     final result = await openFiles();
     if (!mounted || result.isEmpty) return;
     final files = <({String name, List<int> bytes})>[];
@@ -84,7 +89,23 @@ class _MoodleAssignmentScreenState extends State<MoodleAssignmentScreen> {
       });
       return;
     }
-    if (!await confirm('更新作業檔案？', '這 ${files.length} 個檔案會取代目前儲存的作業檔案。', '上傳')) {
+    final rejected = rules.reject([
+      for (final f in files) (name: f.name, bytes: f.bytes.length),
+    ]);
+    if (rejected != null) {
+      setState(() {
+        message = rejected;
+        messageFailed = true;
+      });
+      return;
+    }
+    final list = [for (final f in files) '・${f.name}'].join('\n');
+    final replaced = saved.isEmpty ? '' : '\n\n目前的 ${saved.join('、')} 會被取代。';
+    if (!await confirm(
+      '更新作業檔案？',
+      '上傳後，M 園區上這份作業會有：\n$list$replaced\n\n上傳只會存成草稿，還要再按「正式繳交」。',
+      '上傳',
+    )) {
       return;
     }
     await mutate(() => widget.repository.uploadFiles(id, files));
@@ -129,7 +150,9 @@ class _MoodleAssignmentScreenState extends State<MoodleAssignmentScreen> {
               ),
               const SizedBox(width: NiuSpacing.xs),
               Text(
-                '截止 ${campusTime(widget.assignment['duedate'])}',
+                rules.due == null
+                    ? '截止 ${campusTime(widget.assignment['duedate'])}'
+                    : '截止 ${UpcomingRules.deadline(rules.due!, DateTime.now())}',
                 style: theme.textTheme.bodySmall,
               ),
             ],
@@ -245,10 +268,22 @@ class _MoodleAssignmentScreenState extends State<MoodleAssignmentScreen> {
                     if (canEdit) ...[
                       const SizedBox(height: NiuSpacing.lg),
                       FilledButton.icon(
-                        onPressed: busy ? null : upload,
+                        onPressed: busy
+                            ? null
+                            : () => upload([
+                                for (final f in files) plain(f['filename']),
+                              ]),
                         icon: const Icon(NiuIcons.upload),
                         label: const Text('選擇檔案並存成草稿'),
                       ),
+                      if (rules.summary case final summary?) ...[
+                        const SizedBox(height: NiuSpacing.xs),
+                        Text(
+                          summary,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
                       const SizedBox(height: NiuSpacing.xs),
                       TextButton(
                         style: TextButton.styleFrom(
@@ -290,9 +325,13 @@ class _MoodleAssignmentScreenState extends State<MoodleAssignmentScreen> {
                           onPressed: busy || !accept
                               ? null
                               : () async {
+                                  final late = rules.lateNotice(DateTime.now());
+                                  final handed = files.isEmpty
+                                      ? '目前沒有儲存任何檔案。'
+                                      : '要交出的檔案：\n${[for (final f in files) '・${plain(f['filename'])}'].join('\n')}';
                                   if (await confirm(
-                                    '正式繳交？',
-                                    '送出後可能無法再修改，作業會交給老師評分。',
+                                    late == null ? '正式繳交？' : '遲交作業？',
+                                    '$handed\n\n${late == null ? '' : '$late\n\n'}送出後可能無法再修改，作業會交給老師評分。',
                                     '繳交',
                                   )) {
                                     await mutate(

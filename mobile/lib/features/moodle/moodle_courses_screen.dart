@@ -8,6 +8,7 @@ import '../attendance/attendance_screen.dart';
 import 'moodle_repository.dart';
 import 'moodle_links.dart';
 import 'moodle_course_screen.dart';
+import 'moodle_announcements.dart';
 import 'moodle_upcoming_views.dart';
 
 class MoodleCoursesScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class _MoodleCoursesScreenState extends State<MoodleCoursesScreen> {
   Future<void> reload() async {
     if (refreshing) return;
     upcoming.reload();
+    announcements.reload();
     setState(() {
       refreshing = true;
       future = Future.sync(widget.repository.courses);
@@ -42,7 +44,13 @@ class _MoodleCoursesScreenState extends State<MoodleCoursesScreen> {
     }
   }
 
-  late final upcoming = UpcomingController(widget.repository);
+  // Course cards show how many of their assignments are still to hand in.
+  late final announcements = AnnouncementsController(widget.repository);
+
+  late final upcoming = UpcomingController(widget.repository)
+    ..addListener(() {
+      if (mounted) setState(() {});
+    });
 
   /// 即將截止 follows the chosen semester, or the newest one, like iOS.
   void showUpcoming(List<String> terms) {
@@ -54,7 +62,9 @@ class _MoodleCoursesScreenState extends State<MoodleCoursesScreen> {
     final courses = {for (final c in shown) number(c.source['id']): c.title};
     final hues = {for (final c in shown) number(c.source['id']): courseHue(c)};
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) upcoming.show(courses, hues: hues);
+      if (!mounted) return;
+      upcoming.show(courses, hues: hues);
+      announcements.show(courses, hues: hues);
     });
   }
 
@@ -62,6 +72,7 @@ class _MoodleCoursesScreenState extends State<MoodleCoursesScreen> {
   void dispose() {
     search.dispose();
     upcoming.dispose();
+    announcements.dispose();
     super.dispose();
   }
 
@@ -180,6 +191,8 @@ class _MoodleCoursesScreenState extends State<MoodleCoursesScreen> {
           ],
           const SizedBox(height: NiuSpacing.lg),
           MoodleUpcomingSection(controller: upcoming),
+          const SizedBox(height: NiuSpacing.md),
+          MoodleAnnouncementsEntry(controller: announcements),
           const SizedBox(height: NiuSpacing.lg),
           if (snapshot.connectionState == ConnectionState.waiting)
             const Padding(
@@ -217,6 +230,7 @@ class _MoodleCoursesScreenState extends State<MoodleCoursesScreen> {
           for (final course in courses)
             MoodleCourseCard(
               course: course,
+              pending: upcoming.pendingIn(number(course.source['id'])),
               onTap: () => pushMoodle(
                 context,
                 MoodleCourseScreen(
