@@ -200,6 +200,8 @@ class MoodleApiClient {
       'core_files_get_unused_draft_itemid',
       'mod_assign_save_submission',
       'mod_assign_submit_for_grading',
+      'mod_forum_mark_posts_read',
+      'mod_forum_set_forum_tracking',
       'tool_mobile_get_autologin_key',
     }.contains(function)) {
       throw ArgumentError('Unsupported mutation');

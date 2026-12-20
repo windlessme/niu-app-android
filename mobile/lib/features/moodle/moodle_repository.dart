@@ -203,6 +203,52 @@ class MoodleRepository {
     return result;
   }
 
+  /// Like [announcements], with Moodle's read tracking turned on where the
+  /// teacher leaves it optional. Each discussion carries `tracked` when its
+  /// `numunread` can be trusted.
+  Future<List<Json>> trackedAnnouncements(int course) async {
+    final result = <Json>[];
+    for (final forum in await forums(course)) {
+      if (forum['type'] != 'news' && !'${forum['name']}'.contains('公告')) {
+        continue;
+      }
+      final id = number(forum['id']);
+      var tracked = forum['istracked'] == true;
+      if (!tracked && '${forum['trackingtype']}' == '1') {
+        try {
+          await trackForum(id);
+          tracked = true;
+        } catch (_) {
+          // Reads still work; unread then stays on this phone only.
+        }
+      }
+      for (final d in await discussions(id)) {
+        result.add({...d, 'tracked': tracked});
+      }
+    }
+    result.sort(
+      (a, b) => number(b['timemodified']).compareTo(number(a['timemodified'])),
+    );
+    return result;
+  }
+
+  /// Turns on Moodle's read tracking for one forum, so its unread counts
+  /// match the website's.
+  Future<void> trackForum(int forum) async {
+    await _mutate('mod_forum_set_forum_tracking', {
+      'forumid': forum,
+      'targetstate': 1,
+    });
+  }
+
+  /// Marks posts read on M 園區, as opening them on the website does.
+  Future<void> markPostsRead(List<int> posts) async {
+    if (posts.isEmpty) return;
+    await _mutate('mod_forum_mark_posts_read', {
+      for (final (i, id) in posts.indexed) 'postids[$i]': id,
+    });
+  }
+
   Future<List<Json>> assignments(int course) async {
     final groups = objects(
       object(

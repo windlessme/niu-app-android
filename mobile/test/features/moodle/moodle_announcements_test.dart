@@ -31,6 +31,31 @@ void main() {
     expect(prefs.getKeys(), isEmpty);
   });
 
+  test('Moodle\'s unread count decides where it tracks the forum', () async {
+    SharedPreferences.setMockInitialValues({});
+    final now = DateTime(2026, 12, 21);
+    final reads = await AnnouncementReads.load(now: now);
+    CourseAnnouncement tracked(int id, int unread, DateTime at) =>
+        CourseAnnouncement(
+          discussion: {
+            'id': id * 10,
+            'discussion': id,
+            'timemodified': at.millisecondsSinceEpoch ~/ 1000,
+            'tracked': true,
+            'numunread': unread,
+          },
+          courseId: 1,
+          courseName: '資料結構',
+        );
+    final readOnWeb = tracked(3, 0, now);
+    final oldButUnread = tracked(4, 2, now.subtract(const Duration(days: 30)));
+    expect(reads.unread(readOnWeb), isFalse);
+    expect(reads.unread(oldButUnread), isTrue);
+    expect(oldButUnread.post, 40);
+    await reads.mark([oldButUnread]);
+    expect(reads.unread(oldButUnread), isFalse);
+  });
+
   test('every course\'s announcements, newest first', () async {
     SharedPreferences.setMockInitialValues({});
     final controller = AnnouncementsController(DemoMoodleRepository());

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../shared/shared.dart';
@@ -18,6 +20,14 @@ class CourseAnnouncement {
   final String courseName;
 
   String get id => '${discussion['discussion'] ?? discussion['id']}';
+
+  /// The discussion's first post, which Moodle marks read.
+  int? get post => int.tryParse('${discussion['id']}');
+
+  /// Moodle's own unread count, when it tracks this forum.
+  int? get moodleUnread => discussion['tracked'] == true
+      ? int.tryParse('${discussion['numunread']}')
+      : null;
   String get title => plain(discussion['subject'] ?? discussion['name']);
   String get author => plain(discussion['userfullname']);
   String get excerpt => plain(discussion['message']).trim();
@@ -29,9 +39,10 @@ class CourseAnnouncement {
   DateTime get time => DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
 }
 
-/// Which announcements were opened, kept on this phone only: Moodle has no
-/// read state for them. Anything from before the first use counts as read,
-/// so a new student is not greeted by a whole semester of unread posts.
+/// Which announcements were opened. Where Moodle tracks the forum its own
+/// unread count decides, so the website and the app agree; elsewhere it is
+/// kept on this phone, and anything from before the first use counts as
+/// read, so a new student is not greeted by a whole semester of posts.
 class AnnouncementReads {
   AnnouncementReads._(this._prefs, this._read, this.since);
   static const readKey = 'moodle.announcements.read';
@@ -58,8 +69,11 @@ class AnnouncementReads {
     }, since);
   }
 
-  bool unread(CourseAnnouncement a) =>
-      a.seconds > since && !_read.contains(a.id);
+  bool unread(CourseAnnouncement a) {
+    if (_read.contains(a.id)) return false;
+    final moodle = a.moodleUnread;
+    return moodle != null ? moodle > 0 : a.seconds > since;
+  }
 
   Future<void> mark(Iterable<CourseAnnouncement> items) async {
     _read.addAll(items.map((a) => a.id));
@@ -111,7 +125,7 @@ class AnnouncementsController extends ChangeNotifier {
       final lists = await Future.wait([
         for (final MapEntry(key: id, value: name) in courses.entries)
           repository
-              .announcements(id)
+              .trackedAnnouncements(id)
               .then(
                 (list) => [
                   for (final d in list)
@@ -142,6 +156,7 @@ class AnnouncementsController extends ChangeNotifier {
   /// Marks it read and opens it.
   void open(BuildContext context, CourseAnnouncement a) {
     reads?.mark([a]);
+    _markOnMoodle([a]);
     notifyListeners();
     pushMoodle(
       context,
@@ -149,8 +164,21 @@ class AnnouncementsController extends ChangeNotifier {
     );
   }
 
+  /// Best effort: the phone's record already shows them read.
+  Future<void> _markOnMoodle(Iterable<CourseAnnouncement> items) async {
+    final posts = [
+      for (final a in items)
+        if ((a.moodleUnread ?? 0) > 0 && a.post != null) a.post!,
+    ];
+    try {
+      await repository.markPostsRead(posts);
+    } catch (_) {}
+  }
+
   Future<void> markAll() async {
-    await reads?.mark(items ?? const []);
+    final all = items ?? const <CourseAnnouncement>[];
+    unawaited(_markOnMoodle(all));
+    await reads?.mark(all);
     notifyListeners();
   }
 }
@@ -226,16 +254,6 @@ class _MoodleAnnouncementsScreenState extends State<MoodleAnnouncementsScreen> {
             TextButton(onPressed: c.markAll, child: const Text('全部標為已讀')),
         ],
         children: [
-          Padding(
-            padding: const EdgeInsets.only(
-              left: NiuSpacing.xs,
-              bottom: NiuSpacing.md,
-            ),
-            child: Text(
-              '未讀狀態只記在這支手機，不會改到 M 園區。',
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-          ),
           NiuFilterBar<bool>(
             options: [(false, '全部'), (true, '只看未讀（${c.unread}）')],
             value: unreadOnly,

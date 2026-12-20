@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.6.0+184**。
+給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.6.1+185**。
 
 ## 專案概況
 
@@ -36,7 +36,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.6.0 (184)**（2026-12-21 推送）。
+  - internal：**1.6.1 (185)**（2026-12-21 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -117,7 +117,9 @@
   ・課程頁新增「最近的教材」，資料夾裡的檔案也直接列出
   ・交作業前檢查檔案格式與大小，繳交前列出檔案並提醒遲交
   ・課程列表標出每門課還有幾份作業要交
+  ・公告已讀狀態與 M 園區網站同步
   【修正與優化】
+  ・公告與通知內文的連結可以直接點開
   ・配合學校系統更新，再次修正無法登入（登入驗證未完成／HTTP 403）
   ・M 園區待繳作業寫出星期與截止時間，標出還剩多久，並分清楚逾期後還能不能補交
   ```
@@ -262,6 +264,7 @@
 | 1.5.11 | — | 1.5.10 又出現登入 HTTP 403：學校把 1.5.9 寫死的那串 Chrome UA 整串列入封鎖（同串加任何字尾也 403，改版本號或機型就 401）。改成同 iOS `DeviceUserAgent`：`lib/core/network/device_user_agent.dart` 讀系統 WebView 的 UA，去掉 `Build/…`、`; wv`、`Version/4.0` 當作這支手機的 Chrome UA，每台不同；啟動時 `DeviceUserAgent.load()`，SSO API（interceptor）和在學證明下載都等它。讀不到時才用 `fallback`。長期仍建議找電算中心談 |
 | 1.5.12 | — | M 園區「即將截止」：`UpcomingRules.when`（今天／明天（二）／12/24（四）＋時間，午夜 00:00 寫成前一天 24:00）、`countdown`（剩 N 分鐘／小時（<48h）／天、已逾期…）；逾期依 `cutoffdate` 分 `late`（逾期・還能補交）與 `closed`（已截止・無法繳交，排最後）；分組 今天／明天／本週／之後，卡片內也有組標題；每列左側是課程色條（`courseHue`，由 `UpcomingController.show(hues:)` 傳入），右側倒數徽章（<24h 橘、逾期紅）。課程頁「下一份待繳」改顯示倒數。`whats_new_test` 新增檢查：`ReleaseNotes.catalog` 第一筆必須是 pubspec 版本，**每次發版都要寫本次更新內容**（使用者要每版都跳提示；內容先給使用者改過再寫進去） |
 | 1.6.0 | — | **M 園區改版第二批**。課程卡片 `MoodleCourseCard(pending:)` 標「N 份要交」（`UpcomingController.pendingIn`，不算已截止）。課程頁總覽加「最近的教材」（`course_files.dart`：`CourseFile.from` 把 resource 與 folder 裡的檔案攤平、新的在上，7 天內標 NEW，`CourseFilesScreen` 可搜尋）；只有一個檔案的資料夾直接開檔。**沒有改回分頁**：1.0.30 為了跟 iOS 一致刻意拿掉分頁，保留總覽。「所有課程公告」（`moodle_announcements.dart`）：M 園區主頁「即將截止」下一列，`AnnouncementsController` 平行讀各課公告（單一課失敗不影響其他），未讀只存手機（`moodle.announcements.read`／`.since`，第一次使用前 14 天的算已讀，登出時 `AnnouncementReads.clear()`），可篩未讀與課程、全部標為已讀。交作業（`assignment_rules.dart`）：從 `configs` 讀 `filetypeslist`（只認 `.ext`，群組名稱如 document 不檢查）、`maxfilesubmissions`、`maxsubmissionsizebytes`，上傳前擋格式／數量／大小；上傳確認列出上傳後的檔案與被取代的舊檔；繳交確認列出要交的檔案，逾期時說明遲交與 `cutoffdate`。作業頁截止時間改用 `UpcomingRules.deadline` |
+| 1.6.1 | — | 使用者回報通知內的連結不能點。公告貼文與通知原本都 `plain()` 成純文字。新增 `moodle_linked_text.dart`：`linkedRuns` 保留 `<a href>`（只收 http/https）並把內文裸網址轉成連結（遇中文標點停），`MoodleLinkedText` 用 `openMoodleUrl` 開（M 園區頁在 App 內，其他用瀏覽器）；通知改成點進 `MoodleNotificationScreen` 看全文＋「開啟相關頁面」。**公告已讀改為與 M 園區同步**（使用者決定）：學校是 Moodle 5.1，有 `mod_forum_set_forum_tracking`、`mod_forum_mark_posts_read`。`trackedAnnouncements` 對 `trackingtype` 1（選擇性）且未追蹤的公告區開啟追蹤（會改使用者在網站的設定），討論帶 `tracked`；有追蹤時以 `numunread` 判斷未讀，打開時 `markPostsRead([討論第一篇 id])`，全部標為已讀也一起送；失敗不影響，手機上的已讀紀錄一律優先。**兩支寫入 API 的參數（`forumid`/`targetstate`、`postids[i]`）是照 Moodle App 推測，未對真實帳號實測**（使用者不想在自己帳號上試），裝置上要確認網站端是否真的變已讀 |
 
 另外：
 

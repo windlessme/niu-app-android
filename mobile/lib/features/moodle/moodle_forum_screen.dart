@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../shared/shared.dart';
 import 'course_detail_widgets.dart';
 import 'moodle_repository.dart';
+import 'moodle_linked_text.dart';
 import 'moodle_links.dart';
 
 class MoodleForumScreen extends StatefulWidget {
@@ -132,7 +133,10 @@ class MoodleDiscussionScreen extends StatelessWidget {
                   Text(plain(p['subject']), style: theme.textTheme.titleMedium),
                   const SizedBox(height: NiuSpacing.xs),
                 ],
-                SelectableText(plain(p['message'])),
+                MoodleLinkedText(
+                  source: '${p['message'] ?? ''}',
+                  repository: repository,
+                ),
                 for (final f in objects(p['attachments'] ?? []))
                   MoodleAttachmentButton(
                     name: plain(f['filename']),

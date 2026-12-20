@@ -17,6 +17,14 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.6.1', [
+      ReleaseNote(
+        Icons.link_rounded,
+        NiuHue.blue,
+        '公告與通知的連結可以點了',
+        '公告和通知內文裡的網址，例如問卷、講義連結，點一下就能開啟；通知也能看完整內容。',
+      ),
+    ]),
     ReleaseNotes('1.6.0', [
       ReleaseNote(
         Icons.campaign_rounded,

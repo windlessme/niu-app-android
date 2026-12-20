@@ -9,6 +9,7 @@ import 'moodle_repository.dart';
 import 'moodle_links.dart';
 import 'moodle_course_screen.dart';
 import 'moodle_announcements.dart';
+import 'moodle_notification_screen.dart';
 import 'moodle_upcoming_views.dart';
 
 class MoodleCoursesScreen extends StatefulWidget {
@@ -90,14 +91,13 @@ class _MoodleCoursesScreenState extends State<MoodleCoursesScreen> {
           excerpt: plain(
             n['fullmessagehtml'] ?? n['fullmessage'] ?? n['smallmessage'],
           ),
-          onTap: n['contexturl'] is String
-              ? () => openMoodleUrl(
-                  context,
-                  widget.repository,
-                  '${n['contexturl']}',
-                  '通知',
-                )
-              : null,
+          onTap: () => pushMoodle(
+            context,
+            MoodleNotificationScreen(
+              repository: widget.repository,
+              notification: n,
+            ),
+          ),
         ),
       ),
     ),
