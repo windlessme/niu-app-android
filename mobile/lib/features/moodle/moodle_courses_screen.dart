@@ -47,12 +47,14 @@ class _MoodleCoursesScreenState extends State<MoodleCoursesScreen> {
   /// 即將截止 follows the chosen semester, or the newest one, like iOS.
   void showUpcoming(List<String> terms) {
     final term = semester ?? (terms.isEmpty ? null : terms.first);
-    final courses = {
+    final shown = [
       for (final c in presented)
-        if (term == null || c.semester == term) number(c.source['id']): c.title,
-    };
+        if (term == null || c.semester == term) c,
+    ];
+    final courses = {for (final c in shown) number(c.source['id']): c.title};
+    final hues = {for (final c in shown) number(c.source['id']): courseHue(c)};
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) upcoming.show(courses);
+      if (mounted) upcoming.show(courses, hues: hues);
     });
   }
 

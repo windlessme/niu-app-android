@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/features/whats_new/whats_new.dart';
@@ -53,6 +55,15 @@ void main() {
   test('an older build never moves the record back', () async {
     expect(await load('1.5.6', {WhatsNew.lastSeenKey: '1.6.0'}), isEmpty);
     expect(await lastSeen(), '1.6.0');
+  });
+
+  test('the version being built has notes', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final version = RegExp(
+      r'^version: ([\d.]+)\+',
+      multiLine: true,
+    ).firstMatch(pubspec)!.group(1);
+    expect(ReleaseNotes.catalog.first.version, version);
   });
 
   test('versions compare by number', () {

@@ -20,11 +20,15 @@ void main() {
   test('groups by Taipei day and a Monday week', () {
     expect(
       UpcomingRules.group(taipei(2026, 10, 7, 9), now),
-      UpcomingGroup.overdue,
+      UpcomingGroup.late,
     );
     expect(
       UpcomingRules.group(taipei(2026, 10, 7, 23, 59), now),
       UpcomingGroup.today,
+    );
+    expect(
+      UpcomingRules.group(taipei(2026, 10, 8, 9), now),
+      UpcomingGroup.tomorrow,
     );
     expect(
       UpcomingRules.group(taipei(2026, 10, 11, 23), now),
@@ -36,12 +40,44 @@ void main() {
     );
   });
 
-  test('deadline labels match iOS', () {
-    expect(UpcomingRules.deadline(taipei(2026, 10, 7, 18), now), '今天 18:00');
-    expect(UpcomingRules.deadline(taipei(2026, 10, 8, 9, 5), now), '明天 09:05');
-    expect(UpcomingRules.deadline(taipei(2026, 10, 12, 9), now), '5 天後');
-    expect(UpcomingRules.deadline(taipei(2026, 10, 7, 8), now), '已逾期・今天 08:00');
-    expect(UpcomingRules.deadline(taipei(2026, 10, 4, 8), now), '已逾期 3 天');
+  test('late work is open until its cut-off', () {
+    final due = taipei(2026, 10, 5, 23, 59);
+    expect(
+      UpcomingRules.group(due, now, cutoff: taipei(2026, 10, 8)),
+      UpcomingGroup.late,
+    );
+    expect(
+      UpcomingRules.group(due, now, cutoff: taipei(2026, 10, 6)),
+      UpcomingGroup.closed,
+    );
+  });
+
+  test('deadlines name the day, weekday and time', () {
+    expect(UpcomingRules.when(taipei(2026, 10, 7, 18), now), '今天 18:00');
+    expect(UpcomingRules.when(taipei(2026, 10, 8, 9, 5), now), '明天（四）09:05');
+    expect(UpcomingRules.when(taipei(2026, 10, 12, 9), now), '10/12（一）09:00');
+    expect(UpcomingRules.when(taipei(2026, 10, 6, 8), now), '昨天（二）08:00');
+  });
+
+  test('midnight is 24:00 of the day before', () {
+    expect(UpcomingRules.when(taipei(2026, 10, 8), now), '今天 24:00');
+    expect(UpcomingRules.when(taipei(2026, 10, 9), now), '明天（四）24:00');
+    expect(UpcomingRules.when(taipei(2026, 10, 15), now), '10/14（三）24:00');
+  });
+
+  test('countdowns in minutes, hours, then days', () {
+    expect(
+      UpcomingRules.countdown(taipei(2026, 10, 7, 10, 30), now),
+      '剩 30 分鐘',
+    );
+    expect(UpcomingRules.countdown(taipei(2026, 10, 9, 9), now), '剩 47 小時');
+    expect(UpcomingRules.countdown(taipei(2026, 10, 19, 10), now), '剩 12 天');
+    expect(UpcomingRules.countdown(taipei(2026, 10, 7, 7), now), '已逾期 3 小時');
+    expect(UpcomingRules.countdown(taipei(2026, 10, 2, 10), now), '已逾期 5 天');
+    expect(
+      UpcomingRules.deadline(taipei(2026, 10, 8, 23, 59), now),
+      '明天（四）23:59 · 剩 37 小時',
+    );
   });
 
   test('only a known, unsubmitted attempt is pending', () {

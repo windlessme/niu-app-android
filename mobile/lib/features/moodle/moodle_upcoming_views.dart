@@ -13,13 +13,17 @@ class UpcomingController extends ChangeNotifier {
   final DateTime Function() clock;
 
   Map<int, String> _courses = {};
+
+  /// Each course's colour, as on its card.
+  Map<int, NiuHue> hues = {};
   List<UpcomingAssignment>? items;
   bool loading = false, failed = false;
   DateTime now = DateTime.now();
   int _generation = 0;
 
   /// Loads when the course set changed; keeps the list otherwise.
-  void show(Map<int, String> courses) {
+  void show(Map<int, String> courses, {Map<int, NiuHue> hues = const {}}) {
+    this.hues = hues;
     final same =
         courses.length == _courses.length &&
         courses.keys.every(_courses.containsKey);
@@ -139,12 +143,17 @@ class _MoodleUpcomingSectionState extends State<MoodleUpcomingSection> {
               UpcomingContent(
                 controller: c,
                 children: [
-                  for (final item in items.take(preview))
+                  for (final (index, item) in items.take(preview).indexed) ...[
+                    if (index == 0 ||
+                        items[index - 1].group(c.now) != item.group(c.now))
+                      UpcomingGroupLabel(item.group(c.now)),
                     UpcomingRow(
                       item: item,
                       now: c.now,
+                      hue: c.hues[item.courseId],
                       onTap: () => c.open(context, item),
                     ),
+                  ],
                   if (items.length > preview)
                     NiuRow(
                       title: '查看全部（${items.length}）',
@@ -228,30 +237,74 @@ class UpcomingContent extends StatelessWidget {
   }
 }
 
+/// A group's name inside the 即將截止 card.
+class UpcomingGroupLabel extends StatelessWidget {
+  const UpcomingGroupLabel(this.group, {super.key});
+  final UpcomingGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = NiuColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        NiuSpacing.lg,
+        NiuSpacing.md,
+        NiuSpacing.lg,
+        0,
+      ),
+      child: Semantics(
+        header: true,
+        child: Text(
+          group.label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: group == UpcomingGroup.late ? colors.error : null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One assignment: its course colour, the course and day it is due, and how
+/// long is left.
 class UpcomingRow extends StatelessWidget {
   const UpcomingRow({
     super.key,
     required this.item,
     required this.now,
     required this.onTap,
+    this.hue,
   });
   final UpcomingAssignment item;
   final DateTime now;
   final VoidCallback onTap;
+  final NiuHue? hue;
 
   @override
   Widget build(BuildContext context) {
-    final group = UpcomingRules.group(item.due, now);
-    final (icon, hue) = switch (group) {
-      UpcomingGroup.overdue => (Icons.error_outline_rounded, NiuHue.red),
-      UpcomingGroup.today => (Icons.schedule_rounded, NiuHue.orange),
-      _ => (NiuIcons.assignment, NiuHue.blue),
+    final group = item.group(now);
+    final tone = switch (group) {
+      UpcomingGroup.late || UpcomingGroup.closed => NiuTone.error,
+      _ when item.due.difference(now).inHours < 24 => NiuTone.warning,
+      _ => NiuTone.neutral,
     };
     return NiuRow(
-      icon: icon,
-      hue: hue,
+      leading: Container(
+        width: 4,
+        height: 36,
+        decoration: BoxDecoration(
+          color: (hue ?? NiuHue.blue).foreground(context),
+          borderRadius: BorderRadius.circular(2),
+        ),
+      ),
       title: item.name,
-      subtitle: '${UpcomingRules.deadline(item.due, now)} · ${item.courseName}',
+      subtitle: '${item.courseName} · ${UpcomingRules.when(item.due, now)}',
+      trailing: NiuBadge(
+        label: group == UpcomingGroup.closed
+            ? '已截止'
+            : UpcomingRules.countdown(item.due, now),
+        tone: tone,
+      ),
       onTap: onTap,
     );
   }
@@ -273,8 +326,7 @@ class MoodleUpcomingScreen extends StatelessWidget {
             group,
             [
               for (final item in items)
-                if (UpcomingRules.group(item.due, controller.now) == group)
-                  item,
+                if (item.group(controller.now) == group) item,
             ],
           ),
       ].where((g) => g.$2.isNotEmpty);
@@ -305,6 +357,7 @@ class MoodleUpcomingScreen extends StatelessWidget {
                         UpcomingRow(
                           item: item,
                           now: controller.now,
+                          hue: controller.hues[item.courseId],
                           onTap: () => controller.open(context, item),
                         ),
                     ],

@@ -205,7 +205,7 @@ class CourseOverview extends ChangeNotifier {
     if (next == null) return unknown > 0 ? '狀態未知' : '無待繳';
     final due = number(next['duedate']);
     if (due <= 0) return '未設定截止日';
-    return UpcomingRules.deadline(
+    return UpcomingRules.countdown(
       DateTime.fromMillisecondsSinceEpoch(due * 1000),
       now,
     );

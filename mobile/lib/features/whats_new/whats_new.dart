@@ -7,9 +7,9 @@ import '../../core/demo/demo_account.dart';
 import '../../core/platform/app_version.dart';
 import '../../shared/shared.dart';
 
-/// User-facing notes for one release, like iOS's `ReleaseNotes`. Add an
-/// entry at the top of [catalog] before releasing a version that should
-/// introduce itself; patch releases with nothing to say need none.
+/// User-facing notes for one release, like iOS's `ReleaseNotes`. Every
+/// release adds an entry at the top of [catalog] for its pubspec version; a
+/// test fails when the newest entry is not the version being built.
 class ReleaseNotes {
   const ReleaseNotes(this.version, this.items);
   final String version;
@@ -17,6 +17,26 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.5.12', [
+      ReleaseNote(
+        Icons.login_rounded,
+        NiuHue.purple,
+        '恢復校務系統登入',
+        '學校最近開始限制 App 的連線，登入時會出現「登入驗證未完成」。這一版已經恢復登入。',
+      ),
+      ReleaseNote(
+        Icons.schedule_rounded,
+        NiuHue.orange,
+        '截止時間一看就懂',
+        'M 園區的待繳作業寫出星期和幾點截止，旁邊標出還剩多久；午夜截止寫成前一天 24:00。',
+      ),
+      ReleaseNote(
+        Icons.assignment_late_rounded,
+        NiuHue.red,
+        '分清楚還能不能補交',
+        '逾期的作業分成「還能補交」和「已截止」，並依今天、明天、本週分組。',
+      ),
+    ]),
     ReleaseNotes('1.5.6', [
       ReleaseNote(
         Icons.qr_code_2_rounded,
