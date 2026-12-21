@@ -64,3 +64,9 @@ App 驗證格式、大小、ID 唯一性及 revision 後才原子替換快取。
 2. 過期的公告可以直接刪掉，或留著讓 `end` 自動隱藏。整份格式有任何錯誤時，App 會繼續顯示上一份有效的內容。
 3. App 內建的 `AnnouncementRepository.bundled` 永遠是空清單（內建的公告在舊版 App 上會一直留著），發公告不用改程式。CI（`verify.sh`）會檢查這個檔案的格式，推上去後如果 CI 失敗，代表格式寫錯，App 會繼續顯示上一份。
 4. GitHub raw 有快取，推上去後最多約 5 分鐘才會被讀到。
+
+### 推播
+
+公告加上 `"push": true` 推到 `main` 後，`.github/workflows/push.yml` 會把**新加上推播**且今天在 `start`–`end` 期間內的公告推給訂閱「公告」主題的手機（標題＋內文第一段，最多 180 字）。點通知預設打開「公告」，可用 `"pushLink": "niulife://calendar"` 這類 App 連結改去別頁。同一則只推一次；之後修改內容不會重推。`minVersion`／`maxVersion` 不影響推播，所有版本都會收到。
+
+臨時通知可以到 GitHub Actions →「Push announcements」→ Run workflow 手動填標題、內容與連結。需要 repo secret `FCM_SERVICE_ACCOUNT`（只有 Firebase Cloud Messaging API Admin 角色的服務帳戶 JSON）。本機試跑：`python3 app-content/scripts/send_push.py --before HEAD~1 --dry-run`。

@@ -1,7 +1,7 @@
 name: niu_mobile
 description: NIU-Life Android campus companion.
 publish_to: none
-version: 1.9.5+195
+version: 1.9.6+196
 
 environment:
   sdk: '>=3.10.0 <4.0.0'
@@ -33,6 +33,7 @@ dependencies:
   firebase_analytics: ^12.6.0
   qr: ^3.0.2
   characters: ^1.4.0
+  firebase_messaging: ^16.7.1
 
 dev_dependencies:
   flutter_test:

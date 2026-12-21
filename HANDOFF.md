@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.9.5+195**。
+給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.9.6+196**。
 
 ## 專案概況
 
@@ -36,7 +36,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.9.5 (195)**（2026-12-21 推送）。
+  - internal：**1.9.6 (196)**（2026-12-21 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -281,6 +281,7 @@
 | 1.9.3 | — | 學校 2026-12-21 起 SSO API 少了 `Sec-Fetch-Site/Mode/Dest` 就回 403 `UNSUPPORTED_BROWSER`「您的瀏覽器版本過舊」（不論 UA）。照 iOS `SchoolServerTrust.applyBrowserHeaders`（12/17 起就有送）補上：`DeviceUserAgent.sameOriginFetch`（Accept、Accept-Language、`Sec-Fetch-Dest: empty`、`Sec-Fetch-Mode: cors`、`Sec-Fetch-Site: same-origin`），`SsoApiClient` interceptor 和 `ParkingClient` 都帶。1.9.2 以前（含正式版 1.5.10）登入都會 403。新版本提示沿用 1.9.2 的選課試排內容（1.9.2 只上過 internal） |
 | 1.9.4 | — | 登入時學校以「不是瀏覽器」拒絕（403 且回應含 `UNSUPPORTED_BROWSER`、「瀏覽器」或「用戶端」，`schoolRefusedClient`）不再顯示籠統的「登入驗證未完成（HTTP 403）」，改顯示「校務登入系統已更新：學校校務登入系統已更新驗證方案，請至 Google Play 檢查是否有最新版本。」並附「前往 Google Play」（`SchoolLoginRejection.outdatedApp`）。另加**瀏覽器備援**（`lib/core/network/browser_fetch.dart`）：`SsoApiClient` 收到這種拒絕時，`BrowserFallback` 改用隱藏的 `HeadlessInAppWebView` 開 `ccsys1/SSO/`，把 `niu_sso_at` 設進 WebView cookie，在頁面裡用 `fetch()`（`credentials: 'include'`）重送同一個請求，UA、Sec-Fetch、client hints、TLS 都是手機真的瀏覽器；成功後這次執行期間的 SSO 請求都直接走瀏覽器（`preferBrowser`）。瀏覽器也被拒才顯示上面的更新提示。Cookie、Origin、Referer、UA、`Sec-*` 交給瀏覽器自己帶。**沒有在手機上實測過**（學校目前不擋補了標頭的請求，備援不會觸發）；停車 API（`ParkingClient`）還沒有備援 |
 | 1.9.5 | — | 選課試排 UI：「掃描匯入」「分享試排」移到右上角（分享只在有課時出現），摘要卡拿掉按鈕列，試排空的時候才顯示一顆「去找課」；課程詳細的「加入／移出試排」按下後關閉彈窗，snackbar 顯示「已加入「課名」」並可「復原」（`toggleClosing`） |
+| 1.9.6 | — | **伺服器推播（FCM 主題）**。`firebase_messaging`，`lib/features/notifications/push_topics.dart`：每次啟動等 `AppAnalytics.firebaseReady` 後訂閱 `announcements` 主題（通知設定「App 公告」開關，SharedPreferences `push.announcements`，預設開），不送任何帳號資料、不存 token。點通知依 data `link`（只收 `campusDeepLink` 認得的）開頁，預設新路由 `/announcements`；App 在前景時用 snackbar。Android 頻道 `announcements_v1`「App 公告」在 `MainActivity.onCreate` 建立，manifest 設預設頻道與 `ic_notification`。Android 13+ 沒有通知權限就不會顯示（App 不會主動要權限，打開任一通知開關時才要）。**發送**：`.github/workflows/push.yml` ＋ `app-content/scripts/send_push.py`（FCM HTTP v1，google-auth）：`announcements.json` 推上 main 時，新出現且 `"push": true`、今天在 start–end 內的公告推一次（`pushLink` 可指定 `niulife://…`）；Actions 頁手動觸發可自填標題／內容／連結。需要 GitHub Secret `FCM_SERVICE_ACCOUNT`（專用服務帳戶，只給 Firebase Cloud Messaging API Admin；project id 從 JSON 讀，不進 repo）。未設定前 workflow 會失敗。隱私權政策（App 內與 niu-life-site）已補 FCM。**iOS 要 Qian 在 Firebase 上傳 APNs 金鑰並接 FCM 才收得到** |
 
 另外：
 

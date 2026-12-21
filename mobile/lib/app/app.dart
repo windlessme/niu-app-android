@@ -38,6 +38,7 @@ import '../features/moodle/moodle_login_service.dart';
 import '../features/moodle/moodle_repository.dart';
 import '../features/moodle/moodle_screen.dart';
 import '../features/notifications/campus_notifications.dart';
+import '../features/notifications/push_topics.dart';
 import '../features/schedule/schedule_screen.dart';
 import '../features/schedule_exchange/schedule_exchange_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -54,6 +55,7 @@ import '../features/course_planner/planner_data.dart';
 import '../features/course_planner/planner_screen.dart';
 import '../features/leave/leave_screen.dart';
 import '../core/demo/demo_account.dart';
+import '../features/announcements/announcements_screen.dart';
 import '../features/announcements/announcement_board.dart';
 import '../features/settings/credits_repository.dart';
 import '../shared/niu_theme.dart';
@@ -209,6 +211,10 @@ class _NiuAppState extends State<NiuApp> {
         path: '/scholarships',
         builder: (_, _) =>
             const AuthGate(title: '獎助學金', child: ScholarshipScreen()),
+      ),
+      GoRoute(
+        path: '/announcements',
+        builder: (_, _) => const AnnouncementsScreen(),
       ),
       GoRoute(
         path: '/parking',
@@ -465,6 +471,7 @@ class _NiuAppState extends State<NiuApp> {
     notifications.saveCalendarWidget().catchError((Object _) {});
     _reportWidgets();
     PlayUpdate(messenger).check();
+    PushTopics(messenger: messenger, open: router.push).start();
   }
 
   /// Which home screen widgets are placed, as a user property.

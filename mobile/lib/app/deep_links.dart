@@ -10,6 +10,7 @@ const _destinations = {
   'calendar': '/calendar',
   'events': '/events',
   'parking': '/parking',
+  'announcements': '/announcements',
 };
 
 /// The site whose links the app handles (verified by its assetlinks.json).

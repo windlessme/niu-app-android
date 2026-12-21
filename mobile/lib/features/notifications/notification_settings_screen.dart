@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/platform/schedule_gateway.dart';
 import '../../shared/shared.dart';
 import 'campus_notifications.dart';
+import 'push_topics.dart';
 
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({
@@ -20,7 +21,7 @@ class NotificationSettingsScreen extends StatefulWidget {
 class _NotificationSettingsScreenState
     extends State<NotificationSettingsScreen> {
   bool assignments = false, calendar = false, classes = false;
-  bool classNow = false, events = false;
+  bool classNow = false, events = false, announcements = true;
   int eventLead = 1440;
   bool loaded = false, busy = false, refreshing = false;
 
@@ -41,6 +42,7 @@ class _NotificationSettingsScreenState
         widget.notifications.enabled(CampusNotifications.eventsKey),
       ]);
       final lead = await widget.notifications.eventLead();
+      final pushes = await PushTopics.enabled();
       if (!mounted) return;
       setState(() {
         assignments = values[0];
@@ -49,6 +51,7 @@ class _NotificationSettingsScreenState
         classNow = values[3];
         events = values[4];
         eventLead = lead;
+        announcements = pushes;
       });
     } catch (_) {
       /* Switches stay off when the device cannot report them. */
@@ -269,6 +272,24 @@ class _NotificationSettingsScreenState
           '只提醒已確認報名的活動；候補、審核中與狀態不明的不提醒。依學校的活動時間在手機上提醒，開啟 App 或更新通知時重新核對。',
           style: Theme.of(context).textTheme.labelMedium,
         ),
+      ),
+      const SizedBox(height: NiuSpacing.lg),
+      NiuGroup(
+        children: [
+          _switchRow(
+            icon: Icons.campaign_rounded,
+            hue: NiuHue.blue,
+            title: 'App 公告',
+            subtitle: '重要消息與學校系統異動，例如需要更新 App',
+            value: announcements,
+            onChanged: (value) => _toggle(
+              value,
+              (v) => announcements = v,
+              PushTopics.setEnabled,
+              '已儲存設定，下次開啟 App 時套用',
+            ),
+          ),
+        ],
       ),
       const SizedBox(height: NiuSpacing.lg),
       NiuGroup(

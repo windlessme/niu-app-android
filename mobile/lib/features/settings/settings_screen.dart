@@ -257,7 +257,7 @@ class SettingsScreen extends StatelessWidget {
                 icon: NiuIcons.notifications,
                 hue: NiuHue.red,
                 title: '通知設定',
-                subtitle: '作業死線、重要日期、上課提醒',
+                subtitle: '作業死線、上課提醒、App 公告',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => NotificationSettingsScreen(

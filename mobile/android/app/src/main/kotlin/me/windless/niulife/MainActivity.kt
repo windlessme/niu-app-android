@@ -159,6 +159,10 @@ class MainActivity : FlutterActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         super.onCreate(savedInstanceState)
+        // FCM posts announcement pushes here (the manifest's default channel).
+        getSystemService(android.app.NotificationManager::class.java).createNotificationChannel(
+            android.app.NotificationChannel("announcements_v1", "App 公告",
+                android.app.NotificationManager.IMPORTANCE_DEFAULT))
     }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)

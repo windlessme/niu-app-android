@@ -23,6 +23,12 @@ class AppAnalytics {
 
   FirebaseAnalytics? _analytics;
   bool _started = false;
+  final _firebase = Completer<bool>();
+
+  /// Whether Firebase came up, for push topics too; false in debug,
+  /// screenshot and config-less builds.
+  Future<bool> get firebaseReady => _firebase.future;
+  bool get firebaseAvailable => _firebase.isCompleted && _analytics != null;
   // Events from the first frames, sent once Firebase is up.
   final _pending = <(String, Map<String, Object>?)>[];
   final _pendingProperties = <String, String>{};
@@ -40,6 +46,7 @@ class AppAnalytics {
       _started = true;
       _pending.clear();
       _pendingProperties.clear();
+      if (!_firebase.isCompleted) _firebase.complete(false);
       return;
     }
     try {
@@ -51,6 +58,7 @@ class AppAnalytics {
     } catch (_) {
       _analytics = null; // Built without google-services.json.
     }
+    if (!_firebase.isCompleted) _firebase.complete(_analytics != null);
     _started = true;
     for (final (name, parameters) in List.of(_pending)) {
       event(name, parameters);

@@ -17,6 +17,14 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.9.6', [
+      ReleaseNote(
+        Icons.campaign_rounded,
+        NiuHue.blue,
+        'App 公告推播',
+        '重要消息和學校系統異動會直接推播到手機，可以在「設定 → 通知設定」關閉。',
+      ),
+    ]),
     ReleaseNotes('1.9.5', [
       ReleaseNote(
         Icons.edit_calendar_rounded,
