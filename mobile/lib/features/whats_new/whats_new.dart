@@ -17,6 +17,20 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.9.2', [
+      ReleaseNote(
+        Icons.edit_calendar_rounded,
+        NiuHue.indigo,
+        '選課試排',
+        '首頁新增「選課試排」：查下學期每門課的時間、教室、學分與人數，加進試排就排在週課表上，衝堂一眼看出來。',
+      ),
+      ReleaseNote(
+        Icons.qr_code_rounded,
+        NiuHue.blue,
+        '分享試排',
+        '試排可以用 QR Code 或連結分享，同學掃描或點開就能匯入。',
+      ),
+    ]),
     ReleaseNotes('1.9.1', [
       ReleaseNote(
         Icons.rate_review_rounded,

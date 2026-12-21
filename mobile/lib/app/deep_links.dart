@@ -1,3 +1,5 @@
+import '../features/course_planner/planner_data.dart';
+
 /// Destinations a link may open, by name; nothing else is reachable.
 const _destinations = {
   'schedule': '/schedule',
@@ -30,6 +32,13 @@ String? campusDeepLink(Uri uri) {
   if (!web && !bare) return null;
   final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
   if (segments.length == 1 && segments.first == 'download') return '/';
+  // A shared 選課試排, rebuilt from its checked parts only.
+  if (parsePlannerLink(uri) case final plan?) {
+    return Uri(
+      path: '/course-planner',
+      queryParameters: {'t': plan.term, 'c': plan.ids.join('.')},
+    ).toString();
+  }
   if (segments.length == 2 && segments.first == 'open') {
     return _destinations[segments.last];
   }

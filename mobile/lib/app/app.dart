@@ -50,6 +50,8 @@ import '../features/registration/registration_screen.dart';
 import '../features/scholarships/scholarship_screen.dart';
 import '../features/parking/parking_screen.dart';
 import '../features/questionnaires/questionnaire_screen.dart';
+import '../features/course_planner/planner_data.dart';
+import '../features/course_planner/planner_screen.dart';
 import '../features/leave/leave_screen.dart';
 import '../core/demo/demo_account.dart';
 import '../features/announcements/announcement_board.dart';
@@ -212,6 +214,14 @@ class _NiuAppState extends State<NiuApp> {
         path: '/parking',
         builder: (_, _) =>
             const AuthGate(title: '停車位申請', child: ParkingScreen()),
+      ),
+      GoRoute(
+        path: '/course-planner',
+        builder: (_, state) => CoursePlannerScreen(
+          incoming: parsePlannerLink(
+            Uri(path: '/plan', queryParameters: state.uri.queryParameters),
+          ),
+        ),
       ),
       GoRoute(
         path: '/questionnaires',

@@ -98,6 +98,14 @@ abstract final class CampusServices {
     '/parking',
   );
 
+  static const coursePlanner = CampusService(
+    '選課試排',
+    '查下學期的課、排出不衝堂的課表',
+    Icons.edit_calendar_rounded,
+    NiuHue.indigo,
+    '/course-planner',
+  );
+
   static const questionnaires = CampusService(
     '教學評量',
     '期末教學評量與教學助理問卷',
@@ -158,6 +166,7 @@ abstract final class CampusServices {
 
   static const home = [
     mail,
+    coursePlanner,
     scheduleExchange,
     grades,
     library,
