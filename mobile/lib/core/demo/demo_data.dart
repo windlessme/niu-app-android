@@ -208,6 +208,106 @@ abstract final class DemoData {
     ],
   };
 
+  /// The parking API's zone-less Taipei time, [days] from today.
+  static String _parkingTime(int days) =>
+      '${_westernDate(days).replaceAll('/', '-')}T00:00:00';
+
+  /// 停車位申請: a paid scooter space; car applications closed until summer.
+  static Map<String, dynamic> get parking => {
+    'scooter': {
+      'capacity': {'used': 1, 'limit': 1, 'role': '學生', 'disabledReason': null},
+      'openWindow': {
+        'yearStartAt': _parkingTime(-120),
+        'yearCloseAt': _parkingTime(225),
+        'smsStartAt': _parkingTime(40),
+        'smsCloseAt': _parkingTime(225),
+        'isOpen': true,
+        'disabledReason': null,
+      },
+      'canApplyNew': false,
+      'activeVehicles': [
+        {
+          'pkno': 1,
+          'carNumber': 'ABC-1234',
+          'carColor': '白',
+          'rentKind': '年',
+          'rentType': '新申請',
+          'rentStartAt': _parkingTime(-100),
+          'rentCloseAt': _parkingTime(225),
+          'status': 'active',
+          'statusLabel': '使用中',
+          'amount': 600,
+          'paymentLabel': 'ATM 繳款',
+          'paymentTime': _parkingTime(-102),
+          'actions': {
+            'voucher': {
+              'enabled': true,
+              'reason': null,
+              'url': '/print/payment-slip/1',
+            },
+            'renew': {'enabled': false, 'reason': '尚未到續約期間', 'url': null},
+            'vehicleChange': {
+              'enabled': true,
+              'reason': null,
+              'url': '/parking/scooter/vehicle-change/apply?pkno=1',
+            },
+          },
+          'subApplications': {},
+          'canModifyApplication': false,
+          'canCancelApplication': false,
+        },
+      ],
+      'history': [
+        {
+          'carNumber': 'ABC-1234',
+          'rentType': '新申請',
+          'rentStartAt': _parkingTime(-100),
+          'rentCloseAt': _parkingTime(225),
+          'verifyStatusLabel': '審核通過',
+        },
+      ],
+    },
+    'scooterInit': {
+      'rates': {
+        'yearAmount': 600,
+        'smsAmount': 400,
+        'middleYearAmount': 400,
+        'middleSmsAmount': 200,
+        'lowYearAmount': 200,
+        'lowSmsAmount': 100,
+      },
+      'applicationMemo':
+          '一、停車清潔費：學年制 600 元，學期制 400 元。二、每人限申請一個車位，申請時請上傳駕照與行照。三、繳費後收到簡訊通知，即可車牌辨識入場。',
+    },
+    'car': {
+      'capacity': {
+        'used': 0,
+        'limit': 1,
+        'role': '學生',
+        'disabledReason': '申請登記期已截止',
+      },
+      'openWindow': {
+        'startAt': _parkingTime(-140),
+        'closeAt': _parkingTime(-124),
+        'isOpen': false,
+        'lotteryAt': _parkingTime(-119),
+        'phase': 'AfterLottery',
+      },
+      'canApplyNew': false,
+      'activeVehicles': [],
+      'history': [],
+    },
+    'carInit': {
+      'rates': {'monthAmount': 2000, 'yearAmount': 4000},
+      'openWindow': {
+        'yearStartAt': _parkingTime(-110),
+        'yearCloseAt': _parkingTime(255),
+      },
+      'applicationMemo':
+          '<ol><li>學生申請汽車停車限 1 輛，以抽籤方式決定。</li><li>學生汽車限停地下停車場。</li></ol>',
+    },
+  };
+
   /// 我的紀錄: one loan; no scholarship or waiver applications.
   static Map<String, dynamic> scholarshipRecords(String kind) => {
     'rows': kind == 'loans'

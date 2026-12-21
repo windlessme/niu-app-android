@@ -17,6 +17,20 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.8.0', [
+      ReleaseNote(
+        Icons.local_parking_rounded,
+        NiuHue.blue,
+        '停車位申請',
+        '首頁新增「停車位申請」，查看自己的機車、汽車車位與申請進度，以及申請期間、停車清潔費與申請須知。',
+      ),
+      ReleaseNote(
+        Icons.receipt_long_outlined,
+        NiuHue.green,
+        '申請、續約與繳費單',
+        '申請車位、續約、車籍變更和繳費單，直接在 App 裡開啟學校停車系統，不用另外登入。',
+      ),
+    ]),
     ReleaseNotes('1.7.0', [
       ReleaseNote(
         Icons.workspace_premium_rounded,

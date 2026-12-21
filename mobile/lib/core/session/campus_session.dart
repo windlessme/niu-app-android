@@ -288,6 +288,27 @@ class CampusSession extends ChangeNotifier {
     return uri;
   }
 
+  /// A one-time GUID that signs in to the portal app at [address].
+  Future<String> grantedGuid(String address) async {
+    if (isDemo) throw StateError('示範模式不連線學校系統');
+    if (!isSignedIn) await restore();
+    final captured = coordinator.epoch;
+    if (!isSignedIn) throw StateError('請先登入校務帳號');
+    final token = _token!;
+    final String guid;
+    try {
+      guid = await sso.grantedGuid(token, address);
+    } on DioException catch (error) {
+      coordinator.requireCurrent(captured);
+      if ([401, 403].contains(error.response?.statusCode)) {
+        rejectSsoToken(token);
+      }
+      rethrow;
+    }
+    coordinator.requireCurrent(captured);
+    return guid;
+  }
+
   Future<void> saveSchedule(
     ScheduleSnapshot snapshot, {
     required int epoch,

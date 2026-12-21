@@ -90,6 +90,14 @@ abstract final class CampusServices {
     '/scholarships',
   );
 
+  static const parking = CampusService(
+    '停車位申請',
+    '機車與汽車車位、申請與續約',
+    Icons.local_parking_rounded,
+    NiuHue.blue,
+    '/parking',
+  );
+
   static const postal = CampusService(
     '郵件包裹',
     '收件與領取狀態',
@@ -151,6 +159,7 @@ abstract final class CampusServices {
     events,
     registration,
     scholarships,
+    parking,
     postal,
     tools,
   ];

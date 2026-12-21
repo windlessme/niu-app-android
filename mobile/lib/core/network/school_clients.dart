@@ -109,6 +109,43 @@ class SsoApiClient {
     return Uri.https('acade.niu.edu.tw', '/NIU/Login.aspx', {'GUID': guid});
   }
 
+  /// A one-time GUID for a portal app that is granted per app rather than
+  /// per account, as the portal's own tile does: the app is found by its
+  /// address, since its id is the portal's to change.
+  Future<String> grantedGuid(String token, String address) async {
+    final apps = await http.get<List<dynamic>>(
+      '/SSO/API/AppList/allApps',
+      options: Options(headers: _auth(token)),
+    );
+    int? find(List<dynamic>? list) {
+      for (final app in list ?? const []) {
+        if (app is! Map) continue;
+        if (app['GrantBound'] == true &&
+            '${app['SYSURL']}'.trim().startsWith(address) &&
+            app['PKID'] is int) {
+          return app['PKID'] as int;
+        }
+        final child = find(app['Children'] as List?);
+        if (child != null) return child;
+      }
+      return null;
+    }
+
+    final id = find(apps.data);
+    if (id == null) throw const SchoolApiException('sso_app_missing');
+    final response = await http.post<Map<String, dynamic>>(
+      '/SSO/API/GUID/grant/$id',
+      // IIS answers 411 without a length.
+      data: '',
+      options: Options(headers: _auth(token)),
+    );
+    final guid = response.data?['guid'];
+    if (guid is! String || guid.isEmpty) {
+      throw const SchoolApiException('sso_guid_missing');
+    }
+    return guid;
+  }
+
   /// A short-lived ticket (about two minutes) the library's QRCode API takes
   /// as its Bearer token in place of the SSO token.
   Future<String> qrCodeTicket(String token) async {
