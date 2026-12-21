@@ -97,7 +97,14 @@ class SsoApiClient {
     return data;
   }
 
-  Future<Uri> academicEntry(String token, String account) async {
+  Future<Uri> academicEntry(String token, String account) async =>
+      Uri.https('acade.niu.edu.tw', '/NIU/Login.aspx', {
+        'GUID': await accountGuid(token, account),
+      });
+
+  /// The one-time GUID the portal hands most of its tiles (教務系統,
+  /// 教學評量…), issued per account.
+  Future<String> accountGuid(String token, String account) async {
     final response = await http.get<Map<String, dynamic>>(
       '/SSO/API/GUID/${Uri.encodeComponent(account.toLowerCase())}',
       options: Options(headers: _auth(token)),
@@ -106,7 +113,7 @@ class SsoApiClient {
     if (guid is! String || guid.isEmpty) {
       throw const SchoolApiException('sso_guid_missing');
     }
-    return Uri.https('acade.niu.edu.tw', '/NIU/Login.aspx', {'GUID': guid});
+    return guid;
   }
 
   /// A one-time GUID for a portal app that is granted per app rather than

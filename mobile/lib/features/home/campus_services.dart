@@ -98,6 +98,14 @@ abstract final class CampusServices {
     '/parking',
   );
 
+  static const questionnaires = CampusService(
+    '教學評量',
+    '期末教學評量與教學助理問卷',
+    Icons.rate_review_rounded,
+    NiuHue.green,
+    '/questionnaires',
+  );
+
   static const postal = CampusService(
     '郵件包裹',
     '收件與領取狀態',
@@ -140,13 +148,13 @@ abstract final class CampusServices {
 
   static const tools = CampusService(
     '小工具',
-    '館藏查詢、校園地圖、停車位、午餐',
+    '包裹、停車位、館藏、地圖、午餐',
     Icons.widgets_rounded,
     NiuHue.purple,
     '/tools',
   );
 
-  static const toolbox = [catalog, campusMap, parking, lunch];
+  static const toolbox = [postal, parking, catalog, campusMap, lunch];
 
   static const home = [
     mail,
@@ -159,7 +167,7 @@ abstract final class CampusServices {
     events,
     registration,
     scholarships,
-    postal,
+    questionnaires,
     tools,
   ];
 }

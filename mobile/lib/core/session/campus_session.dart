@@ -266,7 +266,21 @@ class CampusSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<Uri> academicEntry() async {
+  Future<Uri> academicEntry() =>
+      _withToken((token, account) => sso.academicEntry(token, account));
+
+  /// A one-time GUID for the portal tiles issued per account, e.g.
+  /// 期末教學反應意見調查.
+  Future<String> accountGuid() =>
+      _withToken((token, account) => sso.accountGuid(token, account));
+
+  /// A one-time GUID that signs in to the portal app at [address].
+  Future<String> grantedGuid(String address) =>
+      _withToken((token, _) => sso.grantedGuid(token, address));
+
+  Future<T> _withToken<T>(
+    Future<T> Function(String token, String account) call,
+  ) async {
     if (isDemo) throw StateError('示範模式不連線學校系統');
     // A freshly verified login is already authoritative. Re-reading storage
     // here can race an earlier startup restore and replace the new session.
@@ -274,9 +288,9 @@ class CampusSession extends ChangeNotifier {
     final captured = coordinator.epoch;
     if (!isSignedIn) throw StateError('請先登入校務帳號');
     final token = _token!;
-    final Uri uri;
+    final T result;
     try {
-      uri = await sso.academicEntry(token, account!);
+      result = await call(token, account!);
     } on DioException catch (error) {
       coordinator.requireCurrent(captured);
       if ([401, 403].contains(error.response?.statusCode)) {
@@ -285,28 +299,7 @@ class CampusSession extends ChangeNotifier {
       rethrow;
     }
     coordinator.requireCurrent(captured);
-    return uri;
-  }
-
-  /// A one-time GUID that signs in to the portal app at [address].
-  Future<String> grantedGuid(String address) async {
-    if (isDemo) throw StateError('示範模式不連線學校系統');
-    if (!isSignedIn) await restore();
-    final captured = coordinator.epoch;
-    if (!isSignedIn) throw StateError('請先登入校務帳號');
-    final token = _token!;
-    final String guid;
-    try {
-      guid = await sso.grantedGuid(token, address);
-    } on DioException catch (error) {
-      coordinator.requireCurrent(captured);
-      if ([401, 403].contains(error.response?.statusCode)) {
-        rejectSsoToken(token);
-      }
-      rethrow;
-    }
-    coordinator.requireCurrent(captured);
-    return guid;
+    return result;
   }
 
   Future<void> saveSchedule(

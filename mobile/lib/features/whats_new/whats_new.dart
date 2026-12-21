@@ -17,7 +17,19 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
-    ReleaseNotes('1.8.3', [
+    ReleaseNotes('1.9.0', [
+      ReleaseNote(
+        Icons.rate_review_rounded,
+        NiuHue.green,
+        '教學評量',
+        '首頁新增「教學評量」，顯示填答期間，教師教學評量免再登入就能填，教學助理問卷也能直接開啟。',
+      ),
+      ReleaseNote(
+        Icons.widgets_rounded,
+        NiuHue.purple,
+        '郵件包裹移到小工具',
+        '郵件包裹和停車位申請都在首頁的「小工具」裡。',
+      ),
       ReleaseNote(
         Icons.local_parking_rounded,
         NiuHue.blue,
