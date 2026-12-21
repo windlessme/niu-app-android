@@ -7,6 +7,7 @@ const _destinations = {
   'moodle': '/moodle',
   'calendar': '/calendar',
   'events': '/events',
+  'parking': '/parking',
 };
 
 /// The site whose links the app handles (verified by its assetlinks.json).

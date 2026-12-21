@@ -47,4 +47,15 @@
             android:layout_marginTop="6dp" android:text="入館碼" android:textColor="@color/widget_text"
             android:textSize="12sp" android:maxLines="1" />
     </LinearLayout>
+    <LinearLayout android:id="@+id/quick_parking" android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1" android:orientation="vertical" android:gravity="center"
+        android:contentDescription="停車位">
+        <FrameLayout android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/widget_tile">
+            <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center"
+                android:src="@drawable/ic_quick_parking" android:importantForAccessibility="no" />
+        </FrameLayout>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:text="停車位" android:textColor="@color/widget_text"
+            android:textSize="12sp" android:maxLines="1" />
+    </LinearLayout>
 </LinearLayout>

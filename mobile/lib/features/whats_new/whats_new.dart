@@ -17,6 +17,14 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.8.1', [
+      ReleaseNote(
+        Icons.widgets_outlined,
+        NiuHue.blue,
+        '快捷列加入停車位',
+        '桌面小工具「快捷列」多了「停車位」，一鍵查看自己的車位與申請進度。',
+      ),
+    ]),
     ReleaseNotes('1.8.0', [
       ReleaseNote(
         Icons.local_parking_rounded,

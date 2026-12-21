@@ -11,6 +11,7 @@ void main() {
       '/attendance',
     );
     expect(campusDeepLink(Uri.parse('niulife://library')), '/library');
+    expect(campusDeepLink(Uri.parse('niulife://parking')), '/parking');
     expect(campusDeepLink(Uri.parse('https://schedule')), isNull);
     expect(campusDeepLink(Uri.parse('niulife://unknown')), isNull);
     expect(campusDeepLink(Uri.parse('niulife://library/arbitrary')), isNull);
