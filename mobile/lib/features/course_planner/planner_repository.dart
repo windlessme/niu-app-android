@@ -29,9 +29,11 @@ class PlannerRepository {
   /// The newest term; the cached copy when offline. [fresh] says which.
   Future<({CourseCatalog catalog, bool fresh})> load() async {
     try {
-      final index = jsonDecode(
-        (await http.get<String>('${plannerDataRoot}index.json')).data!,
-      ) as Map<String, dynamic>;
+      final index =
+          jsonDecode(
+                (await http.get<String>('${plannerDataRoot}index.json')).data!,
+              )
+              as Map<String, dynamic>;
       final terms = [
         for (final t in index['terms'] as List? ?? const [])
           if (t is Map && t['path'] is String) t,

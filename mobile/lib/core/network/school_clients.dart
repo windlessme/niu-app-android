@@ -35,10 +35,11 @@ class SsoApiClient {
     if (http.options.baseUrl != 'https://ccsys1.niu.edu.tw') {
       throw ArgumentError('SSO requires its own school origin');
     }
-    // The SSO API answers 403 to agents it does not take for a browser.
+    // The SSO API answers 403 to requests it does not take for a browser's.
     http.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          options.headers.addAll(DeviceUserAgent.sameOriginFetch);
           options.headers['User-Agent'] = await DeviceUserAgent.current;
           handler.next(options);
         },
@@ -98,10 +99,11 @@ class SsoApiClient {
     return data;
   }
 
-  Future<Uri> academicEntry(String token, String account) async =>
-      Uri.https('acade.niu.edu.tw', '/NIU/Login.aspx', {
-        'GUID': await accountGuid(token, account),
-      });
+  Future<Uri> academicEntry(String token, String account) async => Uri.https(
+    'acade.niu.edu.tw',
+    '/NIU/Login.aspx',
+    {'GUID': await accountGuid(token, account)},
+  );
 
   /// The one-time GUID the portal hands most of its tiles (教務系統,
   /// 教學評量…), issued per account.

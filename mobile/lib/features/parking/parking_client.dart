@@ -24,8 +24,8 @@ class ParkingClient {
   static const _api = '/ParkingV2/API';
 
   Future<Map<String, String>> _headers() async => {
+    ...DeviceUserAgent.sameOriginFetch,
     'User-Agent': await DeviceUserAgent.current,
-    'Accept': 'application/json, text/plain, */*',
     'Origin': 'https://ccsys1.niu.edu.tw',
     'Referer': 'https://ccsys1.niu.edu.tw/ParkingV2/login',
     if (_cookies.isNotEmpty)

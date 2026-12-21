@@ -420,10 +420,6 @@ List<QuestionnaireEntry> demoQuestionnaire(Questionnaire kind) =>
         QuestionnaireEntry(title: '英文 一', subtitle: '大學資工1', done: true),
       ],
       Questionnaire.assistant => const [
-        QuestionnaireEntry(
-          title: '計算機概論',
-          subtitle: '教學助理 王同學',
-          done: false,
-        ),
+        QuestionnaireEntry(title: '計算機概論', subtitle: '教學助理 王同學', done: false),
       ],
     };

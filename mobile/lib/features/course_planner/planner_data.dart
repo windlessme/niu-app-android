@@ -80,13 +80,10 @@ class CatalogCourse {
     final order = [for (final p in periods) p.id];
     final parts = <String>[];
     for (var day = 1; day <= 7; day++) {
-      final ids =
-          {
-            for (final s in slots)
-              if (s.day == day) s.period,
-          }.toList()..sort(
-            (a, b) => order.indexOf(a).compareTo(order.indexOf(b)),
-          );
+      final ids = {
+        for (final s in slots)
+          if (s.day == day) s.period,
+      }.toList()..sort((a, b) => order.indexOf(a).compareTo(order.indexOf(b)));
       if (ids.isEmpty) continue;
       final runs = <String>[];
       var start = 0;
@@ -231,11 +228,8 @@ Map<(int, String), List<CatalogCourse>> plannerClashes(
 }
 
 /// https://niu-life.app/plan?t=1152&c=A19S67YX.A19S6MQ0
-Uri plannerLink(String term, Iterable<String> ids) => Uri.https(
-  plannerLinkHost,
-  '/plan',
-  {'t': term, 'c': ids.join('.')},
-);
+Uri plannerLink(String term, Iterable<String> ids) =>
+    Uri.https(plannerLinkHost, '/plan', {'t': term, 'c': ids.join('.')});
 
 /// A plan link's term and courses, or null for anything else. Keys are the
 /// school's syllabus keys, checked by shape only.

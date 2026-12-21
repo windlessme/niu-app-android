@@ -126,9 +126,10 @@ class _CoursePlannerScreenState extends State<CoursePlannerScreen> {
   }
 
   Future<void> scan() async {
-    final shared = await Navigator.of(context).push<
-      ({String term, List<String> ids})
-    >(MaterialPageRoute(builder: (_) => const PlannerScanScreen()));
+    final shared = await Navigator.of(context)
+        .push<({String term, List<String> ids})>(
+          MaterialPageRoute(builder: (_) => const PlannerScanScreen()),
+        );
     if (shared != null) await receive(shared);
   }
 
@@ -462,7 +463,9 @@ class PlannerWeek extends StatelessWidget {
                   ? colors.error.withValues(alpha: .14)
                   : tint.background(context),
               borderRadius: BorderRadius.circular(6),
-              border: clash ? Border.all(color: colors.error, width: 1.5) : null,
+              border: clash
+                  ? Border.all(color: colors.error, width: 1.5)
+                  : null,
             ),
             child: Text(
               clash ? '衝堂 ${here.length}' : course.name,
@@ -597,7 +600,9 @@ class PlannerSearch extends StatelessWidget {
           NiuSection(
             first: true,
             title: '${results.length} 門課',
-            subtitle: results.length > _shown ? '先列出前 $_shown 門，輸入關鍵字縮小範圍' : null,
+            subtitle: results.length > _shown
+                ? '先列出前 $_shown 門，輸入關鍵字縮小範圍'
+                : null,
             child: NiuGroup(
               insetDividers: NiuSpacing.lg,
               children: [

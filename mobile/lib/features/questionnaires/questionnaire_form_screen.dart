@@ -40,9 +40,11 @@ class _QuestionnaireFormScreenState extends State<QuestionnaireFormScreen> {
     if (button == null || sending) return;
     final unanswered = form.missing(answers);
     if (unanswered.isNotEmpty) {
-      setState(() => missing
-        ..clear()
-        ..addAll(unanswered.map((q) => q.key)));
+      setState(
+        () => missing
+          ..clear()
+          ..addAll(unanswered.map((q) => q.key)),
+      );
       showNiuMessage(context, '還有 ${unanswered.length} 題沒有選');
       return;
     }
@@ -119,9 +121,8 @@ class _QuestionnaireFormScreenState extends State<QuestionnaireFormScreen> {
                 title: snapshot.error is QuestionnaireException
                     ? (snapshot.error as QuestionnaireException).message
                     : '暫時無法開啟問卷',
-                onRetry: () => setState(
-                  () => page = widget.client.open(widget.entry),
-                ),
+                onRetry: () =>
+                    setState(() => page = widget.client.open(widget.entry)),
               )
             else
               const NiuLoading(message: '正在開啟問卷'),

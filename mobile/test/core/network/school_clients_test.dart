@@ -77,9 +77,14 @@ void main() {
   ]) {
     test('SSO identity is read like the school page: $body', () async {
       final http = schoolClient('https://ccsys1.niu.edu.tw');
-      http.httpClientAdapter = FixtureAdapter(body);
+      final adapter = FixtureAdapter(body);
+      http.httpClientAdapter = adapter;
       final data = await SsoApiClient(http).verifyIdentity('fixture', 'b123');
       expect(data['acnt'], 'b123');
+      // Without these the API answers 403 UNSUPPORTED_BROWSER.
+      expect(adapter.request!.headers['Sec-Fetch-Site'], 'same-origin');
+      expect(adapter.request!.headers['Sec-Fetch-Mode'], 'cors');
+      expect(adapter.request!.headers['Sec-Fetch-Dest'], 'empty');
       http.close();
     });
   }

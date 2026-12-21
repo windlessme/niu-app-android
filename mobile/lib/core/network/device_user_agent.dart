@@ -25,6 +25,17 @@ class DeviceUserAgent {
     return fallback;
   }
 
+  /// What Chrome adds to a page's own fetch of its API, as iOS sends them.
+  /// Since 2026-12-21 the SSO API answers 403 UNSUPPORTED_BROWSER without
+  /// the Sec-Fetch headers, whatever the agent.
+  static const sameOriginFetch = {
+    'Accept': 'application/json, text/plain, */*',
+    'Accept-Language': 'zh-TW,zh;q=0.9,en;q=0.8',
+    'Sec-Fetch-Dest': 'empty',
+    'Sec-Fetch-Mode': 'cors',
+    'Sec-Fetch-Site': 'same-origin',
+  };
+
   /// Only when the WebView cannot be asked, such as in tests.
   static const fallback =
       'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 '

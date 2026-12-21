@@ -72,9 +72,16 @@ final catalogJson = {
       classes: ['通識核心課程(三)78'],
       credits: 2,
     ),
-    course('DDD4', '台灣開發史', [
-      [3, 'A', '教105'],
-    ], type: '選修', department: '外國語文學系', classes: ['大學外語2']),
+    course(
+      'DDD4',
+      '台灣開發史',
+      [
+        [3, 'A', '教105'],
+      ],
+      type: '選修',
+      department: '外國語文學系',
+      classes: ['大學外語2'],
+    ),
   ],
 };
 
@@ -142,7 +149,14 @@ void main() {
   test('evening periods show only when used', () {
     final c = catalog();
     expect(c.shownPeriods([c.byId['AAA1']!]).map((p) => p.id), [
-      '1', '2', '3', '4', '5', '6', '7', '8',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
     ]);
     expect(c.shownPeriods([c.byId['DDD4']!]).last.id, 'A');
   });
