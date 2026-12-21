@@ -140,13 +140,13 @@ abstract final class CampusServices {
 
   static const tools = CampusService(
     '小工具',
-    '館藏查詢、校園地圖、午餐',
+    '館藏查詢、校園地圖、停車位、午餐',
     Icons.widgets_rounded,
     NiuHue.purple,
     '/tools',
   );
 
-  static const toolbox = [catalog, campusMap, lunch];
+  static const toolbox = [catalog, campusMap, parking, lunch];
 
   static const home = [
     mail,
@@ -159,7 +159,6 @@ abstract final class CampusServices {
     events,
     registration,
     scholarships,
-    parking,
     postal,
     tools,
   ];

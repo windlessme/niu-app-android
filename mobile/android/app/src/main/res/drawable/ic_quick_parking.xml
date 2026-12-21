@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Material Icons (Round) "local_parking", Apache License 2.0. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <group>
-        <path android:fillColor="@color/widget_glyph" android:pathData="M13 3H7c-1.1 0-2 .9-2 2v14c0 .55.45 1 1 1h2c.55 0 1-.45 1-1v-5h4c3.31 0 6-2.69 6-6s-2.69-6-6-6zm.2 8H10V7h3.2c1.1 0 2 .9 2 2s-.9 2-2 2z" />
-    </group>
-</vector>

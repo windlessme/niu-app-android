@@ -51,7 +51,7 @@ starting on the first matching weekday on/after semester start and ending at
 * Share: `await gateway.shareCalendar(exportScheduleIcs(snapshot))`. Completion
   means the Android chooser opened, not that a calendar app imported the file.
 * Android deep links: `niulife://schedule`, `niulife://attendance`,
-  `niulife://library`, `niulife://parking`. Flutter's built-in deep linking remains enabled. Route by
+  `niulife://library`. Flutter's built-in deep linking remains enabled. Route by
   URI **host** as well as path, including cold launch and warm new intents;
   enforce the same auth gates as in-app navigation. Shortcuts target attendance
   and library; widget/notification target schedule.

@@ -17,12 +17,12 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
-    ReleaseNotes('1.8.1', [
+    ReleaseNotes('1.8.2', [
       ReleaseNote(
-        Icons.widgets_outlined,
-        NiuHue.blue,
-        '快捷列加入停車位',
-        '桌面小工具「快捷列」多了「停車位」，一鍵查看自己的車位與申請進度。',
+        Icons.widgets_rounded,
+        NiuHue.purple,
+        '停車位申請在小工具裡',
+        '停車位申請放在首頁的「小工具」裡，和館藏查詢、校園地圖放在一起。',
       ),
     ]),
     ReleaseNotes('1.8.0', [
@@ -30,7 +30,7 @@ class ReleaseNotes {
         Icons.local_parking_rounded,
         NiuHue.blue,
         '停車位申請',
-        '首頁新增「停車位申請」，查看自己的機車、汽車車位與申請進度，以及申請期間、停車清潔費與申請須知。',
+        '新增「停車位申請」，查看自己的機車、汽車車位與申請進度，以及申請期間、停車清潔費與申請須知。',
       ),
       ReleaseNote(
         Icons.receipt_long_outlined,
