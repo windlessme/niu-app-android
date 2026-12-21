@@ -100,4 +100,32 @@ void main() {
     );
     http.close();
   });
+
+  test('a refusal of the client is told apart from other 403s', () {
+    DioException refused(int status, Object? data) => DioException(
+      requestOptions: RequestOptions(),
+      response: Response(
+        requestOptions: RequestOptions(),
+        statusCode: status,
+        data: data,
+      ),
+    );
+    expect(
+      schoolRefusedClient(
+        refused(403, {
+          'success': false,
+          'code': 'UNSUPPORTED_BROWSER',
+          'message': '您的瀏覽器版本過舊，請更新至最新版本後再試',
+        }),
+      ),
+      isTrue,
+    );
+    expect(schoolRefusedClient(refused(403, '不支援此用戶端，請改用瀏覽器開啟校務入口網')), isTrue);
+    expect(schoolRefusedClient(refused(403, {'code': 'FORBIDDEN'})), isFalse);
+    expect(
+      schoolRefusedClient(refused(401, {'code': 'UNSUPPORTED_BROWSER'})),
+      isFalse,
+    );
+    expect(schoolRefusedClient(StateError('x')), isFalse);
+  });
 }

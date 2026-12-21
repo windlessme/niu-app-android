@@ -258,6 +258,16 @@ class _LoginScreenState extends State<LoginScreen> {
         showPage = false;
         web = null;
       });
+      if (schoolRefusedClient(error)) {
+        await showRejection(
+          const SchoolLoginRejected(
+            SchoolLoginRejection.outdatedApp,
+            '校務登入系統已更新',
+            '學校校務登入系統已更新驗證方案，請至 Google Play 檢查是否有最新版本。',
+          ),
+        );
+        return;
+      }
       await showRejection(
         SchoolLoginRejected(
           SchoolLoginRejection.other,
@@ -298,6 +308,19 @@ class _LoginScreenState extends State<LoginScreen> {
               );
             },
             child: const Text('修改密碼'),
+          ),
+        if (outcome.kind == SchoolLoginRejection.outdatedApp)
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              openPublicUrl(
+                context,
+                Uri.parse(
+                  'https://play.google.com/store/apps/details?id=me.windless.niulife',
+                ),
+              );
+            },
+            child: const Text('前往 Google Play'),
           ),
         FilledButton(
           onPressed: () => Navigator.pop(context),

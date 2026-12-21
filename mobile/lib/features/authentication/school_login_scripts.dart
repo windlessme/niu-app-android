@@ -24,6 +24,9 @@ enum SchoolLoginRejection {
   accountLocked,
   timeout,
   unavailable,
+
+  /// The school refuses this version's requests; a newer one may not be.
+  outdatedApp,
   other,
 }
 

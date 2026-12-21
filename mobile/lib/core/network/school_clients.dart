@@ -9,6 +9,20 @@ class SchoolApiException implements Exception {
   String toString() => 'SchoolApiException($code)';
 }
 
+/// Whether the school turned this request away as not a browser's, as SSO
+/// does with 403 UNSUPPORTED_BROWSER (「您的瀏覽器版本過舊」) or 「不支援此
+/// 用戶端」: the school changed what it checks, and only a newer app helps.
+bool schoolRefusedClient(Object error) {
+  if (error is! DioException || error.response?.statusCode != 403) {
+    return false;
+  }
+  final body = error.response?.data;
+  final text = body is Map ? '${body['code']} ${body['message']}' : '$body';
+  return text.contains('UNSUPPORTED_BROWSER') ||
+      text.contains('瀏覽器') ||
+      text.contains('用戶端');
+}
+
 /// No global credential interceptor and no automatic mutation retries.
 Dio schoolClient(String origin) {
   if (!const {
