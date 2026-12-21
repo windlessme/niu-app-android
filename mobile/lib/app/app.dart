@@ -47,6 +47,7 @@ import '../features/tools/building_map_screen.dart';
 import '../features/tools/campus_map_screen.dart';
 import '../features/tools/tools_screen.dart';
 import '../features/registration/registration_screen.dart';
+import '../features/scholarships/scholarship_screen.dart';
 import '../features/leave/leave_screen.dart';
 import '../core/demo/demo_account.dart';
 import '../features/announcements/announcement_board.dart';
@@ -199,6 +200,11 @@ class _NiuAppState extends State<NiuApp> {
         path: '/registration',
         builder: (_, _) =>
             const AuthGate(title: '在學證明', child: RegistrationScreen()),
+      ),
+      GoRoute(
+        path: '/scholarships',
+        builder: (_, _) =>
+            const AuthGate(title: '獎助學金', child: ScholarshipScreen()),
       ),
       GoRoute(
         path: '/grades',

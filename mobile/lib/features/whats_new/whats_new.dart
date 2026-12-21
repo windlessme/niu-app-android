@@ -17,6 +17,20 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.7.0', [
+      ReleaseNote(
+        Icons.workspace_premium_rounded,
+        NiuHue.amber,
+        '獎助學金',
+        '首頁新增「獎助學金」，列出學校公告的獎助學金，受理中的依截止日排序，可以搜尋資格與身分條件，辦法和申請表直接開啟。',
+      ),
+      ReleaseNote(
+        Icons.account_balance_outlined,
+        NiuHue.indigo,
+        '我的申請與補助紀錄',
+        '在同一個地方查看自己的獎助學金申請、學雜費減免與就學貸款紀錄。',
+      ),
+    ]),
     ReleaseNotes('1.6.1', [
       ReleaseNote(
         Icons.link_rounded,

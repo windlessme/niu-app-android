@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.6.1+185**。
+給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.7.0+186**。
 
 ## 專案概況
 
@@ -36,7 +36,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.6.1 (185)**（2026-12-21 推送）。
+  - internal：**1.7.0 (186)**（2026-12-21 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -118,6 +118,7 @@
   ・交作業前檢查檔案格式與大小，繳交前列出檔案並提醒遲交
   ・課程列表標出每門課還有幾份作業要交
   ・公告已讀狀態與 M 園區網站同步
+  ・新增「獎助學金」：查詢學校公告的獎助學金，以及自己的申請、學雜費減免與就學貸款紀錄
   【修正與優化】
   ・公告與通知內文的連結可以直接點開
   ・配合學校系統更新，再次修正無法登入（登入驗證未完成／HTTP 403）
@@ -265,6 +266,7 @@
 | 1.5.12 | — | M 園區「即將截止」：`UpcomingRules.when`（今天／明天（二）／12/24（四）＋時間，午夜 00:00 寫成前一天 24:00）、`countdown`（剩 N 分鐘／小時（<48h）／天、已逾期…）；逾期依 `cutoffdate` 分 `late`（逾期・還能補交）與 `closed`（已截止・無法繳交，排最後）；分組 今天／明天／本週／之後，卡片內也有組標題；每列左側是課程色條（`courseHue`，由 `UpcomingController.show(hues:)` 傳入），右側倒數徽章（<24h 橘、逾期紅）。課程頁「下一份待繳」改顯示倒數。`whats_new_test` 新增檢查：`ReleaseNotes.catalog` 第一筆必須是 pubspec 版本，**每次發版都要寫本次更新內容**（使用者要每版都跳提示；內容先給使用者改過再寫進去） |
 | 1.6.0 | — | **M 園區改版第二批**。課程卡片 `MoodleCourseCard(pending:)` 標「N 份要交」（`UpcomingController.pendingIn`，不算已截止）。課程頁總覽加「最近的教材」（`course_files.dart`：`CourseFile.from` 把 resource 與 folder 裡的檔案攤平、新的在上，7 天內標 NEW，`CourseFilesScreen` 可搜尋）；只有一個檔案的資料夾直接開檔。**沒有改回分頁**：1.0.30 為了跟 iOS 一致刻意拿掉分頁，保留總覽。「所有課程公告」（`moodle_announcements.dart`）：M 園區主頁「即將截止」下一列，`AnnouncementsController` 平行讀各課公告（單一課失敗不影響其他），未讀只存手機（`moodle.announcements.read`／`.since`，第一次使用前 14 天的算已讀，登出時 `AnnouncementReads.clear()`），可篩未讀與課程、全部標為已讀。交作業（`assignment_rules.dart`）：從 `configs` 讀 `filetypeslist`（只認 `.ext`，群組名稱如 document 不檢查）、`maxfilesubmissions`、`maxsubmissionsizebytes`，上傳前擋格式／數量／大小；上傳確認列出上傳後的檔案與被取代的舊檔；繳交確認列出要交的檔案，逾期時說明遲交與 `cutoffdate`。作業頁截止時間改用 `UpcomingRules.deadline` |
 | 1.6.1 | — | 使用者回報通知內的連結不能點。公告貼文與通知原本都 `plain()` 成純文字。新增 `moodle_linked_text.dart`：`linkedRuns` 保留 `<a href>`（只收 http/https）並把內文裸網址轉成連結（遇中文標點停），`MoodleLinkedText` 用 `openMoodleUrl` 開（M 園區頁在 App 內，其他用瀏覽器）；通知改成點進 `MoodleNotificationScreen` 看全文＋「開啟相關頁面」。**公告已讀改為與 M 園區同步**（使用者決定）：學校是 Moodle 5.1，有 `mod_forum_set_forum_tracking`、`mod_forum_mark_posts_read`。`trackedAnnouncements` 對 `trackingtype` 1（選擇性）且未追蹤的公告區開啟追蹤（會改使用者在網站的設定），討論帶 `tracked`；有追蹤時以 `numunread` 判斷未讀，打開時 `markPostsRead([討論第一篇 id])`，全部標為已讀也一起送；失敗不影響，手機上的已讀紀錄一律優先。**兩支寫入 API 的參數（`forumid`/`targetstate`、`postids[i]`）是照 Moodle App 推測，未對真實帳號實測**（使用者不想在自己帳號上試），裝置上要確認網站端是否真的變已讀 |
+| 1.7.0 | — | **獎助學金**（首頁服務，排在在學證明後，路由 `/scholarships`，`lib/features/scholarships/`）。來源是校務系統選單「獎助學金」：列表 `SGM2015_01.aspx`（`progcd` 入口頁只是把 mainFrame 導到 `_01`，直接載 `_01` 可行），#DataGrid 欄位 分類／身分條件／獎助學金名稱／金額／申請資格／應繳資料／注意事項／申請期限（`YYYY/MM/DD ~ YYYY/MM/DD`）／相關辦法、文件、檔案（`a[href]`，只收 https）；有的列名稱是空的（不是延續列，顯示「學校未填名稱」）。期限最後一天算整天（台北次日 0 點截止），分 受理中／即將開始／已截止／未提供期限。「我的紀錄」三頁：`SGM2050_01`（獎助學金申請）、`SAC5020_01`（學雜費減免）、`SAC5010_01`（就學貸款），預設 0 筆，`scholarshipRecordsPrepare` 清空學年後按一次 `QUERY_BTN1`（標記存 sessionStorage，因為可能整頁重載），欄位原樣讀出（`ScholarshipRecords` 去掉 學號／姓名／空欄），含「狀態／結果」的欄位當徽章。2026-12 只看過就學貸款有資料（學年期、系所年級、應繳／加貸／申貸金額、審查狀態、家庭所得級距），另兩頁欄位未知所以用通用顯示。學校幾乎沒有線上申請（`SGM2010_01` 含逾期也是 0 筆），所以 App 不做申請，只開辦法與申請表：niuosa 等公開網址用瀏覽器；acade 的 `downloadFile.aspx` 要登入，用新的 `SchoolDownload`（從在學證明抽出的「自帶 cookie、手動轉址、只允許 acade／ccsys」下載）先走 `academicEntry` 再下載，用在學證明的 `viewPdf` 開。測試：`test/fixtures/scholarship_dom.cjs` |
 
 另外：
 

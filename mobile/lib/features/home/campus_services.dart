@@ -82,6 +82,14 @@ abstract final class CampusServices {
     '/registration',
   );
 
+  static const scholarships = CampusService(
+    '獎助學金',
+    '可申請的獎助學金與我的紀錄',
+    Icons.workspace_premium_rounded,
+    NiuHue.amber,
+    '/scholarships',
+  );
+
   static const postal = CampusService(
     '郵件包裹',
     '收件與領取狀態',
@@ -142,6 +150,7 @@ abstract final class CampusServices {
     leave,
     events,
     registration,
+    scholarships,
     postal,
     tools,
   ];

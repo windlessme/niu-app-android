@@ -167,6 +167,64 @@ abstract final class DemoData {
   };
 
   // ── 在學證明 (ENR5020) ─────────────────────────────────────────────────
+  /// 獎助學金列表: open, about to open and closed, with a public file.
+  static Map<String, dynamic> get scholarships => {
+    'items': [
+      {
+        '分類': '獎學金',
+        '身分條件': '低收入戶,中低收入戶,',
+        '獎助學金名稱': '示範清寒優秀獎學金',
+        '金額': '每名 10,000 元',
+        '申請資格': '1. 本校學士班在學學生。\n2. 前一學期學業成績 75 分以上，操行甲等。',
+        '應繳資料': '申請表、在學證明、前一學期成績單、清寒證明。',
+        '注意事項': '請於期限內將紙本送至學務處生活輔導組。',
+        '申請期限': '${_westernDate(-10)} ~ ${_westernDate(12)}',
+        'links': [
+          {'label': '申請辦法與申請表', 'url': 'https://www.niu.edu.tw/'},
+        ],
+      },
+      {
+        '分類': '獎學金-民間捐贈',
+        '身分條件': '無申請資格限制,',
+        '獎助學金名稱': '示範基金會圓夢獎學金',
+        '金額': '',
+        '申請資格': '大學部在學學生，各科成績 70 分以上。',
+        '應繳資料': '申請表、成績單、自傳。',
+        '注意事項': '',
+        '申請期限': '${_westernDate(5)} ~ ${_westernDate(40)}',
+        'links': [],
+      },
+      {
+        '分類': '獎助學金-生活助學金',
+        '身分條件': '弱勢學生,',
+        '獎助學金名稱': '示範生活助學金',
+        '金額': '每月 6,000 元',
+        '申請資格': '經濟弱勢學生，需配合生活服務學習。',
+        '應繳資料': '申請表、家庭年收入證明。',
+        '注意事項': '',
+        '申請期限': '${_westernDate(-60)} ~ ${_westernDate(-30)}',
+        'links': [],
+      },
+    ],
+  };
+
+  /// 我的紀錄: one loan; no scholarship or waiver applications.
+  static Map<String, dynamic> scholarshipRecords(String kind) => {
+    'rows': kind == 'loans'
+        ? [
+            {
+              '學年期': '1151',
+              '系所年級': '大學資工1',
+              '應繳金額': '31,582',
+              '加貸金額': '5000',
+              '申貸金額': '36,582',
+              '審查狀態': '已通過',
+              '家庭所得級距': '家庭所得120萬元以下',
+            },
+          ]
+        : [],
+  };
+
   static Map<String, dynamic> registration(String account) => {
     'student': account,
     'printable': true,

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
-import '../../core/network/device_user_agent.dart';
+import '../../core/network/school_download.dart';
 import '../../core/session/campus_session.dart';
 import 'registration_data.dart';
 import '../../core/demo/demo_documents.dart';
@@ -106,52 +106,7 @@ class CertificateService {
     CancelToken? token,
     void Function()? check,
   }) async {
-    final cookies = <String, Map<String, String>>{};
-    final agent = await DeviceUserAgent.current;
-    Future<Response<List<int>>> get(Uri uri) async {
-      for (var hop = 0; hop < 6; hop++) {
-        if (uri.scheme != 'https' ||
-            !const {
-              'acade.niu.edu.tw',
-              'ccsys.niu.edu.tw',
-            }.contains(uri.host)) {
-          throw StateError('校方轉到了未預期的網址');
-        }
-        final jar = cookies[uri.host] ?? const {};
-        final response = await client.getUri<List<int>>(
-          uri,
-          cancelToken: token,
-          options: Options(
-            followRedirects: false,
-            responseType: ResponseType.bytes,
-            validateStatus: (status) => status != null && status < 400,
-            headers: {
-              'User-Agent': agent,
-              if (jar.isNotEmpty)
-                'Cookie': [
-                  for (final e in jar.entries) '${e.key}=${e.value}',
-                ].join('; '),
-            },
-          ),
-        );
-        check?.call();
-        for (final header in response.headers['set-cookie'] ?? const []) {
-          final pair = header.split(';').first;
-          final at = pair.indexOf('=');
-          if (at > 0) {
-            (cookies[uri.host] ??= {})[pair.substring(0, at).trim()] = pair
-                .substring(at + 1)
-                .trim();
-          }
-        }
-        final status = response.statusCode ?? 0;
-        final location = response.headers.value('location');
-        if (status < 300 || location == null) return response;
-        uri = uri.resolve(location);
-      }
-      throw StateError('校方轉址次數過多');
-    }
-
+    final get = SchoolDownload(client, token: token, check: check).get;
     await get(academicEntry);
     final menu = await get(menuRedirect);
     final link = _ssoLink.firstMatch(
