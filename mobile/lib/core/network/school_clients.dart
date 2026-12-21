@@ -13,6 +13,7 @@ class SchoolApiException implements Exception {
 Dio schoolClient(String origin) {
   if (!const {
     'https://euni.niu.edu.tw',
+    'https://ccsys.niu.edu.tw',
     'https://ccsys1.niu.edu.tw',
     'https://sso.niu.edu.tw',
   }.contains(origin)) {

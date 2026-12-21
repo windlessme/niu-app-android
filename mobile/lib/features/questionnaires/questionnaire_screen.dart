@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/session/campus_session.dart';
@@ -9,14 +6,29 @@ import '../../core/time/campus_date.dart';
 import '../../shared/shared.dart';
 import '../academic_calendar/calendar_providers.dart';
 import '../academic_calendar/calendar_repository.dart';
+import '../authentication/remember_school_login.dart';
+import 'questionnaire_client.dart';
+import 'questionnaire_form_screen.dart';
+import 'questionnaire_kind.dart';
 
-/// 教學評量: the two end-of-term questionnaires. Both are filled on the
-/// school's own pages; 教師教學評量 opens signed in through the portal, the
-/// teaching-assistant one only takes the account and password.
+export 'questionnaire_kind.dart';
+
+/// Signs in to one questionnaire and lists its courses. The test seam
+/// returns ready entries and no client.
+typedef QuestionnaireLoader =
+    Future<(QuestionnaireClient?, List<QuestionnaireEntry>)> Function(
+      Questionnaire kind, {
+      String? password,
+    });
+
+/// 教學評量: the two end-of-term questionnaires, listed and filled natively.
+/// 教師教學評量 signs in through the portal; the teaching-assistant one only
+/// takes the account and password, from 記住登入 or typed here, never kept.
 class QuestionnaireScreen extends ConsumerStatefulWidget {
-  const QuestionnaireScreen({super.key, this.session, this.now});
+  const QuestionnaireScreen({super.key, this.session, this.now, this.load});
   final CampusSession? session;
   final DateTime? now;
+  final QuestionnaireLoader? load;
   @override
   ConsumerState<QuestionnaireScreen> createState() =>
       _QuestionnaireScreenState();
@@ -24,87 +36,182 @@ class QuestionnaireScreen extends ConsumerStatefulWidget {
 
 class _QuestionnaireScreenState extends ConsumerState<QuestionnaireScreen> {
   late final session = widget.session ?? CampusSession.instance;
+  late final today = CampusDate.at(widget.now ?? DateTime.now());
   late final Future<CalendarEvent?> window = questionnaireWindow(
     ref.read(calendarRepositoryProvider),
-    CampusDate.at(widget.now ?? DateTime.now()),
+    today,
   );
+  var kind = Questionnaire.teaching;
+  final lists = <Questionnaire, Future<List<QuestionnaireEntry>>>{};
+  final clients = <Questionnaire, QuestionnaireClient>{};
 
-  Future<void> open(Questionnaire kind) async {
-    if (session.isDemo) {
-      showNiuMessage(context, '示範模式不開啟學校問卷系統');
+  @override
+  void dispose() {
+    for (final c in clients.values) {
+      c.close();
+    }
+    super.dispose();
+  }
+
+  Future<List<QuestionnaireEntry>> _load(
+    Questionnaire kind, {
+    String? password,
+  }) async {
+    final (client, entries) = await (widget.load ?? _signIn)(
+      kind,
+      password: password,
+    );
+    if (client != null) {
+      clients.remove(kind)?.close();
+      if (mounted) {
+        clients[kind] = client;
+      } else {
+        client.close();
+      }
+    }
+    return entries;
+  }
+
+  Future<(QuestionnaireClient?, List<QuestionnaireEntry>)> _signIn(
+    Questionnaire kind, {
+    String? password,
+  }) async {
+    if (session.isDemo) return (null, demoQuestionnaire(kind));
+    final epoch = session.coordinator.epoch;
+    final client = QuestionnaireClient(kind);
+    try {
+      final account = session.account;
+      if (account == null) throw StateError('請先登入校務帳號');
+      final known = password ?? await _remembered();
+      switch (kind) {
+        case Questionnaire.teaching:
+          try {
+            await client.signInWithGuid(await session.accountGuid());
+          } on Object {
+            if (known == null) rethrow;
+            await client.signInWithPassword(account, known);
+          }
+        case Questionnaire.assistant:
+          if (known == null) throw const QuestionnairePasswordNeeded();
+          await client.signInWithPassword(account, known);
+      }
+      session.coordinator.requireCurrent(epoch);
+      final entries = await client.entries();
+      session.coordinator.requireCurrent(epoch);
+      return (client, entries);
+    } catch (_) {
+      client.close();
+      rethrow;
+    }
+  }
+
+  Future<String?> _remembered() async {
+    final saved = await RememberSchoolLogin.forSession(session).restore();
+    return saved != null && saved.account == session.account
+        ? saved.password
+        : null;
+  }
+
+  void reload([String? password]) => setState(() {
+    lists[kind] = _load(kind, password: password);
+  });
+
+  Future<void> fill(QuestionnaireEntry entry) async {
+    final client = clients[kind];
+    if (client == null || entry.link == null) {
+      showNiuMessage(context, '示範模式不送出問卷');
       return;
     }
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => QuestionnaireWebScreen(session: session, kind: kind),
+    final done = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => QuestionnaireFormScreen(
+          client: client,
+          entry: entry,
+          title: kind.title,
+        ),
       ),
     );
+    if (done == true && mounted) {
+      setState(() => lists[kind] = client.entries());
+    }
   }
 
   @override
-  Widget build(BuildContext context) => NiuScrollPage(
-    title: '教學評量',
-    children: [
-      FutureBuilder<CalendarEvent?>(
-        future: window,
-        builder: (context, snapshot) => QuestionnaireCard(
-          kind: Questionnaire.teaching,
-          window: snapshot.data,
-          today: CampusDate.at(widget.now ?? DateTime.now()),
-          onOpen: () => open(Questionnaire.teaching),
+  Widget build(BuildContext context) {
+    final list = lists[kind] ??= _load(kind);
+    return NiuScrollPage(
+      title: '教學評量',
+      onRefresh: () async {
+        reload();
+        try {
+          await lists[kind];
+        } catch (_) {
+          // On screen.
+        }
+      },
+      children: [
+        NiuSegmented<Questionnaire>(
+          segments: [for (final k in Questionnaire.values) (k, k.title)],
+          value: kind,
+          onChanged: (k) => setState(() => kind = k),
         ),
-      ),
-      const SizedBox(height: NiuSpacing.md),
-      QuestionnaireCard(
-        kind: Questionnaire.assistant,
-        onOpen: () => open(Questionnaire.assistant),
-      ),
-      const SizedBox(height: NiuSpacing.lg),
-      Text(
-        '問卷採匿名填答，不會影響成績。',
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-    ],
-  );
+        const SizedBox(height: NiuSpacing.lg),
+        FutureBuilder<CalendarEvent?>(
+          future: window,
+          builder: (context, snapshot) => QuestionnaireIntro(
+            kind: kind,
+            window: snapshot.data,
+            today: today,
+          ),
+        ),
+        const SizedBox(height: NiuSpacing.lg),
+        FutureBuilder<List<QuestionnaireEntry>>(
+          key: ObjectKey(list),
+          future: list,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const NiuLoading(message: '正在讀取問卷');
+            }
+            final error = snapshot.error;
+            if (error is QuestionnairePasswordNeeded ||
+                (kind == Questionnaire.assistant &&
+                    error is QuestionnaireException)) {
+              return QuestionnairePasswordCard(
+                account: session.account ?? '',
+                error: error is QuestionnaireException ? error.message : null,
+                onSubmit: reload,
+              );
+            }
+            if (snapshot.hasError) {
+              return NiuError(
+                title: error is QuestionnaireException
+                    ? error.message
+                    : '暫時無法讀取問卷',
+                message: '檢查網路連線後再試一次；若仍無法讀取，請重新登入校務帳號。',
+                onRetry: reload,
+              );
+            }
+            return QuestionnaireList(
+              entries: snapshot.data!,
+              onFill: fill,
+              assistant: kind == Questionnaire.assistant,
+            );
+          },
+        ),
+        const SizedBox(height: NiuSpacing.lg),
+        Text(
+          '問卷採匿名填答，不會影響成績。',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
 }
 
-enum Questionnaire {
-  teaching(
-    '教師教學評量',
-    '每門課的教學反應問卷，期末依課程逐一填寫。',
-    Icons.rate_review_rounded,
-    NiuHue.green,
-    '/qnr/',
-  ),
-  assistant(
-    '教學助理問卷',
-    '修課學生對教學助理協助教學反應問卷，只有課程有教學助理時需要填寫。登入時請輸入校務帳號密碼。',
-    Icons.support_agent_rounded,
-    NiuHue.teal,
-    '/taqnr/',
-  );
-
-  const Questionnaire(
-    this.title,
-    this.description,
-    this.icon,
-    this.hue,
-    this.prefix,
-  );
-  final String title, description;
-  final IconData icon;
-  final NiuHue hue;
-
-  /// Lower-cased path the page lives under; the school mixes cases.
-  final String prefix;
-
-  bool allows(Uri u) =>
-      u.scheme == 'https' &&
-      u.port == 443 &&
-      u.userInfo.isEmpty &&
-      u.host == 'ccsys.niu.edu.tw' &&
-      u.path.toLowerCase().startsWith(prefix);
+/// The teaching-assistant site takes only a password, and none was kept.
+class QuestionnairePasswordNeeded implements Exception {
+  const QuestionnairePasswordNeeded();
 }
 
 /// The 教學評量調查 period from the academic calendar that is open now, or
@@ -129,18 +236,16 @@ Future<CalendarEvent?> questionnaireWindow(
   return open.firstOrNull;
 }
 
-class QuestionnaireCard extends StatelessWidget {
-  const QuestionnaireCard({
+class QuestionnaireIntro extends StatelessWidget {
+  const QuestionnaireIntro({
     super.key,
     required this.kind,
-    required this.onOpen,
+    required this.today,
     this.window,
-    this.today,
   });
   final Questionnaire kind;
   final CalendarEvent? window;
-  final CampusDate? today;
-  final VoidCallback onOpen;
+  final CampusDate today;
 
   static String _day(CampusDate d) => '${d.month}/${d.day}';
 
@@ -148,7 +253,7 @@ class QuestionnaireCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final w = window;
-    final open = w != null && today != null && w.contains(today!);
+    final open = w != null && w.contains(today);
     return NiuCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -171,134 +276,154 @@ class QuestionnaireCard extends StatelessWidget {
           Text(kind.description, style: theme.textTheme.bodyMedium),
           if (w != null) ...[
             const SizedBox(height: NiuSpacing.sm),
-            NiuKeyValue(label: w.title, value: '${_day(w.start)}～${_day(w.end)}'),
+            NiuKeyValue(
+              label: w.title,
+              value: '${_day(w.start)}～${_day(w.end)}',
+            ),
           ],
-          const SizedBox(height: NiuSpacing.md),
-          FilledButton.icon(
-            icon: const Icon(Icons.edit_note_rounded),
-            label: Text('填寫${kind.title}'),
-            onPressed: onOpen,
-          ),
         ],
       ),
     );
   }
 }
 
-class QuestionnaireWebScreen extends StatefulWidget {
-  const QuestionnaireWebScreen({
+class QuestionnaireList extends StatelessWidget {
+  const QuestionnaireList({
     super.key,
-    required this.session,
-    required this.kind,
+    required this.entries,
+    required this.onFill,
+    required this.assistant,
   });
-  final CampusSession session;
-  final Questionnaire kind;
+  final List<QuestionnaireEntry> entries;
+  final void Function(QuestionnaireEntry) onFill;
+  final bool assistant;
+
   @override
-  State<QuestionnaireWebScreen> createState() => _QuestionnaireWebScreenState();
+  Widget build(BuildContext context) {
+    if (entries.isEmpty) {
+      return NiuEmpty(
+        title: assistant ? '這學期沒有需要填的教學助理問卷' : '目前沒有需要填的問卷',
+        message: assistant ? '只有課程有教學助理時才需要填寫。' : '開放填答後，課程會出現在這裡。',
+      );
+    }
+    final left = entries.where((e) => !e.done).length;
+    return NiuSection(
+      first: true,
+      title: left == 0 ? '全部填完了' : '還有 $left 門要填',
+      subtitle: '已填 ${entries.length - left} / ${entries.length} 門',
+      child: NiuGroup(
+        insetDividers: NiuSpacing.lg,
+        children: [
+          for (final e in [
+            ...entries.where((e) => !e.done),
+            ...entries.where((e) => e.done),
+          ])
+            NiuRow(
+              title: e.title,
+              subtitle: e.subtitle,
+              trailing: NiuBadge(
+                label: e.done ? '已填畢' : '待填寫',
+                tone: e.done ? NiuTone.success : NiuTone.accent,
+              ),
+              chevron: !e.done,
+              onTap: e.done ? null : () => onFill(e),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
-class _QuestionnaireWebScreenState extends State<QuestionnaireWebScreen> {
-  late final Future<Uri> entry = _entry();
-  Future<Uri> _entry() async => switch (widget.kind) {
-    Questionnaire.teaching => Uri.https('ccsys.niu.edu.tw', '/qnr/sso.aspx', {
-      'GUID': await widget.session.accountGuid(),
-    }),
-    Questionnaire.assistant => Uri.https(
-      'ccsys.niu.edu.tw',
-      '/TAQnr/index.aspx',
-    ),
-  };
-  double progress = 0;
-  bool failed = false;
+class QuestionnairePasswordCard extends StatefulWidget {
+  const QuestionnairePasswordCard({
+    super.key,
+    required this.account,
+    required this.onSubmit,
+    this.error,
+  });
+  final String account;
+  final String? error;
+  final void Function(String password) onSubmit;
+  @override
+  State<QuestionnairePasswordCard> createState() =>
+      _QuestionnairePasswordCardState();
+}
 
-  /// Both sign-in pages take the account without @niu.edu.tw; it is filled
-  /// in so only the password is left to type.
-  String get _fillAccount {
-    final account = jsonEncode(widget.session.account ?? '');
-    return '''
-(() => {
-  const field = document.getElementById('ContentPlaceHolder1_Account');
-  if (field && !field.value) field.value = $account;
-})();
-''';
+class _QuestionnairePasswordCardState extends State<QuestionnairePasswordCard> {
+  final controller = TextEditingController();
+  bool obscure = true;
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    if (controller.text.isEmpty) return;
+    widget.onSubmit(controller.text);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: NiuAppBar(title: widget.kind.title),
-    body: SafeArea(
-      top: false,
-      child: FutureBuilder<Uri>(
-        future: entry,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(
-              child: SingleChildScrollView(
-                child: NiuError(
-                  title: '無法開啟問卷系統',
-                  message: '返回後再試一次；若仍無法開啟，請重新登入校務帳號。',
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return NiuCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('輸入校務系統密碼', style: theme.textTheme.titleMedium),
+          const SizedBox(height: NiuSpacing.xs),
+          Text(
+            '教學助理問卷沒有接上學校的單一登入，需要再輸入一次密碼。密碼只用來登入問卷系統，不會保存；登入 App 時勾選「記住登入」就不用再輸入。',
+            style: theme.textTheme.bodySmall,
+          ),
+          if (widget.error != null) ...[
+            const SizedBox(height: NiuSpacing.md),
+            NiuBanner(tone: NiuTone.error, message: widget.error!),
+          ],
+          const SizedBox(height: NiuSpacing.md),
+          NiuKeyValue(label: '學號', value: widget.account),
+          const SizedBox(height: NiuSpacing.sm),
+          TextField(
+            controller: controller,
+            obscureText: obscure,
+            autofillHints: const [AutofillHints.password],
+            textInputAction: TextInputAction.go,
+            onSubmitted: (_) => submit(),
+            decoration: InputDecoration(
+              hintText: '密碼',
+              suffixIcon: IconButton(
+                tooltip: obscure ? '顯示密碼' : '隱藏密碼',
+                icon: Icon(
+                  obscure
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
                 ),
+                onPressed: () => setState(() => obscure = !obscure),
               ),
-            );
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: NiuLoading(message: '正在連線'));
-          }
-          return Column(
-            children: [
-              SizedBox(
-                height: 2,
-                child: progress < 1
-                    ? LinearProgressIndicator(
-                        value: progress,
-                        minHeight: 2,
-                        borderRadius: BorderRadius.zero,
-                      )
-                    : null,
-              ),
-              if (failed)
-                const Padding(
-                  padding: EdgeInsets.all(NiuSpacing.gutter),
-                  child: NiuBanner(
-                    tone: NiuTone.error,
-                    message: '網頁載入失敗，返回後再試一次。',
-                  ),
-                ),
-              Expanded(
-                child: InAppWebView(
-                  initialUrlRequest: URLRequest(
-                    url: WebUri('${snapshot.data}'),
-                  ),
-                  initialSettings: InAppWebViewSettings(
-                    useShouldOverrideUrlLoading: true,
-                    javaScriptEnabled: true,
-                    domStorageEnabled: true,
-                    allowFileAccess: false,
-                    supportMultipleWindows: false,
-                  ),
-                  shouldOverrideUrlLoading: (_, action) async =>
-                      action.request.url != null &&
-                          widget.kind.allows(
-                            Uri.parse('${action.request.url}'),
-                          )
-                      ? NavigationActionPolicy.ALLOW
-                      : NavigationActionPolicy.CANCEL,
-                  onLoadStop: (controller, _) =>
-                      controller.evaluateJavascript(source: _fillAccount),
-                  onProgressChanged: (_, p) {
-                    if (mounted) setState(() => progress = p / 100);
-                  },
-                  onReceivedError: (_, request, error) {
-                    if (request.isForMainFrame == true && mounted) {
-                      setState(() => failed = true);
-                    }
-                  },
-                ),
-              ),
-            ],
-          );
-        },
+            ),
+          ),
+          const SizedBox(height: NiuSpacing.md),
+          FilledButton(onPressed: submit, child: const Text('登入問卷系統')),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }
+
+/// What demo mode shows: a list only, nothing to send.
+List<QuestionnaireEntry> demoQuestionnaire(Questionnaire kind) =>
+    switch (kind) {
+      Questionnaire.teaching => const [
+        QuestionnaireEntry(title: '計算機概論', subtitle: '大學資工1', done: false),
+        QuestionnaireEntry(title: '微積分', subtitle: '大學資工1', done: false),
+        QuestionnaireEntry(title: '英文 一', subtitle: '大學資工1', done: true),
+      ],
+      Questionnaire.assistant => const [
+        QuestionnaireEntry(
+          title: '計算機概論',
+          subtitle: '教學助理 王同學',
+          done: false,
+        ),
+      ],
+    };

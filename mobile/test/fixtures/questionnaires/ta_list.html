@@ -1,0 +1,184 @@
+
+
+<!DOCTYPE html>
+
+<html>
+<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><title>
+	修課學生對教學助理協助教學反應問卷
+</title><link href="Content/bootstrap.min.css" rel="stylesheet" /><link href="Content/font-awesome.min.css" rel="stylesheet" />
+    <script src="Scripts/jquery-3.6.0.min.js"></script>
+    <script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
+    
+    <style>
+        tbody
+        {
+            font-size: 22px;
+        }
+        .NiuGrid{
+            font-size: 22px;
+        }
+        @media only screen and (min-device-width : 320px) and (max-device-width : 480px) {
+            tbody
+            {
+                font-size: 14px;
+            }
+            .NiuGrid
+            {
+                font-size: 14px ;
+            }
+        }
+
+    </style>
+<link href="/TAQnr/WebResource.axd?d=Nhf6TpUj19KZ9rhEj2xtdQ4lbSv2gSLguLGb2OHki9nWqa3-CehwmmNoyK5bjVYEotbvOXJnYCKTnRLYzlfNG9ZhXCgR7JJmX8Yka7LuYyogklZkodjxXpRViXIgRUFq0&amp;t=638150400000000000" type="text/css" rel="stylesheet" class="Telerik_stylesheet" /><link href="/TAQnr/WebResource.axd?d=7RkMGAtaEIp2mKcOqdFCIiOnkJguqvJm3osDPz4hRYq4D1fttHCJr8rEBWVNa5WBqx8zBk_hsjWls3gCrw5J4L8CXn-pEchcL63H121-A8lXGxIaVjRYiM9yVVKMZNfcmUUumijL_JslZoY3A8u9sg2&amp;t=638150400000000000" type="text/css" rel="stylesheet" class="Telerik_stylesheet" /></head>
+<body>
+    <form method="post" action="./QnrList.aspx" id="form1">
+<div class="aspNetHidden">
+<input type="hidden" name="ctl05_TSM" id="ctl05_TSM" value="" />
+<input type="hidden" name="__EVENTTARGET" id="__EVENTTARGET" value="" />
+<input type="hidden" name="__EVENTARGUMENT" id="__EVENTARGUMENT" value="" />
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="STATE" />
+</div>
+
+<script type="text/javascript">
+//<![CDATA[
+var theForm = document.forms['form1'];
+if (!theForm) {
+    theForm = document.form1;
+}
+function __doPostBack(eventTarget, eventArgument) {
+    if (!theForm.onsubmit || (theForm.onsubmit() != false)) {
+        theForm.__EVENTTARGET.value = eventTarget;
+        theForm.__EVENTARGUMENT.value = eventArgument;
+        theForm.submit();
+    }
+}
+//]]>
+</script>
+
+
+<script src="/TAQnr/WebResource.axd?d=pynGkmcFUV13He1Qd6_TZKiVV6NGT1QhCYfu8kznu41cRML1maWbPVCqE2fhsn6t5nZ3KUAayWx9rOgvTKJaJw2&amp;t=638286367360000000" type="text/javascript"></script>
+
+
+<script src="/TAQnr/Telerik.Web.UI.WebResource.axd?_TSM_HiddenField_=ctl05_TSM&amp;compress=1&amp;_TSM_CombinedScripts_=x" type="text/javascript"></script>
+<div class="aspNetHidden">
+
+	<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="08659B67" />
+</div>
+        <script type="text/javascript">
+//<![CDATA[
+Sys.WebForms.PageRequestManager._initialize('ctl00$ctl05', 'form1', [], [], [], 90, 'ctl00');
+//]]>
+</script>
+
+        <div class="container-fluid">
+            
+            <div class="jumbotron" style="text-align: center">
+                <p style="font-size: 40px">
+                    
+                    <img src="images/NIU_LOG.png" style="width: 50px;" />修課學生對教學助理協助教學反應問卷
+                </p>
+            </div>
+            <nav class="navbar navbar-default">
+                <div class="container-fluid">
+                    <div class="navbar-header">
+                        <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1" aria-expanded="false">
+                            <span class="sr-only">Toggle navigation</span>
+                            <span class="icon-bar"></span>
+                            <span class="icon-bar"></span>
+                            <span class="icon-bar"></span>
+                        </button>
+                    </div>
+                    <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
+                        <ul class="nav navbar-nav">
+                            
+                                <li><a href="QnrList.aspx">首頁</a></li>
+                                <li><a href="Logout.aspx">登出</a></li>
+
+                            
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+            
+            
+    <div class="row">
+        <div class="col-xs-12 col-sm-12 text-center">
+            <h3><i class="fa fa-book" aria-hidden="true"></i>課程清單列表</h3>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-sm-12 text-center" style="color:red">
+            請提醒您填寫線上問卷,若任一成績為0將失去優良教學助理資格
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-xs-12 col-sm-6 col-sm-offset-3" style="margin-bottom:100px; font-size:20px">
+            <div id="ctl00_ContentPlaceHolder1_RadGrid1" class="RadGrid RadGrid_Default">
+
+<!-- 2023.1.323.45 --><table class="rgMasterTable" rules="all" border="1" id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00" style="width:100%;table-layout:auto;empty-cells:show;">
+	<colgroup>
+        <col  />
+        <col  />
+        <col  />
+        <col  />
+    </colgroup>
+<thead>
+		<tr>
+			<th scope="col" class="rgHeader NiuGrid" style="text-align:center;">學年學期</th><th scope="col" class="rgHeader NiuGrid" style="text-align:center;">課程名稱</th><th scope="col" class="rgHeader NiuGrid" style="text-align:center;">TA姓名</th><th scope="col" class="rgHeader NiuGrid" style="text-align:center;">填寫狀況</th>
+		</tr>
+	</thead><tbody>
+	<tr class="rgRow" id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00__0">
+		<td align="center" valign="middle">1151</td><td align="center" valign="middle">計算機概論</td><td align="center" valign="middle">助教甲</td><td align="center" valign="middle">
+                                <span id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00_ctl04_in"><a href=Q001.aspx?id=7A21E5F0><span style='color:blue'><i class='fa fa-pencil-square-o' aria-hidden='true'></i>填寫</span></a></span>
+                            </td>
+	</tr><tr class="rgAltRow" id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00__1">
+		<td align="center" valign="middle">1151</td><td align="center" valign="middle">普通物理</td><td align="center" valign="middle">助教乙</td><td align="center" valign="middle">
+                                <span id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00_ctl06_in"><a href=Q001.aspx?id=7A21E5F0><span style='color:blue'><i class='fa fa-pencil-square-o' aria-hidden='true'></i>填寫</span></a></span>
+                            </td>
+	</tr><tr class="rgRow" id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00__2">
+		<td align="center" valign="middle">1151</td><td align="center" valign="middle">計算機程式</td><td align="center" valign="middle">助教丙</td><td align="center" valign="middle">
+                                <span id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00_ctl08_in"><a href=Q001.aspx?id=7B3035BB><span style='color:blue'><i class='fa fa-pencil-square-o' aria-hidden='true'></i>填寫</span></a></span>
+                            </td>
+	</tr><tr class="rgAltRow" id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00__3">
+		<td align="center" valign="middle">1151</td><td align="center" valign="middle">邏輯設計</td><td align="center" valign="middle">助教丁</td><td align="center" valign="middle">
+                                <span id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00_ctl10_in"><a href=Q001.aspx?id=7B3035BB><span style='color:blue'><i class='fa fa-pencil-square-o' aria-hidden='true'></i>填寫</span></a></span>
+                            </td>
+	</tr><tr class="rgRow" id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00__4">
+		<td align="center" valign="middle">1151</td><td align="center" valign="middle">HD藝術心理學與生活</td><td align="center" valign="middle">助教戊</td><td align="center" valign="middle">
+                                <span id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00_ctl12_in"><span style='color:red'><i class='fa fa-ban' aria-hidden='true'></i>已填畢</span></span>
+                            </td>
+	</tr><tr class="rgAltRow" id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00__5">
+		<td align="center" valign="middle">1151</td><td align="center" valign="middle">國文 一</td><td align="center" valign="middle">助教己</td><td align="center" valign="middle">
+                                <span id="ctl00_ContentPlaceHolder1_RadGrid1_ctl00_ctl14_in"><a href=Q001.aspx?id=D37DDAFA><span style='color:blue'><i class='fa fa-pencil-square-o' aria-hidden='true'></i>填寫</span></a></span>
+                            </td>
+	</tr>
+	</tbody>
+
+</table><div id="ctl00_ContentPlaceHolder1_RadGrid1_SharedCalendarContainer" style="display:none;">
+
+</div><input id="ctl00_ContentPlaceHolder1_RadGrid1_ClientState" name="ctl00_ContentPlaceHolder1_RadGrid1_ClientState" type="hidden" />    </div>
+
+            
+        </div>
+    </div>
+
+            <hr />
+            <footer style="text-align: center">
+                Copyright <span id="LabVersion"></span> 2022 國立宜蘭大學 National Ilan University.
+            </footer>
+        </div>
+    
+
+<script type="text/javascript">
+//<![CDATA[
+window.__TsmHiddenField = $get('ctl05_TSM');Sys.Application.add_init(function() {
+    $create(Telerik.Web.UI.RadGrid, {"ClientID":"ctl00_ContentPlaceHolder1_RadGrid1","ClientSettings":{"AllowAutoScrollOnDragDrop":true,"ShouldCreateRows":true,"DataBinding":{},"Selecting":{"CellSelectionMode":0},"Scrolling":{},"Resizing":{},"ClientMessages":{},"KeyboardNavigationSettings":{"AllowActiveRowCycle":false,"EnableKeyboardShortcuts":true,"FocusKey":89,"InitInsertKey":73,"RebindKey":82,"ExitEditInsertModeKey":27,"UpdateInsertItemKey":13,"DeleteActiveRow":127,"ExpandDetailTableKey":39,"CollapseDetailTableKey":37,"MoveDownKey":40,"MoveUpKey":38,"SaveChangesKey":85,"CancelChangesKey":81},"Animation":{},"Virtualization":{}},"Skin":"Default","UniqueID":"ctl00$ContentPlaceHolder1$RadGrid1","_activeRowIndex":"","_controlToFocus":"","_currentPageIndex":0,"_defaultDateTimeFormat":"yyyy/M/d tt hh:mm:ss","_editIndexes":"[]","_embeddedSkin":true,"_freezeText":"Freeze","_gridTableViewsData":"[{\"ClientID\":\"ctl00_ContentPlaceHolder1_RadGrid1_ctl00\",\"UniqueID\":\"ctl00$ContentPlaceHolder1$RadGrid1$ctl00\",\"PageSize\":10,\"PageCount\":1,\"EditMode\":\"EditForms\",\"AllowPaging\":false,\"CurrentPageIndex\":0,\"VirtualItemCount\":0,\"AllowMultiColumnSorting\":false,\"AllowNaturalSort\":true,\"AllowFilteringByColumn\":false,\"PageButtonCount\":10,\"HasDetailTables\":false,\"HasMultiHeaders\":false,\"CheckListWebServicePath\":\"\",\"GroupLoadMode\":\"Server\",\"PagerAlwaysVisible\":false,\"IsItemInserted\":false,\"clientDataKeyNames\":[],\"hasDetailItemTemplate\":false,\"_dataBindTemplates\":false,\"_selectedItemStyle\":\"\",\"_selectedItemStyleClass\":\"rgSelectedRow\",\"_columnsData\":[{\"UniqueName\":\"AYEARSMS\",\"Resizable\":true,\"Reorderable\":true,\"Selectable\":true,\"Groupable\":true,\"ColumnType\":\"GridBoundColumn\",\"ColumnGroupName\":\"\",\"Editable\":false,\"DataTypeName\":\"System.String\",\"DataField\":\"AYEARSMS\",\"ReadOnly\":true,\"Display\":true},{\"UniqueName\":\"CH_LESSON\",\"Resizable\":true,\"Reorderable\":true,\"Selectable\":true,\"Groupable\":true,\"ColumnType\":\"GridBoundColumn\",\"ColumnGroupName\":\"\",\"Editable\":true,\"DataTypeName\":\"System.String\",\"DataField\":\"CH_LESSON\",\"Display\":true},{\"UniqueName\":\"TA_NAME\",\"Resizable\":true,\"Reorderable\":true,\"Selectable\":true,\"Groupable\":true,\"ColumnType\":\"GridBoundColumn\",\"ColumnGroupName\":\"\",\"Editable\":true,\"DataTypeName\":\"System.String\",\"DataField\":\"TA_NAME\",\"Display\":true},{\"UniqueName\":\"TemplateColumn\",\"Resizable\":true,\"Reorderable\":true,\"Selectable\":true,\"Groupable\":true,\"ColumnType\":\"GridTemplateColumn\",\"ColumnGroupName\":\"\",\"Editable\":false,\"DataTypeName\":\"System.String\",\"DataField\":\"\",\"Display\":true}]}]","_masterClientID":"ctl00_ContentPlaceHolder1_RadGrid1_ctl00","_shouldFocusOnPage":false,"_unfreezeText":"Unfreeze","allowMultiRowSelection":false,"clientStateFieldID":"ctl00_ContentPlaceHolder1_RadGrid1_ClientState","expandItems":{},"renderMode":1}, null, null, $get("ctl00_ContentPlaceHolder1_RadGrid1"));
+});
+//]]>
+</script>
+</form>
+
+    <script src="Scripts/bootstrap.min.js"></script>
+</body>
+</html>

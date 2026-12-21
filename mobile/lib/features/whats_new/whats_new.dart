@@ -17,6 +17,20 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.9.1', [
+      ReleaseNote(
+        Icons.rate_review_rounded,
+        NiuHue.green,
+        '在 App 裡填教學評量',
+        '教師教學評量和教學助理問卷改成 App 原生畫面：列出每門課填了沒，題目直接在 App 裡作答送出。',
+      ),
+      ReleaseNote(
+        Icons.support_agent_rounded,
+        NiuHue.teal,
+        '教學助理問卷免再登入',
+        '登入 App 時有勾「記住登入」就會自動登入；沒有的話輸入一次密碼即可，密碼不會保存。',
+      ),
+    ]),
     ReleaseNotes('1.9.0', [
       ReleaseNote(
         Icons.rate_review_rounded,
