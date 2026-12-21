@@ -9,7 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.RemoteViews
 
-/** One row of shortcuts: attendance, timetable, M 園區 and the library pass. */
+/** One row of shortcuts: attendance, timetable, M 園區, the library pass and parking. */
 class QuickWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = refresh(context)
     companion object {
@@ -18,6 +18,7 @@ class QuickWidget : AppWidgetProvider() {
             R.id.quick_schedule to "schedule",
             R.id.quick_moodle to "moodle",
             R.id.quick_library to "library",
+            R.id.quick_parking to "parking",
         )
 
         fun refresh(c: Context) {

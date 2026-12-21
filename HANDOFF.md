@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.8.2+189**。
+給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.8.3+190**。
 
 ## 專案概況
 
@@ -36,7 +36,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.8.2 (189)**（2026-12-21 推送）。
+  - internal：**1.8.2 (189)**（2026-12-21 推送）；1.8.3+190 還沒推，等下一個更新一起發。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -119,7 +119,7 @@
   ・課程列表標出每門課還有幾份作業要交
   ・公告已讀狀態與 M 園區網站同步
   ・新增「獎助學金」：查詢學校公告的獎助學金，以及自己的申請、學雜費減免與就學貸款紀錄
-  ・新增「停車位申請」：查看機車、汽車車位與申請進度，申請、續約與繳費單直接在 App 開啟（在「小工具」裡）
+  ・新增「停車位申請」：查看機車、汽車車位與申請進度，申請、續約與繳費單直接在 App 開啟（在「小工具」裡）；桌面快捷列也加上停車位
   【修正與優化】
   ・公告與通知內文的連結可以直接點開
   ・配合學校系統更新，再次修正無法登入（登入驗證未完成／HTTP 403）
@@ -271,6 +271,7 @@
 | 1.8.0 | — | **停車位申請**（路由 `/parking`；1.8.2 起在「小工具」頁，`lib/features/parking/`）。校方新系統「停車場承租管理系統 v2」：`https://ccsys1.niu.edu.tw/ParkingV2/`（Angular，API 在 `/ParkingV2/API`）。**登入**：一般的 `/SSO/API/GUID/<學號>` 換到的 GUID 拿去 `auth/sso-exchange` 會回 404 `SSO_ACCOUNT_NOT_FOUND`；SSO 入口的「停車續約申請」磚是 `GrantBound`，要 `POST /SSO/API/GUID/grant/<PKID>`（目前 157）。`SsoApiClient.grantedGuid(token, address)` 從 `AppList/allApps` 依 `SYSURL` 找 PKID 再 grant（不寫死 157），`CampusSession.grantedGuid` 包 401/403。sso-exchange（JSON `{guid}`）設 `pms_auth`（HttpOnly）與 `XSRF-TOKEN` cookie，token 約 20 分鐘。**原生只讀**（`ParkingClient`，自帶 cookie）：`parking/scooter-applications/me`、`/init`，`parking/car/me`，`parking/car-applications/init`；回 `capacity`（used/limit/disabledReason）、`openWindow`（機車 year/sms 期間；汽車 startAt/closeAt/lotteryAt/phase：Open/BeforeOpen/AwaitingLottery/AfterLottery）、`canApplyNew`、`activeVehicles`、`history`；init 有 `rates`、`applicationMemo`（汽車是 HTML、機車是純文字，`parkingMemoText` 轉成分行）。時間都是無時區的台北時間。**車位欄位只照網頁 JS 推得**（測試帳號沒有車位）：carNumber、carColor、rentKind（汽車 年/月、機車 年/學期）、rentType、rentStartAt/rentCloseAt、status（active/expiring/pending-payment/pending-start/pending-lottery/reviewing/rejected/expired/refunded/lottery-lost）＋statusLabel、amount、discountName/paymentLabel、paymentTime、memo（退件原因）、actions.{voucher,renew,refund,vehicleChange}.{enabled,reason,url}、subApplications.{refund,vehicleChange}.statusLabel、canModifyApplication/canCancelApplication；歷程 carNumber、rentType、rentStartAt/CloseAt、verifyStatusLabel。有車位的帳號要確認顯示。**申請、續約、車籍變更、退租、繳費單、修改／取消都交給校方網頁**（使用者選的方案，App 不送任何寫入）：`ParkingWebScreen` 每次 grant 新 GUID，開 `ParkingV2/login?guid=…&returnUrl=<路徑>`，網頁自己換登入後導到該頁；新申請與續約前面包 `/rules?type=S|C&return=…`（同網頁，先同意管理辦法，同意紀錄 24 小時有效）。WebView 只允許 ccsys1 的 `/ParkingV2/`。**WebView 內上傳駕照／行照（`<input type=file>`）沒有實機測過**。回到原生頁會重新讀取。2026-12 學生端：機車學年制 600／學期制 400（中低收入 400/200、低收入 200/100），學年期間開放；汽車每年約 8/5–8/21 登記、8/26 抽籤，月制 2000／年制 4000，之後只有學號 P/C/N 可申請。測試：`test/features/parking/parking_test.dart`，fixture `test/fixtures/parking/overview_2026-12.json` 是真實回應（已拿掉個資） |
 | 1.8.1 | — | 桌面小工具「快捷列」加第五格「停車位」（`ic_quick_parking`、`niulife://parking` → `/parking`，request code 24），minWidth 改 300dp、minResizeWidth 250dp |
 | 1.8.2 | — | 使用者要的是把「停車位申請」從首頁移進 App 內的「小工具」頁（`CampusServices.toolbox`：館藏查詢、校園地圖、停車位、午餐），不是桌面小工具；1.8.1 的快捷列停車位格與 `niulife://parking` 已撤回 |
+| 1.8.3 | — | 使用者要求保留 1.8.1 的快捷列停車位格，從 8d80b8b 還原（停車位申請仍在「小工具」頁，不回首頁）。使用者要求不單獨發版，併入下一個更新 |
 
 另外：
 
