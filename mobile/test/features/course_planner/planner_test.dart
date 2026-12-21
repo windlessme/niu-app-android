@@ -96,6 +96,25 @@ class FakeRepository extends PlannerRepository {
       (catalog: catalog(), fresh: true);
 }
 
+/// [count] courses, for a list longer than one page.
+class ManyRepository extends PlannerRepository {
+  ManyRepository(this.count);
+  final int count;
+  @override
+  Future<({CourseCatalog catalog, bool fresh})> load() async => (
+    catalog: CourseCatalog.fromJson({
+      ...catalogJson,
+      'courses': [
+        for (var i = 0; i < count; i++)
+          course('C${i.toString().padLeft(3, '0')}', '課程 $i', [
+            [1 + i % 5, '${1 + i % 8}', '教101'],
+          ]),
+      ],
+    }),
+    fresh: true,
+  );
+}
+
 class MemoryStore extends PlannerStore {
   MemoryStore([List<String>? ids]) : saved = ids ?? [];
   List<String> saved;
@@ -261,5 +280,34 @@ void main() {
     await tester.tap(find.text('復原'));
     await tester.pumpAndSettle();
     expect(store.saved, isEmpty);
+  });
+
+  testWidgets('search draws a page at a time and more on scrolling', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      CoursePlannerScreen(
+        repository: ManyRepository(250),
+        store: MemoryStore(),
+      ),
+    );
+    await tester.tap(find.text('去找課'));
+    await tester.pumpAndSettle();
+    expect(find.text('250 門課'), findsOneWidget);
+    expect(find.text('往下滑載入更多'), findsOneWidget);
+    expect(find.text('課程 99', skipOffstage: false), findsOneWidget);
+    expect(find.text('課程 100', skipOffstage: false), findsNothing);
+
+    for (
+      var i = 0;
+      i < 40 && find.text('課程 249', skipOffstage: false).evaluate().isEmpty;
+      i++
+    ) {
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('課程 249', skipOffstage: false), findsOneWidget);
+    expect(find.text('往下滑載入更多', skipOffstage: false), findsNothing);
   });
 }

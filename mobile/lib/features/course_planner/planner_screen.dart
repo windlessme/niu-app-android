@@ -39,6 +39,10 @@ class _CoursePlannerScreenState extends State<CoursePlannerScreen> {
   var query = '';
   var filter = const PlannerFilter();
 
+  /// Search results drawn so far; scrolling near the end draws more.
+  var shown = PlannerSearch.page;
+  var growing = false;
+
   Future<({CourseCatalog catalog, bool fresh})> _load() async {
     final result = await repository.load();
     final saved = await widget.store.read(result.catalog.term);
@@ -252,74 +256,98 @@ class _CoursePlannerScreenState extends State<CoursePlannerScreen> {
             );
           }
           final fresh = snapshot.data?.fresh ?? true;
-          return NiuScrollPage(
-            title: '選課試排',
-            actions: [
-              IconButton(
-                tooltip: '掃描匯入',
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                onPressed: scan,
-              ),
-              if (plan.isNotEmpty)
-                IconButton(
-                  tooltip: '分享試排',
-                  icon: const Icon(Icons.ios_share_rounded),
-                  onPressed: share,
-                ),
-            ],
-            onRefresh: () async {
-              setState(() => loading = _load());
-              await loading.catchError((Object _) => snapshot.data!);
+          return NotificationListener<ScrollUpdateNotification>(
+            onNotification: (n) {
+              if (tab == _Tab.search &&
+                  !growing &&
+                  shown < c.courses.length &&
+                  n.metrics.axis == Axis.vertical &&
+                  n.metrics.extentAfter < 800) {
+                // One page per frame, however many updates arrive.
+                growing = true;
+                setState(() => shown += PlannerSearch.page);
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => growing = false,
+                );
+              }
+              return false;
             },
-            children: [
-              NiuSegmented<_Tab>(
-                segments: [
-                  (_Tab.plan, plan.isEmpty ? '我的試排' : '我的試排 ${plan.length}'),
-                  (_Tab.search, '找課'),
-                ],
-                value: tab,
-                onChanged: (t) => setState(() => tab = t),
-              ),
-              const SizedBox(height: NiuSpacing.lg),
-              if (!fresh) ...[
-                const NiuBanner(
-                  tone: NiuTone.warning,
-                  message: '目前離線，顯示上次下載的課程資料。',
+            child: NiuScrollPage(
+              title: '選課試排',
+              actions: [
+                IconButton(
+                  tooltip: '掃描匯入',
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  onPressed: scan,
                 ),
-                const SizedBox(height: NiuSpacing.md),
+                if (plan.isNotEmpty)
+                  IconButton(
+                    tooltip: '分享試排',
+                    icon: const Icon(Icons.ios_share_rounded),
+                    onPressed: share,
+                  ),
               ],
-              if (tab == _Tab.plan)
-                PlannerOverview(
-                  catalog: c,
-                  plan: planned,
-                  onOpen: details,
-                  onRemove: toggle,
-                  onSearch: () => setState(() => tab = _Tab.search),
-                  onClear: () async {
-                    if (await confirmNiuAction(
-                      context,
-                      title: '清空試排？',
-                      message: '會移除試排裡的 ${plan.length} 門課。',
-                      confirmLabel: '清空',
-                      destructive: true,
-                    )) {
-                      setState(() => plan = []);
-                      await _save();
-                    }
-                  },
-                )
-              else
-                PlannerSearch(
-                  catalog: c,
-                  plan: planned,
-                  query: query,
-                  filter: filter,
-                  onQuery: (q) => setState(() => query = q),
-                  onFilter: (f) => setState(() => filter = f),
-                  onOpen: details,
-                  onToggle: toggle,
+              onRefresh: () async {
+                setState(() => loading = _load());
+                await loading.catchError((Object _) => snapshot.data!);
+              },
+              children: [
+                NiuSegmented<_Tab>(
+                  segments: [
+                    (_Tab.plan, plan.isEmpty ? '我的試排' : '我的試排 ${plan.length}'),
+                    (_Tab.search, '找課'),
+                  ],
+                  value: tab,
+                  onChanged: (t) => setState(() => tab = t),
                 ),
-            ],
+                const SizedBox(height: NiuSpacing.lg),
+                if (!fresh) ...[
+                  const NiuBanner(
+                    tone: NiuTone.warning,
+                    message: '目前離線，顯示上次下載的課程資料。',
+                  ),
+                  const SizedBox(height: NiuSpacing.md),
+                ],
+                if (tab == _Tab.plan)
+                  PlannerOverview(
+                    catalog: c,
+                    plan: planned,
+                    onOpen: details,
+                    onRemove: toggle,
+                    onSearch: () => setState(() => tab = _Tab.search),
+                    onClear: () async {
+                      if (await confirmNiuAction(
+                        context,
+                        title: '清空試排？',
+                        message: '會移除試排裡的 ${plan.length} 門課。',
+                        confirmLabel: '清空',
+                        destructive: true,
+                      )) {
+                        setState(() => plan = []);
+                        await _save();
+                      }
+                    },
+                  )
+                else
+                  PlannerSearch(
+                    catalog: c,
+                    plan: planned,
+                    query: query,
+                    filter: filter,
+                    shown: shown,
+                    onQuery: (q) => setState(() {
+                      query = q;
+                      shown = PlannerSearch.page;
+                    }),
+                    onFilter: (f) => setState(() {
+                      filter = f;
+                      shown = PlannerSearch.page;
+                    }),
+                    onOpen: details,
+                    onToggle: toggle,
+                  ),
+              ],
+            ),
           );
         },
       );
@@ -547,6 +575,7 @@ class PlannerSearch extends StatelessWidget {
     required this.plan,
     required this.query,
     required this.filter,
+    this.shown = page,
     required this.onQuery,
     required this.onFilter,
     required this.onOpen,
@@ -556,11 +585,14 @@ class PlannerSearch extends StatelessWidget {
   final List<CatalogCourse> plan;
   final String query;
   final PlannerFilter filter;
+
+  /// How many results to draw; the screen adds a [page] near the end.
+  final int shown;
   final ValueChanged<String> onQuery;
   final ValueChanged<PlannerFilter> onFilter;
   final void Function(CatalogCourse) onOpen, onToggle;
 
-  static const _shown = 80;
+  static const page = 100;
 
   @override
   Widget build(BuildContext context) {
@@ -618,13 +650,11 @@ class PlannerSearch extends StatelessWidget {
           NiuSection(
             first: true,
             title: '${results.length} 門課',
-            subtitle: results.length > _shown
-                ? '先列出前 $_shown 門，輸入關鍵字縮小範圍'
-                : null,
+            subtitle: results.length > shown ? '往下滑載入更多' : null,
             child: NiuGroup(
               insetDividers: NiuSpacing.lg,
               children: [
-                for (final c in results.take(_shown))
+                for (final c in results.take(shown))
                   NiuRow(
                     title: c.name,
                     subtitle: [
