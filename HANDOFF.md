@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.9.4+194**。
+給接手的 Claude Code session。最後更新：2026-12-21。目前版本：**1.9.5+195**。
 
 ## 專案概況
 
@@ -36,7 +36,7 @@
   - **2026-10-19 查：正式版軌道是 1.2.2 (124)**（2026-10-13 使用者提交審核；API 看不出是否已審完，以 Play Console 為準）。
   - **正式版：1.2.0 (122)**（2026-10-13 使用者確認已上線，Play 上的版本說明是「我們又抓到幾隻蟲蟲」）。前兩版正式版是 1.0.40 (121)、1.0.17 (98)。注意：審查中的正式版在 API 的 track 裡也會顯示 `status: completed`，不能拿來判斷已上線。
   - 公開測試（beta）：1.0.0 (81)。
-  - internal：**1.9.4 (194)**（2026-12-21 推送）。
+  - internal：**1.9.5 (195)**（2026-12-21 推送）。
 - 正式版由使用者在 Play Console 升級（Claude 推 production 會被權限擋下，屬正常）。
 - **正式版不用每版都推**，只要 versionCode 比上一個正式版大就行。建議 internal 每版都推；等使用者在手機上測過、累積一批改動或有重要修正時，再挑一版推正式版。**版本說明的寫法（使用者 2026-10-05 要求）**：
   - internal：只寫**這一版**改了什麼，讓使用者知道要測哪裡。沒有使用者看得到的改動時寫「內部調整，功能沒有變化」。不要再沿用累計說明，否則每版看起來都一樣。
@@ -280,6 +280,7 @@
 | 1.9.2 | — | **選課試排**（首頁服務，排在郵件後，路由 `/course-planner`，`lib/features/course_planner/`，不需登入）。資料不在 App 端爬：`course-data/scripts/scrape.py <學年期>`（純標準庫）經 `outside.aspx`（mainPage＝路徑的 UTF-16LE base64）匿名開 TKE3210「教師教室班級課表查詢」，用 **ASP.NET AJAX 局部回傳**（`ScriptManager1=AjaxPanel|<控制項>`、`__ASYNCPOST=true`、`X-MicrosoftAjax: Delta=true`；一般 POST 會回 403 訊息）逐棟（`Q_CLSSRM_BUILD`）逐間（`Q_CLSSRM_ID`＋`QUERY_BTN4`）查週課表，格子是「班級 `<a onclick=fn_open(PKNO)>`課名`</a>`<br>老師」，格子位置＝星期／節次／教室；再逐門讀課程大綱 `PRG1100_02.aspx?OP=Y&PKNO=`（span id：`M_COSID` 課號、`M_CRD` 學分、`M_CHOICE_NAME` 必選修、`M_MAX_ST`／`M_CHOICE_QTY` 上限／選課人數、`M_OPEN_CLASS_NAME`、`M_COS_ENGLISH_FG`、`M_IS_LONGDIST_CURRI`、`M_RMK`、`M_CH_TARGET`、`M_CH_PREOBJ`；多數欄位換行後是英文，取第一行）。輸出 `course-data/terms/1152.json`＋`update_index.py` 產生 `index.json`，App 從 GitHub raw 讀（`PlannerRepository`，離線用上次的副本）；沒排教室的課不會出現。試排存在裝置（`PlannerStore`，SharedPreferences `coursePlanner.<學期>`）。分享連結 `https://niu-life.app/plan?t=1152&c=<PKNO>.<PKNO>`（`plannerLink`／`parsePlannerLink` 只收 4 位數學期與大寫英數代碼），QR 沿用課表交換的 `ScheduleQrView`，App Links 加 `/plan`，`campusDeepLink` 轉成 `/course-planner?t=&c=` 後詢問取代或合併。**網站還沒有 `/plan` 頁**（沒裝 App 的人點連結會 404），網頁版之後做。完整說明見 `course-data/README.md` |
 | 1.9.3 | — | 學校 2026-12-21 起 SSO API 少了 `Sec-Fetch-Site/Mode/Dest` 就回 403 `UNSUPPORTED_BROWSER`「您的瀏覽器版本過舊」（不論 UA）。照 iOS `SchoolServerTrust.applyBrowserHeaders`（12/17 起就有送）補上：`DeviceUserAgent.sameOriginFetch`（Accept、Accept-Language、`Sec-Fetch-Dest: empty`、`Sec-Fetch-Mode: cors`、`Sec-Fetch-Site: same-origin`），`SsoApiClient` interceptor 和 `ParkingClient` 都帶。1.9.2 以前（含正式版 1.5.10）登入都會 403。新版本提示沿用 1.9.2 的選課試排內容（1.9.2 只上過 internal） |
 | 1.9.4 | — | 登入時學校以「不是瀏覽器」拒絕（403 且回應含 `UNSUPPORTED_BROWSER`、「瀏覽器」或「用戶端」，`schoolRefusedClient`）不再顯示籠統的「登入驗證未完成（HTTP 403）」，改顯示「校務登入系統已更新：學校校務登入系統已更新驗證方案，請至 Google Play 檢查是否有最新版本。」並附「前往 Google Play」（`SchoolLoginRejection.outdatedApp`）。另加**瀏覽器備援**（`lib/core/network/browser_fetch.dart`）：`SsoApiClient` 收到這種拒絕時，`BrowserFallback` 改用隱藏的 `HeadlessInAppWebView` 開 `ccsys1/SSO/`，把 `niu_sso_at` 設進 WebView cookie，在頁面裡用 `fetch()`（`credentials: 'include'`）重送同一個請求，UA、Sec-Fetch、client hints、TLS 都是手機真的瀏覽器；成功後這次執行期間的 SSO 請求都直接走瀏覽器（`preferBrowser`）。瀏覽器也被拒才顯示上面的更新提示。Cookie、Origin、Referer、UA、`Sec-*` 交給瀏覽器自己帶。**沒有在手機上實測過**（學校目前不擋補了標頭的請求，備援不會觸發）；停車 API（`ParkingClient`）還沒有備援 |
+| 1.9.5 | — | 選課試排 UI：「掃描匯入」「分享試排」移到右上角（分享只在有課時出現），摘要卡拿掉按鈕列，試排空的時候才顯示一顆「去找課」；課程詳細的「加入／移出試排」按下後關閉彈窗，snackbar 顯示「已加入「課名」」並可「復原」（`toggleClosing`） |
 
 另外：
 

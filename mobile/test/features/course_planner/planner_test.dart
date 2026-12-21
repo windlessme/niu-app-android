@@ -237,4 +237,29 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.saved, ['DDD4', 'AAA1', 'CCC3']);
   });
+
+  testWidgets('adding from the detail sheet closes it and can be undone', (
+    tester,
+  ) async {
+    final store = MemoryStore();
+    await pump(
+      tester,
+      CoursePlannerScreen(repository: FakeRepository(), store: store),
+    );
+    expect(find.byTooltip('分享試排'), findsNothing);
+    await tester.tap(find.text('去找課'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('計算機程式'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '加入試排'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CourseDetailSheet), findsNothing);
+    expect(store.saved, ['AAA1']);
+    expect(find.text('已加入「計算機程式」'), findsOneWidget);
+    expect(find.byTooltip('分享試排'), findsOneWidget);
+
+    await tester.tap(find.text('復原'));
+    await tester.pumpAndSettle();
+    expect(store.saved, isEmpty);
+  });
 }

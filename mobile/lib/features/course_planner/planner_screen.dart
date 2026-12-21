@@ -190,26 +190,44 @@ class _CoursePlannerScreenState extends State<CoursePlannerScreen> {
     );
   }
 
+  /// Adds or removes from the detail sheet: the sheet closes and a snackbar
+  /// says what changed, with a way back.
+  void toggleClosing(BuildContext sheet, CatalogCourse course) {
+    final adding = !plan.contains(course.id);
+    toggle(course);
+    Navigator.pop(sheet);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('已${adding ? '加入' : '移出'}「${course.name}」'),
+          action: SnackBarAction(
+            label: '復原',
+            onPressed: () {
+              if (mounted && plan.contains(course.id) == adding) {
+                toggle(course);
+              }
+            },
+          ),
+        ),
+      );
+  }
+
   void details(CatalogCourse course) => showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setSheet) => CourseDetailSheet(
-        course: course,
-        catalog: catalog!,
-        planned: plan.contains(course.id),
-        clashes: [
-          for (final p in planned)
-            if (p.id != course.id &&
-                p.times.intersection(course.times).isNotEmpty)
-              p,
-        ],
-        onToggle: () {
-          toggle(course);
-          setSheet(() {});
-        },
-      ),
+    builder: (sheet) => CourseDetailSheet(
+      course: course,
+      catalog: catalog!,
+      planned: plan.contains(course.id),
+      clashes: [
+        for (final p in planned)
+          if (p.id != course.id &&
+              p.times.intersection(course.times).isNotEmpty)
+            p,
+      ],
+      onToggle: () => toggleClosing(sheet, course),
     ),
   );
 
@@ -236,6 +254,19 @@ class _CoursePlannerScreenState extends State<CoursePlannerScreen> {
           final fresh = snapshot.data?.fresh ?? true;
           return NiuScrollPage(
             title: '選課試排',
+            actions: [
+              IconButton(
+                tooltip: '掃描匯入',
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                onPressed: scan,
+              ),
+              if (plan.isNotEmpty)
+                IconButton(
+                  tooltip: '分享試排',
+                  icon: const Icon(Icons.ios_share_rounded),
+                  onPressed: share,
+                ),
+            ],
             onRefresh: () async {
               setState(() => loading = _load());
               await loading.catchError((Object _) => snapshot.data!);
@@ -264,8 +295,6 @@ class _CoursePlannerScreenState extends State<CoursePlannerScreen> {
                   onOpen: details,
                   onRemove: toggle,
                   onSearch: () => setState(() => tab = _Tab.search),
-                  onShare: share,
-                  onScan: scan,
                   onClear: () async {
                     if (await confirmNiuAction(
                       context,
@@ -304,14 +333,12 @@ class PlannerOverview extends StatelessWidget {
     required this.onOpen,
     required this.onRemove,
     required this.onSearch,
-    required this.onShare,
-    required this.onScan,
     required this.onClear,
   });
   final CourseCatalog catalog;
   final List<CatalogCourse> plan;
   final void Function(CatalogCourse) onOpen, onRemove;
-  final VoidCallback onSearch, onShare, onScan, onClear;
+  final VoidCallback onSearch, onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -348,29 +375,20 @@ class PlannerOverview extends StatelessWidget {
                   style: theme.textTheme.bodySmall,
                 ),
               ],
-              const SizedBox(height: NiuSpacing.md),
-              Wrap(
-                spacing: NiuSpacing.sm,
-                runSpacing: NiuSpacing.sm,
-                children: [
-                  FilledButton.tonalIcon(
-                    icon: const Icon(Icons.search_rounded),
-                    label: const Text('找課'),
-                    onPressed: onSearch,
-                  ),
-                  if (plan.isNotEmpty)
-                    FilledButton.tonalIcon(
-                      icon: const Icon(Icons.qr_code_rounded),
-                      label: const Text('分享'),
-                      onPressed: onShare,
-                    ),
-                  FilledButton.tonalIcon(
-                    icon: const Icon(Icons.qr_code_scanner_rounded),
-                    label: const Text('掃描匯入'),
-                    onPressed: onScan,
-                  ),
-                ],
-              ),
+              if (plan.isEmpty) ...[
+                const SizedBox(height: NiuSpacing.md),
+                FilledButton.tonalIcon(
+                  icon: const Icon(Icons.search_rounded),
+                  label: const Text('去找課'),
+                  onPressed: onSearch,
+                ),
+                const SizedBox(height: NiuSpacing.xs),
+                Text(
+                  '同學分享的試排，可以用右上角的掃描匯入。',
+                  style: theme.textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ],
           ),
         ),

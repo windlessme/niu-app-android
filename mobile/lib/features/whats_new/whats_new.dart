@@ -17,7 +17,7 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
-    ReleaseNotes('1.9.4', [
+    ReleaseNotes('1.9.5', [
       ReleaseNote(
         Icons.edit_calendar_rounded,
         NiuHue.indigo,
