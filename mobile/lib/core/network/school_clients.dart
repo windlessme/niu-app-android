@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'browser_fetch.dart';
 import 'device_user_agent.dart';
 
 class SchoolApiException implements Exception {
@@ -45,12 +46,14 @@ Dio schoolClient(String origin) {
 }
 
 class SsoApiClient {
-  SsoApiClient(this.http) {
+  SsoApiClient(this.http, {BrowserSend? browser}) {
     if (http.options.baseUrl != 'https://ccsys1.niu.edu.tw') {
       throw ArgumentError('SSO requires its own school origin');
     }
-    // The SSO API answers 403 to requests it does not take for a browser's.
-    http.interceptors.add(
+    // The SSO API answers 403 to requests it does not take for a browser's:
+    // look like one, and when the school checks something new, ask the
+    // phone's real browser instead.
+    http.interceptors.addAll([
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           options.headers.addAll(DeviceUserAgent.sameOriginFetch);
@@ -58,7 +61,8 @@ class SsoApiClient {
           handler.next(options);
         },
       ),
-    );
+      BrowserFallback(send: browser),
+    ]);
   }
   final Dio http;
 
