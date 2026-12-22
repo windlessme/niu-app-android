@@ -645,6 +645,14 @@
 - **QR Code 中間的 logo（1.3.3）**：`ScheduleQr`（`my_schedule_code_screen.dart`）依大小選容錯等級：H 時不超過 129 模組、Q 時不超過 145 模組才放 logo（約 22% 邊長、5% 面積，對齊整數模組、置中）；更大的碼退回 M、不放 logo。iOS 用 M 不放 logo，掃描端不在乎容錯等級，互掃不受影響。一般課表是 H（121 模組），很滿的課表是 Q。用 OpenCV 驗證過四種大小的 PNG，原尺寸、縮到 1200／900 px 加 JPEG 壓縮都能正確解碼。logo 素材 `assets/brand/qr_logo.png` 是從 App 圖示（1024 px 版本）裁切、背景改成純白。
 - **沒在實機上測過**：相機掃描、相簿讀圖（`analyzeImage`）、和 iOS 實際互掃。iOS 寫入 → Android 讀取已用同格式資料驗證；Android 寫入 → iOS 讀取還需要實機確認。
 
+## 學校系統異動偵測（2026-12-22）
+
+`.github/workflows/school-monitor.yml` 每兩小時跑一次 `school-monitor/check.py`（cron `7 */2`，再隨機延後 0～40 分鐘），不用帳號，一輪約十幾個請求。內容包括 SSO 登入頁的 bundle、登入表單 selector、API 路徑、錯誤代碼，不帶 token 的 SSO API 狀態，停車、M 園區、圖書館、acade TKE3210 和 ccsys。有變動就開或更新 issue（label `school-monitor`），之後兩小時每 15 分鐘再看一次。狀態存在 Actions cache，不進 repo。細節見 `school-monitor/README.md`。使用者要求頻率不要太高，避免被學校擋；不做輪換 IP 或偽裝來源。
+
+- **acade 與 ccsys 擋掉了開發用伺服器的 IP**：2026-12-22 從伺服器連，整個站都回 403（acade 回「權限不足」自訂頁），GitHub runner 連則是 200／302。很可能是 12/21 爬選課資料（約 1700 個請求）造成的。之後在 GitHub Actions 上爬課程資料，要放慢速度。
+- 匿名呼叫 SSO API（`Authorization/info`、`Login/refreshToken`）不論有沒有帶 `Sec-Fetch-*`，都回 401，所以 `UNSUPPORTED_BROWSER` 的標頭檢查要登入後才看得到。偵測只能看前端 bundle 的錯誤代碼常數，以及沒帶 token 時是否從 401 變成 403。
+- 之後要接上 GA 的 `login_failed` 暴增偵測（需要另一個 secret），以及排程爬課程資料。
+
 ## 尚未驗證／已知事項
 
 
