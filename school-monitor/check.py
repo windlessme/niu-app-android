@@ -210,6 +210,7 @@ def main():
     facts = {}
     for target in TARGETS:
         facts.update(target())
+    print(' '.join(f'{k.removesuffix(".status")}={v}' for k, v in sorted(facts.items()) if k.endswith('.status')))
 
     changes = {'content': [], 'status': [], 'deploy': []}
     settled = dict(known)
