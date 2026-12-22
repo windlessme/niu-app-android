@@ -1,0 +1,62 @@
+name: School monitor
+
+# Every two hours, at a random minute, look at the school systems the app
+# depends on (school-monitor/check.py, no account). Changes open or update
+# an issue labelled school-monitor. After a change it looks again every
+# 15 minutes for two hours, then goes back to the two-hour round.
+on:
+  schedule:
+    - cron: '7 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: school-monitor
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: school-monitor
+      - uses: actions/cache/restore@v4
+        with:
+          path: school-monitor-state.json
+          key: school-monitor-${{ github.run_id }}
+          restore-keys: school-monitor-
+      - name: Wait a random while
+        if: github.event_name == 'schedule'
+        run: sleep $((RANDOM % 2400))
+      - name: Check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          report() {
+            [ -f report.md ] || return 1
+            title=$(cat report.md.title)
+            number=$(gh issue list --label school-monitor --state open --search "\"$title\" in:title" --json number,title \
+              --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body-file report.md
+            else
+              gh issue create --title "$title" --label school-monitor --body-file report.md
+            fi
+          }
+          gh label create school-monitor --color d93f0b --description '學校系統異動偵測' --force >/dev/null
+          python3 school-monitor/check.py --state school-monitor-state.json --report report.md
+          if report; then
+            for i in $(seq 8); do
+              sleep 900
+              python3 school-monitor/check.py --state school-monitor-state.json --report report.md
+              report || true
+            done
+          fi
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: school-monitor-state.json
+          key: school-monitor-${{ github.run_id }}
