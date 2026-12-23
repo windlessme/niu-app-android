@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:niu_mobile/features/settings/privacy_screen.dart';
+import 'package:niu_mobile/features/privacy/privacy_screen.dart';
 import 'package:niu_mobile/shared/shared.dart';
 
 void main() {

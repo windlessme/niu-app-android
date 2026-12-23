@@ -17,7 +17,7 @@ import '../core/session/campus_session.dart';
 import '../features/academic_calendar/calendar_screen.dart';
 import '../features/authentication/login_screen.dart';
 import '../features/authentication/remember_school_login.dart';
-import '../features/attendance/attendance_entry.dart';
+import '../features/moodle/attendance/attendance_entry.dart';
 import '../features/events/events_screen.dart';
 import '../features/schedule/custom_courses.dart';
 import '../features/events/event_actions.dart';

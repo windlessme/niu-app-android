@@ -9,16 +9,13 @@ import '../../core/analytics/app_analytics.dart';
 import '../../core/demo/demo_account.dart';
 import '../../core/network/school_clients.dart';
 import '../../core/session/campus_session.dart';
+import '../../core/session/credential_fanout.dart';
 import '../../core/web/portal_policy.dart';
 import '../../shared/shared.dart';
-import '../events/event_login_service.dart';
-import '../library/library_space_session.dart';
-import '../mail/mail_session.dart';
-import '../moodle/moodle_login_service.dart';
 import 'remember_school_login.dart';
 import 'school_login_capture.dart';
 import 'school_login_engine.dart';
-import '../settings/privacy_screen.dart';
+import '../privacy/privacy_screen.dart';
 
 /// Native 學號／密碼 form, signing in on the school SSO page like iOS:
 /// the page is filled and submitted out of sight, and shown only when the
@@ -222,24 +219,9 @@ class _LoginScreenState extends State<LoginScreen> {
             consentRevision: revision,
           );
         } catch (_) {}
-        // M 園區、活動報名 and the library authenticate separately; failures
-        // stay local.
-        await Future.wait<void>([
-          () async {
-            try {
-              await MoodleLoginService(
-                session,
-              ).establish(account: name, password: secret, epoch: epoch);
-            } catch (_) {}
-          }(),
-          () async {
-            try {
-              await EventLoginService().establish(name, secret, session, epoch);
-            } catch (_) {}
-          }(),
-          LibrarySpaceSession.establishQuietly(session, name, secret),
-          MailSession.establishQuietly(session, name, secret),
-        ]);
+        // M 園區、活動報名, the library and mail sign in separately;
+        // failures stay local.
+        await CredentialFanout.distribute(session, name, secret, epoch);
       }
       session.coordinator.requireCurrent(epoch);
       if (!mounted) return;

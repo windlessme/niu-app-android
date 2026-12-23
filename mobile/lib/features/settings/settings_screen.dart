@@ -6,7 +6,7 @@ import '../notifications/notification_settings_screen.dart';
 import '../../shared/shared.dart';
 import 'credits_repository.dart';
 import '../announcements/announcements_screen.dart';
-import 'privacy_screen.dart';
+import '../privacy/privacy_screen.dart';
 import 'credits_screen.dart';
 import '../whats_new/whats_new.dart';
 

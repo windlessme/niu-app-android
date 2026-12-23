@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../shared/shared.dart';
-import '../attendance/attendance_screen.dart';
+import 'attendance/attendance_screen.dart';
 import 'moodle_assignment_screen.dart';
 import 'moodle_attachment_screen.dart';
 import 'moodle_forum_screen.dart';

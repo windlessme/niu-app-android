@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../shared/shared.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../attendance/attendance_result_screen.dart';
-import '../attendance/attendance_repository.dart' show attendanceQr;
+import 'attendance/attendance_result_screen.dart';
+import 'attendance/attendance_repository.dart' show attendanceQr;
 import 'moodle_repository.dart';
 import 'moodle_web_screen.dart';
 import 'moodle_attachment_screen.dart';

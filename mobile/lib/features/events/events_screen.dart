@@ -9,6 +9,7 @@ import '../academic_portal/academic_portal_screen.dart';
 import '../../shared/shared.dart';
 import 'event_portal.dart';
 import 'event_actions.dart';
+import 'event_login_service.dart';
 import 'event_batch.dart';
 import 'event_favorites.dart';
 import 'event_widgets.dart';
@@ -497,6 +498,7 @@ class EventSyncScreen extends StatelessWidget {
       title: '活動報名',
       target: target,
       bridge: false,
+      signInAgain: EventLoginService.signInAgain,
       entryBuilder: (session) => eventPortalEntry(session, target: target),
       navigationScript: eventNavigationScript(target),
       extractScript: eventsExtractScript,
@@ -616,6 +618,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               title: applied ? '修改或取消報名' : '報名',
               target: event.actionUri(applied: applied),
               bridge: false,
+              signInAgain: EventLoginService.signInAgain,
               entryBuilder: (session) => eventPortalEntry(
                 session,
                 target: event.actionUri(applied: applied),

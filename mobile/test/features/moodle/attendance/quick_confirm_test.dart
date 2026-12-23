@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:niu_mobile/features/attendance/attendance_result_screen.dart';
+import 'package:niu_mobile/features/moodle/attendance/attendance_result_screen.dart';
 
 void main() {
   test('the confirm countdown comes from the page', () {

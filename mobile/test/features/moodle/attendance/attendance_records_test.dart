@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/core/network/school_clients.dart';
-import 'package:niu_mobile/features/attendance/attendance_repository.dart';
-import 'package:niu_mobile/features/attendance/attendance_screen.dart';
+import 'package:niu_mobile/features/moodle/attendance/attendance_repository.dart';
+import 'package:niu_mobile/features/moodle/attendance/attendance_screen.dart';
 import 'package:niu_mobile/features/moodle/moodle_repository.dart';
 import 'package:niu_mobile/shared/shared.dart';
 

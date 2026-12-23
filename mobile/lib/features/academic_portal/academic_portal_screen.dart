@@ -12,7 +12,6 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../authentication/login_screen.dart';
 import '../authentication/school_reauthorization.dart';
 import '../authentication/remember_school_login.dart';
-import '../events/event_login_service.dart';
 import '../../core/session/campus_session.dart';
 import '../../core/session/portal_snapshot_cache.dart';
 import '../../core/web/portal_policy.dart';
@@ -31,6 +30,7 @@ class AcademicPortalScreen extends StatefulWidget {
     this.prepareScript,
     this.session,
     this.bridge = true,
+    this.signInAgain,
     this.entryBuilder,
     this.navigationScript,
     this.onSnapshot,
@@ -73,6 +73,17 @@ class AcademicPortalScreen extends StatefulWidget {
   final Widget Function(BuildContext, dynamic)? snapshotBuilder;
   final CampusSession? session;
   final bool bridge;
+
+  /// For a site with its own sign-in ([bridge] false): signs in again with
+  /// the remembered school password when the site asks, once per visit.
+  /// Returns whether it worked.
+  final Future<bool> Function(
+    CampusSession session,
+    String account,
+    String password,
+    int epoch,
+  )?
+  signInAgain;
   final Future<Uri> Function(CampusSession session)? entryBuilder;
   final String? navigationScript;
   final Future<void> Function(dynamic value, int epoch)? onSnapshot;
@@ -455,7 +466,10 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
           return;
         }
         if (navigation == 'login-required') {
-          if (!eventRecoveryAttempted && !widget.bridge) {
+          final signInAgain = widget.signInAgain;
+          if (!eventRecoveryAttempted &&
+              !widget.bridge &&
+              signInAgain != null) {
             eventRecoveryAttempted = true;
             final remembered = RememberSchoolLogin.forSession(session);
             final credentials = await remembered.restore();
@@ -464,10 +478,10 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
                 (session.isSignedIn ||
                     await SchoolReauthorization.restore(session))) {
               if (!mounted || current != generation || error != null) return;
-              final restored = await EventLoginService().establish(
+              final restored = await signInAgain(
+                session,
                 credentials.account,
                 credentials.password,
-                session,
                 epoch,
               );
               if (!mounted || current != generation || error != null) return;

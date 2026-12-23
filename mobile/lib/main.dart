@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
+import 'app/service_sign_ins.dart';
 import 'core/analytics/app_analytics.dart';
 import 'core/demo/demo_account.dart';
 import 'core/network/device_user_agent.dart';
@@ -17,6 +18,7 @@ void main() {
   // Before any request: the school's certificates need a newer root.
   SchoolTrust.install();
   DeviceUserAgent.load();
+  registerServiceSignIns();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'NIU-Life',

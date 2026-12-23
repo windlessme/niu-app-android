@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../shared/shared.dart';
 import 'name_mask.dart';
-import 'campus_services.dart';
+import '../tools/campus_services.dart';
 import '../../core/demo/demo_account.dart';
 import '../../core/time/taipei.dart';
 

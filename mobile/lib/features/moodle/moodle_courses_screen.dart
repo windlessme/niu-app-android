@@ -4,7 +4,7 @@ import '../../shared/shared.dart';
 import 'course_presentation.dart';
 import 'course_widgets.dart';
 import 'course_detail_widgets.dart';
-import '../attendance/attendance_screen.dart';
+import 'attendance/attendance_screen.dart';
 import 'moodle_repository.dart';
 import 'moodle_links.dart';
 import 'moodle_course_screen.dart';

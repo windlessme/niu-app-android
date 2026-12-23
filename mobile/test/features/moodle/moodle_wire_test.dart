@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/core/network/device_user_agent.dart';
 import 'package:niu_mobile/core/network/school_clients.dart';
 import 'package:niu_mobile/features/moodle/moodle_repository.dart';
-import 'package:niu_mobile/features/attendance/attendance_repository.dart';
+import 'package:niu_mobile/features/moodle/attendance/attendance_repository.dart';
 import 'package:niu_mobile/features/library/library_repository.dart';
 import '../../support/fakes.dart';
 

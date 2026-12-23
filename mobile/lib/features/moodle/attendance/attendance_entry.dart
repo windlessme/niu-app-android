@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../shared/shared.dart';
-import '../moodle/moodle_repository.dart';
+import '../../../shared/shared.dart';
+import '../moodle_repository.dart';
 import 'attendance_screen.dart';
 
 /// The way into the scanner from shortcuts, widgets and links, which mostly

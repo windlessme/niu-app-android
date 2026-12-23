@@ -5,13 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
-import '../../core/analytics/app_analytics.dart';
-import '../../shared/shared.dart';
-import '../moodle/moodle_repository.dart';
+import '../../../core/analytics/app_analytics.dart';
+import '../../../shared/shared.dart';
+import '../moodle_repository.dart';
 import 'attendance_repository.dart';
-import '../moodle/moodle_demo.dart';
-import '../../core/demo/demo_account.dart';
-import '../../core/platform/school_location.dart';
+import '../moodle_demo.dart';
+import '../../../core/demo/demo_account.dart';
+import '../../../core/platform/school_location.dart';
 
 /// Reads the page Moodle returns after an attendance link is opened.
 final attendanceInspectScript =

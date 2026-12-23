@@ -24,6 +24,15 @@ bool isEventUri(Uri uri) =>
 /// Uses the real form and shared browser cookie/redirect machinery. Passwords
 /// exist only in this bounded handoff and are never persisted or logged.
 class EventLoginService {
+  /// For the event pages' own sign-in expiring: the same login as after the
+  /// school login, with the remembered password.
+  static Future<bool> signInAgain(
+    CampusSession session,
+    String account,
+    String password,
+    int epoch,
+  ) => EventLoginService().establish(account, password, session, epoch);
+
   static final _pending = Expando<Future<bool>>();
 
   Future<void> restore(CampusSession session, int epoch) async {

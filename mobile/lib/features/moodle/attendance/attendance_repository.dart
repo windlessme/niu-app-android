@@ -1,10 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:html/parser.dart' as html;
-import '../moodle/moodle_repository.dart';
-import '../moodle/moodle_web_session.dart';
-import '../../core/demo/demo_data.dart';
-import '../moodle/moodle_demo.dart';
+import '../moodle_repository.dart';
+import '../moodle_web_session.dart';
+import '../../../core/demo/demo_data.dart';
+import '../moodle_demo.dart';
 
 enum AttendanceStatus { present, late, absent, leave, pending }
 

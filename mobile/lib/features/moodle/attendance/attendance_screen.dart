@@ -2,14 +2,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import '../../shared/shared.dart';
-import '../moodle/moodle_repository.dart';
-import '../moodle/moodle_web_screen.dart';
+import '../../../shared/shared.dart';
+import '../moodle_repository.dart';
+import '../moodle_web_screen.dart';
 import 'attendance_repository.dart';
 import 'attendance_open_flow.dart';
 import 'attendance_result_screen.dart';
-import '../moodle/moodle_demo.dart';
-import '../../core/demo/demo_account.dart';
+import '../moodle_demo.dart';
+import '../../../core/demo/demo_account.dart';
 
 class AttendanceScannerScreen extends StatefulWidget {
   const AttendanceScannerScreen({super.key, required this.repository});

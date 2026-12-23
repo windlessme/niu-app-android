@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/core/session/campus_session.dart';
-import 'package:niu_mobile/features/attendance/attendance_screen.dart';
+import 'package:niu_mobile/features/moodle/attendance/attendance_screen.dart';
 import 'package:niu_mobile/features/moodle/moodle_course_screen.dart';
 import 'package:niu_mobile/features/moodle/moodle_demo.dart';
 import 'package:niu_mobile/shared/shared.dart';

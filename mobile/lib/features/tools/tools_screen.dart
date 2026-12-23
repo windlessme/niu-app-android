@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/shared.dart';
-import '../home/campus_services.dart';
+import 'campus_services.dart';
 
 /// Small utilities that don't need a place on home.
 class ToolsScreen extends StatelessWidget {

@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/core/network/school_clients.dart';
 import 'package:niu_mobile/features/moodle/moodle_repository.dart';
 import 'package:niu_mobile/features/moodle/moodle_session_store.dart';
-import 'package:niu_mobile/features/attendance/attendance_open_flow.dart';
+import 'package:niu_mobile/features/moodle/attendance/attendance_open_flow.dart';
 import '../../support/fakes.dart';
 
 class AttachmentAdapter implements HttpClientAdapter {
