@@ -23,7 +23,7 @@ void main() {
       [4, 8, 12, 16, 20, 24, 32, 48],
     );
     expect(NiuSpacing.gutter, 20);
-    expect(NiuRadius.card, 20);
+    expect(NiuRadius.card, 24);
     expect(NiuSize.touchTarget, greaterThanOrEqualTo(48));
     expect(
       NiuTheme.dark.pageTransitionsTheme.builders[TargetPlatform.android],

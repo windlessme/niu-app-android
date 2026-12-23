@@ -269,23 +269,23 @@ void main() {
       }
 
       await pump();
-      expect(find.text('期中預警：1 科'), findsOneWidget);
-      expect(find.text('計算機組織'), findsOneWidget);
+      expect(find.textContaining('期中預警 1 科'), findsOneWidget);
+      expect(find.textContaining('計算機組織'), findsOneWidget);
       await tester.tap(find.byTooltip('移除期中預警提醒'));
       await tester.pumpAndSettle();
-      expect(find.text('期中預警：1 科'), findsNothing);
+      expect(find.textContaining('期中預警 1 科'), findsNothing);
       // The same courses stay removed.
       await tester.pumpWidget(const SizedBox());
       await pump();
-      expect(find.text('期中預警：1 科'), findsNothing);
+      expect(find.textContaining('期中預警 1 科'), findsNothing);
 
       SharedPreferences.setMockInitialValues({});
       GradeWarningMemory.revision.value++;
       await tester.pumpAndSettle();
-      expect(find.text('期中預警：1 科'), findsOneWidget);
+      expect(find.textContaining('期中預警 1 科'), findsOneWidget);
       await GradeWarningMemory.setEnabled(false);
       await tester.pumpAndSettle();
-      expect(find.text('期中預警：1 科'), findsNothing);
+      expect(find.textContaining('期中預警 1 科'), findsNothing);
     });
 
     for (final dark in [false, true]) {

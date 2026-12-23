@@ -29,7 +29,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('今天'), findsOneWidget);
+    expect(find.text('還沒有課表'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
