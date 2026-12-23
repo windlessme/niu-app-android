@@ -32,6 +32,7 @@ class ScheduleWeekView extends StatelessWidget {
     this.height,
     this.onOpenCourse,
     this.onEditCustom,
+    this.onCourseWeeks,
     this.freeSlots,
   });
   final ClassSchedule schedule;
@@ -42,6 +43,9 @@ class ScheduleWeekView extends StatelessWidget {
 
   /// Opens a course added on this device for editing.
   final void Function(String id)? onEditCustom;
+
+  /// Opens 上課週數 from a school course's panel.
+  final VoidCallback? onCourseWeeks;
 
   /// Wall-clock time in Taipei; null leaves today and the time line out.
   final DateTime? now;
@@ -311,6 +315,17 @@ class ScheduleWeekView extends StatelessWidget {
                     },
                     icon: const Icon(NiuIcons.forward),
                     label: const Text('開啟 M 園區課程'),
+                  ),
+                ],
+                if (onCourseWeeks != null && lesson.customId == null) ...[
+                  const SizedBox(height: NiuSpacing.sm),
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(sheet);
+                      onCourseWeeks!();
+                    },
+                    icon: const Icon(Icons.date_range_rounded),
+                    label: const Text('設定上課週數'),
                   ),
                 ],
               ],

@@ -8,7 +8,9 @@ import '../academic_calendar/calendar_repository.dart';
 import '../events/event_models.dart';
 import '../moodle/course_presentation.dart';
 import '../moodle/moodle_repository.dart';
+import '../schedule/course_weeks.dart';
 import '../schedule/custom_courses.dart';
+import '../schedule/semester_dates.dart';
 import '../schedule/schedule_export.dart';
 import '../schedule/schedule_models.dart';
 import '../../core/time/taipei.dart';
@@ -344,8 +346,8 @@ class CampusNotifications {
     ];
   }
 
-  /// Saves the cached timetable for native class reminders, keeping dates
-  /// already chosen on this device.
+  /// Saves the cached timetable for native class reminders, over the school
+  /// calendar's teaching weeks or the dates the student chose.
   Future<void> _saveSchedule({bool requireDates = false}) async {
     final cached = session.cachedSchedule;
     final owner = session.account;
@@ -354,15 +356,15 @@ class CampusNotifications {
       return;
     }
     final status = await gateway.reminderStatus();
-    var start = status.semesterStart, end = status.semesterEnd;
-    if (start == null || end == null) {
-      final semester = await _currentSemester();
-      if (semester == null) {
-        if (requireDates) throw StateError('找不到本學期日期');
-        return;
-      }
-      start = '${semester.classesStart}';
-      end = '${semester.end}';
+    final dates = await SemesterDates.resolve(
+      savedStart: status.semesterStart,
+      savedEnd: status.semesterEnd,
+      term: await TimetableTerm.of(calendar, cached.fetchedAt),
+      fetchedAt: cached.fetchedAt,
+    );
+    if (dates == null) {
+      if (requireDates) throw StateError('找不到本學期日期');
+      return;
     }
     // Offline: keep the snapshot already on the device, if there is one.
     if (!session.isSignedIn) {
@@ -371,32 +373,22 @@ class CampusNotifications {
     }
     await session.saveSchedule(
       ScheduleSnapshot(
-        semesterStart: start,
-        semesterEnd: end,
-        // Custom courses shown this week go to widgets and reminders too.
+        semesterStart: dates.start,
+        semesterEnd: dates.end,
+        // Courses already over are left out; custom ones shown this week go
+        // to widgets and reminders too.
         blocks: scheduleBlocks(
-          ClassSchedule.fromRows(cached.rows).withCustomCourses(
-            CustomCourseStore.instance.coursesFor(owner),
+          ClassSchedule.fromRows(cached.rows).forWeek(
             taipeiWallClock(clock()),
+            weeks: CourseWeekStore.instance.weeksFor(owner),
+            custom: CustomCourseStore.instance.coursesFor(owner),
           ),
         ),
       ),
       epoch: session.coordinator.epoch,
       owner: owner,
     );
-  }
-
-  /// The semester that has not ended yet, from this or the next academic year.
-  Future<CalendarSemester?> _currentSemester() async {
-    final today = CampusDate.at(clock());
-    for (final year in [today.academicYear, today.academicYear + 1]) {
-      try {
-        for (final semester in (await calendar.load(year)).semesters) {
-          if (semester.end.compareTo(today) >= 0) return semester;
-        }
-      } catch (_) {}
-    }
-    return null;
+    await SemesterDates.remember(manual: dates.manual);
   }
 
   static String _two(int value) => value.toString().padLeft(2, '0');

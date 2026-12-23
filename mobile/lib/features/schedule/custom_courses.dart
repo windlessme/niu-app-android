@@ -161,10 +161,7 @@ extension CustomCourseMerge on ClassSchedule {
       ],
       [
         for (final (i, period) in periods.indexed)
-          SchedulePeriod(period.label, period.time, period.courses, {
-            ...period.custom,
-            ...custom[i],
-          }, period.cells),
+          period.copyWith(custom: {...period.custom, ...custom[i]}),
       ],
     );
   }

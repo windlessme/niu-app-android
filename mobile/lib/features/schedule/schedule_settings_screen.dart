@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../shared/shared.dart';
+import 'course_weeks.dart';
+import 'course_weeks_screen.dart';
 import 'custom_course_editor.dart';
 import 'custom_courses.dart';
 import 'schedule_export.dart';
@@ -43,9 +45,12 @@ class ScheduleSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final store = this.store ?? CustomCourseStore.instance;
     return ListenableBuilder(
-      listenable: store,
+      listenable: Listenable.merge([store, CourseWeekStore.instance]),
       builder: (context, _) {
         final today = taipeiToday();
+        final weeks = CourseWeekStore.instance.weeksFor(account);
+        final ending = schedule.withLastDays(weeks);
+        final active = ending.activeInWeek(today);
         final courses = [...store.coursesFor(account)]
           ..sort((a, b) {
             final expired = a.activeOn(today) == b.activeOn(today)
@@ -77,10 +82,10 @@ class ScheduleSettingsScreen extends StatelessWidget {
                       hue: course.activeOn(today) ? NiuHue.blue : NiuHue.gray,
                       title: course.name,
                       subtitle:
-                          '${course.summary(schedule.periods)}\n${status(course, today)}',
+                          '${course.summary(schedule.periods)}\n${status(course, today, active)}',
                       onTap: () => editCustomCourse(
                         context,
-                        schedule: schedule,
+                        schedule: active,
                         account: account,
                         course: course,
                       ),
@@ -91,8 +96,31 @@ class ScheduleSettingsScreen extends StatelessWidget {
                     title: '新增課程',
                     onTap: () => editCustomCourse(
                       context,
-                      schedule: schedule,
+                      schedule: active,
                       account: account,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            NiuSection(
+              title: '上課週數',
+              child: NiuGroup(
+                children: [
+                  NiuRow(
+                    icon: Icons.date_range_rounded,
+                    hue: NiuHue.orange,
+                    title: '每門課上到第幾週',
+                    subtitle: weeks.courses.isEmpty
+                        ? '目前都是第 ${weeks.everyCourse} 週'
+                        : '有 ${weeks.courses.length} 門課另外設定',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => CourseWeeksScreen(
+                          schedule: schedule,
+                          account: account,
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -124,8 +152,14 @@ class ScheduleSettingsScreen extends StatelessWidget {
             ),
             NiuSection(
               title: '行事曆',
-              subtitle: '設定學期日期後，可以匯出到行事曆，並更新桌面小工具與上課提醒。匯出不包含自訂課程。',
-              child: ScheduleExportBar(schedule: schedule),
+              subtitle: '學期日期用在桌面小工具、上課提醒和匯出。匯出不包含自訂課程。',
+              child: ScheduleExportBar(
+                schedule: ending,
+                onDevice: active.withCustomCourses(
+                  store.coursesFor(account),
+                  today,
+                ),
+              ),
             ),
           ],
         );
@@ -133,10 +167,10 @@ class ScheduleSettingsScreen extends StatelessWidget {
     );
   }
 
-  String status(CustomCourse course, DateTime today) {
+  String status(CustomCourse course, DateTime today, ClassSchedule active) {
     if (!course.activeOn(today)) return '已於 ${course.lastDayLabel} 到期';
     if (course.rows(schedule.periods) == null) return '課表已沒有所選節次，請重新設定';
-    if (schedule.conflict(course, const [], today) != null) {
+    if (active.conflict(course, const [], today) != null) {
       return '與學校課程時段衝突，暫不顯示';
     }
     return '顯示至 ${course.lastDayLabel}';

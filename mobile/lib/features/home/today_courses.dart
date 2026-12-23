@@ -1,4 +1,5 @@
 import '../../core/session/cached_schedule.dart';
+import '../schedule/course_weeks.dart';
 import '../schedule/custom_courses.dart';
 import '../schedule/schedule_models.dart';
 import '../schedule/schedule_presentation.dart';
@@ -10,12 +11,13 @@ List<HomeCourse> todayCourses(
   CachedSchedule? schedule, {
   required DateTime now,
   List<CustomCourse> custom = const [],
+  CourseWeeks weeks = const CourseWeeks(),
 }) {
   if (schedule == null) return const [];
   final taipei = taipeiWallClock(now);
   final minute = taipei.hour * 60 + taipei.minute;
   final result = <HomeCourse>[];
-  for (final row in _rows(schedule, taipei, custom, now)) {
+  for (final row in _rows(schedule, taipei, custom, weeks, now)) {
     final times = RegExp(r'(\d{1,2}):(\d{2})').allMatches(row.time).toList();
     if (times.length < 2) continue;
     final start = int.parse(times[0][1]!) * 60 + int.parse(times[0][2]!);
@@ -41,14 +43,15 @@ List<({String period, String time, String course})> _rows(
   CachedSchedule cached,
   DateTime taipei,
   List<CustomCourse> custom,
+  CourseWeeks weeks,
   DateTime now,
 ) {
-  if (custom.isEmpty) return cached.today(now: now);
+  if (custom.isEmpty && !weeks.limited) return cached.today(now: now);
   try {
     final day = scheduleWeekdays[taipei.weekday - 1];
     final merged = ClassSchedule.fromRows(
       cached.rows,
-    ).withCustomCourses(custom, taipei);
+    ).forWeek(taipei, weeks: weeks, custom: custom);
     return [
       for (final period in merged.periods)
         if (period.custom[day] case final course?)

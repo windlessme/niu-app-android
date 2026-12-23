@@ -15,6 +15,7 @@ import '../features/grades/grade_warnings.dart';
 import '../features/moodle/moodle_announcements.dart';
 import '../features/notifications/campus_notifications.dart';
 import '../features/notifications/push_topics.dart';
+import '../features/schedule/course_weeks.dart';
 import '../features/schedule/custom_courses.dart';
 import '../features/settings/credits_repository.dart';
 import 'deep_links.dart';
@@ -43,6 +44,7 @@ class AppBootstrap {
     session.registerCleanup(GradeWarningMemory.forgetDismissed);
     session.addListener(_syncNotifications);
     CustomCourseStore.instance.addListener(_customCoursesChanged);
+    CourseWeekStore.instance.addListener(_customCoursesChanged);
     _heartbeat.start();
     unawaited(_openCredits());
     session.restore().catchError((Object _) {});
@@ -60,6 +62,7 @@ class AppBootstrap {
     session.unregisterCleanup(_leaveAccountScreens);
     session.removeListener(_syncNotifications);
     CustomCourseStore.instance.removeListener(_customCoursesChanged);
+    CourseWeekStore.instance.removeListener(_customCoursesChanged);
     _heartbeat.dispose();
   }
 
@@ -68,6 +71,9 @@ class AppBootstrap {
 
   String? _notifiedAccount;
   CachedSchedule? _notifiedSchedule;
+
+  /// Loading notifies too; one refresh follows once everything is in.
+  bool _loadingCourses = false;
 
   /// Reschedules after sign-in, restore and timetable updates, as on iOS.
   void _syncNotifications() {
@@ -78,15 +84,19 @@ class AppBootstrap {
     }
     _notifiedAccount = account;
     _notifiedSchedule = schedule;
-    // Each account's own custom courses, loaded before the timetable is used.
-    CustomCourseStore.instance.load(account).then((_) {
+    // Each account's own custom courses and course weeks, loaded before the timetable is used.
+    _loadingCourses = true;
+    Future.wait([
+      CustomCourseStore.instance.load(account),
+      CourseWeekStore.instance.load(account, schedule?.fetchedAt),
+    ]).whenComplete(() => _loadingCourses = false).then((_) {
       if (account != null) notifications.refresh().catchError((Object _) {});
     }, onError: (Object _) {});
   }
 
-  /// Widgets and reminders follow custom course changes too.
+  /// Widgets and reminders follow custom courses and course weeks too.
   void _customCoursesChanged() {
-    if (session.hasLocalAccount) {
+    if (session.hasLocalAccount && !_loadingCourses) {
       notifications.refresh().catchError((Object _) {});
     }
   }

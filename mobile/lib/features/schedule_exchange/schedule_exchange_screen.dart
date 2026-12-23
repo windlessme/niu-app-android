@@ -7,6 +7,7 @@ import '../../core/analytics/app_analytics.dart';
 import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
 import '../schedule/custom_course_editor.dart';
+import '../schedule/course_weeks.dart';
 import '../schedule/custom_courses.dart';
 import '../schedule/schedule_models.dart';
 import '../schedule/schedule_presentation.dart';
@@ -32,9 +33,10 @@ ClassSchedule? exchangeSchoolSchedule(CampusSession session) {
 /// The timetable as the student sees it, custom courses included, so their
 /// own commitments count as busy. Compared on this device only.
 ClassSchedule? exchangeShownSchedule(CampusSession session) =>
-    exchangeSchoolSchedule(session)?.withCustomCourses(
-      CustomCourseStore.instance.coursesFor(session.account),
+    exchangeSchoolSchedule(session)?.forWeek(
       taipeiToday(),
+      weeks: CourseWeekStore.instance.weeksFor(session.account),
+      custom: CustomCourseStore.instance.coursesFor(session.account),
     );
 
 ScheduleSharePayload? myComparison(

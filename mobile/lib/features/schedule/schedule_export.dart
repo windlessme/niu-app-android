@@ -6,7 +6,10 @@ import '../../core/platform/schedule_ics.dart';
 import '../../core/session/campus_session.dart';
 import 'course_colors.dart';
 import '../../core/session/cached_schedule.dart';
+import '../academic_calendar/calendar_providers.dart';
+import '../academic_calendar/calendar_repository.dart';
 import 'schedule_models.dart';
+import 'semester_dates.dart';
 
 List<ScheduleBlock> scheduleBlocks(ClassSchedule schedule) {
   const days = schoolWeekdays;
@@ -79,7 +82,7 @@ List<ScheduleBlock> scheduleBlocks(ClassSchedule schedule) {
           endMinute: end,
           teacher: teacher,
           room: room,
-          lastDay: custom?.lastDay ?? '',
+          lastDay: custom?.lastDay ?? period.lastDays[days[day]] ?? '',
           color: tint == null ? '' : hexFromColour(tint.light),
           colorDark: tint == null ? '' : hexFromColour(tint.dark),
         );
@@ -91,8 +94,19 @@ List<ScheduleBlock> scheduleBlocks(ClassSchedule schedule) {
 }
 
 class ScheduleExportBar extends StatefulWidget {
-  const ScheduleExportBar({super.key, required this.schedule});
+  const ScheduleExportBar({
+    super.key,
+    required this.schedule,
+    required this.onDevice,
+    this.calendar,
+  });
+
+  /// The school's courses, which the export writes out.
   final ClassSchedule schedule;
+
+  /// What widgets and reminders get: this week's courses, custom included.
+  final ClassSchedule onDevice;
+  final CalendarRepository? calendar;
   @override
   State<ScheduleExportBar> createState() => _ScheduleExportBarState();
 }
@@ -102,7 +116,8 @@ class _ScheduleExportBarState extends State<ScheduleExportBar> {
   final gateway = const ScheduleGateway();
   late final epoch = session.coordinator.epoch;
   late final owner = session.account;
-  ScheduleSnapshot? snapshot;
+  SemesterDates? dates;
+  SemesterDates? followed;
   bool busy = false;
 
   @override
@@ -111,23 +126,39 @@ class _ScheduleExportBarState extends State<ScheduleExportBar> {
     _restoreDates();
   }
 
-  /// Shows the semester dates already saved on this device.
+  /// The dates in use: the school calendar's, or the student's own.
   Future<void> _restoreDates() async {
     try {
-      final status = await gateway.reminderStatus();
-      final start = status.semesterStart, end = status.semesterEnd;
-      if (start == null || end == null || !mounted || snapshot != null) return;
-      setState(
-        () => snapshot = ScheduleSnapshot(
-          semesterStart: start,
-          semesterEnd: end,
-          blocks: scheduleBlocks(widget.schedule),
-        ),
+      final fetchedAt = session.cachedSchedule?.fetchedAt ?? DateTime.now();
+      final term = await TimetableTerm.of(
+        widget.calendar ?? AppCalendarRepository.shared,
+        fetchedAt,
       );
+      final status = await gateway.reminderStatus();
+      final found = await SemesterDates.resolve(
+        savedStart: status.semesterStart,
+        savedEnd: status.semesterEnd,
+        term: term,
+        fetchedAt: fetchedAt,
+      );
+      if (!mounted || dates != null) return;
+      setState(() {
+        dates = found;
+        followed = term == null
+            ? null
+            : SemesterDates('${term.classesStart}', '${term.classesEnd}');
+      });
     } catch (_) {
       /* The dates can still be chosen by hand. */
     }
   }
+
+  ScheduleSnapshot snapshot(SemesterDates dates, ClassSchedule schedule) =>
+      ScheduleSnapshot(
+        semesterStart: dates.start,
+        semesterEnd: dates.end,
+        blocks: scheduleBlocks(schedule),
+      );
 
   void current() {
     session.coordinator.requireCurrent(epoch);
@@ -137,26 +168,44 @@ class _ScheduleExportBarState extends State<ScheduleExportBar> {
   }
 
   Future<void> configure() async {
-    final dates = await showDateRangePicker(
+    final picked = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
+      initialDateRange: switch (dates) {
+        final d? => DateTimeRange(
+          start: DateTime.parse(d.start),
+          end: DateTime.parse(d.end),
+        ),
+        null => null,
+      },
       helpText: '選擇學期的第一天與最後一天',
       saveText: '完成',
     );
-    if (dates == null || !mounted) return;
-    if (dates.end.difference(dates.start).inDays > 366) {
+    if (picked == null || !mounted) return;
+    if (picked.end.difference(picked.start).inDays > 366) {
       throw const FormatException('學期範圍不可超過 366 天');
     }
-    final next = ScheduleSnapshot(
-      semesterStart: dates.start.toIso8601String().substring(0, 10),
-      semesterEnd: dates.end.toIso8601String().substring(0, 10),
-      blocks: scheduleBlocks(widget.schedule),
+    await use(
+      SemesterDates(
+        picked.start.toIso8601String().substring(0, 10),
+        picked.end.toIso8601String().substring(0, 10),
+        manual: true,
+      ),
     );
+  }
+
+  /// Puts [next] on the device for widgets and reminders.
+  Future<void> use(SemesterDates next) async {
     current();
-    await session.saveSchedule(next, epoch: epoch, owner: owner!);
+    await session.saveSchedule(
+      snapshot(next, widget.onDevice),
+      epoch: epoch,
+      owner: owner!,
+    );
+    await SemesterDates.remember(manual: next.manual);
     current();
-    if (mounted) setState(() => snapshot = next);
+    if (mounted) setState(() => dates = next);
   }
 
   Future<void> run(Future<void> Function() action) async {
@@ -175,10 +224,13 @@ class _ScheduleExportBarState extends State<ScheduleExportBar> {
   }
 
   Future<void> export() => run(() async {
-    if (snapshot == null) await configure();
-    if (snapshot == null) return;
+    if (dates == null) await configure();
+    final span = dates;
+    if (span == null) return;
     current();
-    await gateway.shareCalendar(exportScheduleIcs(snapshot!));
+    await gateway.shareCalendar(
+      exportScheduleIcs(snapshot(span, widget.schedule)),
+    );
     AppAnalytics.instance.event('schedule_export');
   });
 
@@ -188,11 +240,21 @@ class _ScheduleExportBarState extends State<ScheduleExportBar> {
       NiuRow(
         icon: Icons.date_range_rounded,
         title: '學期日期',
-        subtitle: snapshot == null
-            ? '設定後會同步到桌面小工具'
-            : '${snapshot!.semesterStart} – ${snapshot!.semesterEnd}',
+        subtitle: switch (dates) {
+          null => '設定後會同步到桌面小工具',
+          final d =>
+            '${d.start} – ${d.end}\n${d.manual ? '自己設定的日期' : '跟著學校行事曆'}',
+        },
         onTap: busy ? null : () => run(configure),
       ),
+      if (dates?.manual == true && followed != null)
+        NiuRow(
+          icon: NiuIcons.refresh,
+          hue: NiuHue.gray,
+          title: '改回跟著學校行事曆',
+          subtitle: '${followed!.start} – ${followed!.end}',
+          onTap: busy ? null : () => run(() => use(followed!)),
+        ),
       Tooltip(
         message: '匯出行事曆',
         child: NiuRow(

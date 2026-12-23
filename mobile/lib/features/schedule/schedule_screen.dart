@@ -7,6 +7,8 @@ import '../academic_portal/academic_portal_screen.dart';
 import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
 import 'course_colors.dart';
+import 'course_weeks.dart';
+import 'course_weeks_screen.dart';
 import 'custom_course_editor.dart';
 import 'custom_courses.dart';
 import 'schedule_presentation.dart';
@@ -46,16 +48,18 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   ClassSchedule? parsedSchedule;
 
   late final store = CustomCourseStore.instance;
+  late final weekStore = CourseWeekStore.instance;
 
   @override
   void initState() {
     super.initState();
     store.load(session.account);
+    weekStore.load(session.account, session.cachedSchedule?.fetchedAt);
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([session, store]),
+    listenable: Listenable.merge([session, store, weekStore]),
     builder: (context, _) => buildSchedule(context),
   );
 
@@ -72,16 +76,30 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         parsedRows = cached.rows;
       }
       final schedule = parsedSchedule!;
-      // This week's custom courses, for display; the cache stays the school's.
-      final shown = schedule.withCustomCourses(
+      // As of this week, for display: courses already over are gone and
+      // custom ones added. The cache stays the school's.
+      final active = schedule
+          .withLastDays(weekStore.weeksFor(owner))
+          .activeInWeek(taipeiToday());
+      final shown = active.withCustomCourses(
         store.coursesFor(owner),
         taipeiToday(),
+      );
+      final finished = identical(active, schedule)
+          ? 0
+          : schedule.distinctCourses.length - active.distinctCourses.length;
+      void openWeeks() => Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              CourseWeeksScreen(schedule: schedule, account: owner!),
+        ),
       );
       void edit({String? id, int? weekday}) {
         if (owner == null) return;
         editCustomCourse(
           context,
-          schedule: schedule,
+          // A finished course's slot is free for a custom one.
+          schedule: active,
           account: owner,
           course: id == null
               ? null
@@ -133,6 +151,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             onOpenCourse: widget.onOpenCourse,
             onEditCustom: (id) => edit(id: id),
             onAddCustom: (weekday) => edit(weekday: weekday),
+            onCourseWeeks: owner == null ? null : openWeeks,
+            finishedCourses: finished,
           ),
         ],
       );
@@ -206,7 +226,15 @@ class ScheduleView extends StatefulWidget {
     this.onEditCustom,
     this.onAddCustom,
     this.calendar,
+    this.onCourseWeeks,
+    this.finishedCourses = 0,
   });
+
+  /// Opens 上課週數.
+  final VoidCallback? onCourseWeeks;
+
+  /// School courses not shown because they ended early.
+  final int finishedCourses;
   final ClassSchedule schedule;
 
   /// Where the week number comes from; the app's calendar by default.
@@ -315,6 +343,17 @@ class _ScheduleViewState extends State<ScheduleView> {
               ),
             ],
           );
+    final finishedNote = [
+      if (widget.finishedCourses > 0)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: widget.onCourseWeeks,
+            icon: const Icon(NiuIcons.history),
+            label: Text('${widget.finishedCourses} 門課已上完，不再顯示'),
+          ),
+        ),
+    ];
     final children = week
         ? [
             mode,
@@ -330,7 +369,9 @@ class _ScheduleViewState extends State<ScheduleView> {
                   290,
               onOpenCourse: widget.onOpenCourse,
               onEditCustom: widget.onEditCustom,
+              onCourseWeeks: widget.onCourseWeeks,
             ),
+            ...finishedNote,
             if (widget.updatedAt != null || widget.offline) ...[
               const SizedBox(height: NiuSpacing.lg),
               NiuSyncStatus(
@@ -402,6 +443,7 @@ class _ScheduleViewState extends State<ScheduleView> {
                       minute < _minutes(lesson.end)!,
                 ),
               ),
+            ...finishedNote,
             if (widget.onAddCustom != null)
               Align(
                 alignment: Alignment.centerLeft,

@@ -7,6 +7,7 @@ class SchedulePeriod {
     this.courses, [
     this.custom = const {},
     this.cells = const {},
+    this.lastDays = const {},
   ]);
   final String label;
   final String time;
@@ -20,6 +21,23 @@ class SchedulePeriod {
   /// Already-split fields per day, for tables that did not come from the
   /// school's text cells (a classmate's shared timetable).
   final Map<String, ScheduleCell> cells;
+
+  /// Last day (`2026-12-26`) of each day's school course, where the student
+  /// said it ends before the semester does.
+  final Map<String, String> lastDays;
+
+  SchedulePeriod copyWith({
+    Map<String, String>? courses,
+    Map<String, CustomCourse>? custom,
+    Map<String, String>? lastDays,
+  }) => SchedulePeriod(
+    label,
+    time,
+    courses ?? this.courses,
+    custom ?? this.custom,
+    cells,
+    lastDays ?? this.lastDays,
+  );
 }
 
 class ScheduleCell {

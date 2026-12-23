@@ -5,6 +5,7 @@ import '../../shared/shared.dart';
 import 'course_colors.dart';
 import 'custom_courses.dart';
 import 'schedule_models.dart';
+import 'course_weeks.dart';
 import 'schedule_presentation.dart';
 import '../../core/time/taipei.dart';
 
@@ -62,7 +63,18 @@ class _CustomCourseEditorScreenState extends State<CustomCourseEditorScreen> {
   late int startRow, endRow;
   late DateTime lastDay =
       (original == null ? null : CustomCourse.date(original!.lastDay)) ??
+      _teachingEnd ??
       defaultCustomCourseLastDay(today);
+
+  /// This semester's last class day, unless it has passed.
+  DateTime? get _teachingEnd {
+    final day = CustomCourse.date(weekEnds[CourseWeeks.full] ?? '');
+    return day == null || day.isBefore(today) ? null : day;
+  }
+
+  late final weekEnds = CourseWeekStore.instance
+      .weeksFor(widget.account)
+      .weekEnds;
 
   /// An unknown stored value (from a newer version) shows as unselected
   /// but is kept until changed.
@@ -325,6 +337,16 @@ class _CustomCourseEditorScreenState extends State<CustomCourseEditorScreen> {
                 : '到期日當天仍會顯示，之後就不會再出現在課表上。',
             child: NiuGroup(
               children: [
+                for (final week in CourseWeeks.options)
+                  if (CustomCourse.date(weekEnds[week] ?? '') case final end?
+                      when !end.isBefore(today))
+                    NiuRow(
+                      icon: Icons.date_range_rounded,
+                      hue: NiuHue.orange,
+                      title: '上到第 $week 週',
+                      value: lastDay == end ? '已選' : '${end.month}/${end.day}',
+                      onTap: () => setState(() => lastDay = end),
+                    ),
                 NiuRow(
                   icon: NiuIcons.calendar,
                   hue: NiuHue.red,

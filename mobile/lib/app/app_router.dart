@@ -32,6 +32,7 @@ import '../features/parking/parking_screen.dart';
 import '../features/postal/postal_screen.dart';
 import '../features/questionnaires/questionnaire_screen.dart';
 import '../features/registration/registration_screen.dart';
+import '../features/schedule/course_weeks.dart';
 import '../features/schedule/custom_courses.dart';
 import '../features/schedule/schedule_screen.dart';
 import '../features/schedule_exchange/schedule_exchange_screen.dart';
@@ -78,6 +79,7 @@ class AppRouter {
                 listenable: Listenable.merge([
                   session,
                   CustomCourseStore.instance,
+                  CourseWeekStore.instance,
                 ]),
                 builder: (_, _) => WhatsNewPrompt(
                   child: CampusHomeScreen(
@@ -338,5 +340,6 @@ class AppRouter {
     session.cachedSchedule,
     now: DateTime.now(),
     custom: CustomCourseStore.instance.coursesFor(session.account),
+    weeks: CourseWeekStore.instance.weeksFor(session.account),
   );
 }

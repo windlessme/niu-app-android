@@ -21,8 +21,9 @@ class ScheduleBlock {
   final String color, colorDark;
   final int weekday, startMinute, endMinute;
 
-  /// A custom course's last day (`2026-12-31`), after which the device stops
-  /// showing it without the app being opened; empty for school courses.
+  /// The course's last day (`2026-12-31`), after which the device stops
+  /// showing it without the app being opened; empty when it runs to the end
+  /// of the semester.
   final String lastDay;
   Map<String, Object> toJson() => {
     'id': id,

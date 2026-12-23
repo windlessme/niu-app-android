@@ -59,7 +59,10 @@ String exportScheduleIcs(ScheduleSnapshot snapshot, {DateTime? generatedAt}) {
     final first = start.add(
       Duration(days: (b.weekday - start.weekday + 7) % 7),
     );
-    if (first.isAfter(end)) continue;
+    // A course may end before the semester does.
+    var last = b.lastDay.isEmpty ? end : civil(b.lastDay);
+    if (last.isAfter(end)) last = end;
+    if (first.isAfter(last)) continue;
     final uid = base64Url.encode(
       utf8.encode('${snapshot.semesterStart}/${snapshot.semesterEnd}/${b.id}'),
     );
@@ -69,7 +72,7 @@ String exportScheduleIcs(ScheduleSnapshot snapshot, {DateTime? generatedAt}) {
       'DTSTAMP:${stamp(generatedAt ?? DateTime.now())}',
       'DTSTART:${stamp(first.add(Duration(minutes: b.startMinute - 480)))}',
       'DTEND:${stamp(first.add(Duration(minutes: b.endMinute - 480)))}',
-      'RRULE:FREQ=WEEKLY;UNTIL=${stamp(end.add(const Duration(hours: 15, minutes: 59, seconds: 59)))}',
+      'RRULE:FREQ=WEEKLY;UNTIL=${stamp(last.add(const Duration(hours: 15, minutes: 59, seconds: 59)))}',
       'SUMMARY:${text(b.title)}',
       'LOCATION:${text(b.room)}',
       'DESCRIPTION:${text(b.teacher)}',
