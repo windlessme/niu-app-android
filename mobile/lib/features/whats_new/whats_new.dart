@@ -17,7 +17,7 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
-    ReleaseNotes('1.12.1', [
+    ReleaseNotes('1.12.2', [
       ReleaseNote(
         Icons.qr_code_scanner_rounded,
         NiuHue.green,

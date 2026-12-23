@@ -378,47 +378,12 @@ Uri? attendanceQr(String raw) {
 bool _session(List<String>? value) =>
     value?.length == 1 && (int.tryParse(value!.single) ?? 0) > 0;
 
-/// The app's own check-in rehearsal, https://niu-life.app/attendance-test:
-/// static pages worded like the school's that go nowhere near M 園區.
-const _testHost = 'niu-life.app';
-const _testPages = {
-  '/attendance-test/qrcheckin': '${quickCheckInPrefix}qrcheckin.php',
-  '/attendance-test/attendance': '/mod/attendance/attendance.php',
-  '/attendance-test/view': '/mod/attendance/view.php',
-};
-
-bool isAttendanceTest(Uri uri) =>
-    uri.scheme == 'https' &&
-    uri.host == _testHost &&
-    uri.port == 443 &&
-    uri.userInfo.isEmpty &&
-    _testPages.containsKey(uri.path);
-
-/// A test page's address as M 園區 would have it, so both are judged by the
-/// same rules; any other address unchanged.
-Uri attendanceAsMoodle(Uri uri) => isAttendanceTest(uri)
-    ? uri.replace(host: 'euni.niu.edu.tw', path: _testPages[uri.path])
-    : uri;
-
-/// What the scanner opens: a real check-in link, or a rehearsal's. Only
-/// codes the test page made (`test.…`) count as one.
-Uri? scannedAttendance(String raw) {
-  final real = attendanceQr(raw);
-  if (real != null) return real;
-  final uri = Uri.tryParse(raw.trim());
-  if (uri == null || !isAttendanceTest(uri)) return null;
-  final moodle = attendanceQr('${attendanceAsMoodle(uri)}');
-  final code =
-      moodle?.queryParameters['code'] ?? moodle?.queryParameters['qrpass'];
-  return code != null && code.startsWith('test.') ? uri : null;
-}
-
 /// Accepts a link pasted from a classmate's message, which may include
 /// surrounding text, as on iOS.
 Uri? attendanceLink(String text) {
   final value = text.trim();
   if (value.isEmpty || value.length > 2048) return null;
-  final whole = scannedAttendance(value);
+  final whole = attendanceQr(value);
   if (whole != null) return whole;
   // Split on whitespace and the full-width punctuation chat apps add around links.
   for (final token in value.split(RegExp('[\\s「」『』（）()<>《》，。、：；！？"\']+'))) {
@@ -426,7 +391,7 @@ Uri? attendanceLink(String text) {
     final candidate = token.toLowerCase().startsWith('euni.niu.edu.tw/')
         ? 'https://$token'
         : token;
-    final uri = scannedAttendance(candidate);
+    final uri = attendanceQr(candidate);
     if (uri != null) return uri;
   }
   return null;
@@ -453,12 +418,6 @@ AttendanceOutcome attendanceOutcome({
   required bool hasForm,
   List<String> errorCodes = const [],
 }) {
-  // A rehearsal is judged as the page it stands for, never mixed with M 園區.
-  if (isAttendanceTest(original) != isAttendanceTest(response)) {
-    return AttendanceOutcome.unknown;
-  }
-  original = attendanceAsMoodle(original);
-  response = attendanceAsMoodle(response);
   if (response.scheme != 'https' ||
       response.host != 'euni.niu.edu.tw' ||
       response.port != 443 ||

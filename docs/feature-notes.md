@@ -156,7 +156,6 @@
   - **RemoteViews 不能用單純的 `<View>`**，用了小工具會顯示 Can't load widget；間距請用 margin。
 - **原生端的課表副本**：小工具、上課提醒、上課中通知都讀 `ScheduleStore` 的 snapshot。`CampusNotifications.refresh()` 每次都會呼叫 `_saveSchedule()`，只要有課表和學期日期就寫入（以前只有開啟上課提醒時才寫，所以小工具一直顯示「同步課表」）。
 - **新版點名**（1.3.11、1.3.12，見版本表）：`qrcheckin.php` 的確認頁、暫存頁都留在學校網頁上給學生操作；複核碼是頁面自己用 JS 切換，不會觸發 `onLoadStop`，所以 app 不追蹤複核結果。
-- **點名測試（1.12.1）**：網站 `niu-life.app/attendance-test`（niu-life-site）是老師端畫面，QR Code 每 35 秒換一次，有九種結果可以選。掃描器用 `scannedAttendance` 接受它，`attendanceAsMoodle` 把網址換成對應的 M 園區網址後走同一套判斷，所以學校改流程或用字時，網站的 `student.ts` 和 `attendance_repository.dart` 要一起改。測試不會帶 M 園區登入、不能分享、不記統計，每一步都標示「測試」。示範帳號也可以用。
 - **快速點名的入口**是 `AttendanceEntry`：先等 M 園區登入恢復，成功就直接開掃描器，只有真的沒登入時才顯示 M 園區登入。以前冷啟動會停在 M 園區頁面。
 - **上課中通知**（`ClassInProgress.kt`）：
   - 「通知設定 → 上課中通知」，預設關閉；開啟時跟上課提醒一樣，會把課表和學期日期寫進原生端（`CampusNotifications.setClassNow`）。
