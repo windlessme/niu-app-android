@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/features/schedule/schedule_screen.dart';
+import 'package:niu_mobile/core/time/campus_date.dart';
+import 'package:niu_mobile/features/academic_calendar/calendar_repository.dart';
 import 'package:niu_mobile/features/schedule/schedule_models.dart';
 
 void main() {
+  scheduleWeekLabelTests();
   testWidgets(
     'parsed school schedule fills bounded content after WebView handoff',
     (tester) async {
@@ -88,4 +91,46 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+}
+
+class _OneWeekCalendar implements CalendarRepository {
+  _OneWeekCalendar(this.week);
+  final CalendarWeek week;
+  @override
+  Future<List<int>> years() async => [week.start.academicYear];
+  @override
+  Future<CalendarSnapshot> load(int year) async =>
+      CalendarSnapshot(year, 1, const [], weeks: [week]);
+}
+
+void scheduleWeekLabelTests() {
+  testWidgets('the timetable shows which school week it is', (tester) async {
+    final today = CampusDate.at(DateTime.now());
+    final schedule = ClassSchedule.fromRows([
+      ['節次', '時間', '星期一'],
+      ['1', '08:10~09:00', '老師\n課程一\nA101'],
+    ]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ScheduleView(
+            schedule: schedule,
+            initialWeekday: 1,
+            calendar: _OneWeekCalendar(
+              CalendarWeek(
+                start: today,
+                end: today,
+                semester: 1,
+                kind: 'teaching',
+                number: 8,
+                label: '八',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('第 1 學期・第 8 週'), findsOneWidget);
+  });
 }

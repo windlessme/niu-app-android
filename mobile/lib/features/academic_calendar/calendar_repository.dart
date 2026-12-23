@@ -50,6 +50,40 @@ const calendarCategories = <String, String>{
   'other': '其他',
 };
 
+/// One week of the school's week table (`weeks` in the calendar data):
+/// teaching weeks 一 to 十八, the preparation week, and winter and summer
+/// break weeks. Weeks run Sunday to Saturday.
+class CalendarWeek {
+  const CalendarWeek({
+    required this.start,
+    required this.end,
+    required this.semester,
+    required this.kind,
+    required this.number,
+    required this.label,
+  });
+  final CampusDate start, end;
+  final int semester;
+
+  /// `teaching`, `preparation`, `winter` or `summer`.
+  final String kind;
+
+  /// The teaching or break week number; null for the preparation week.
+  final int? number;
+
+  /// The school's own label, e.g. 「八」「寒一」「預備週」.
+  final String label;
+
+  bool get teaching => kind == 'teaching' && number != null;
+
+  /// 「第 8 週」 for a teaching week; the school's label otherwise, so a
+  /// break week like 「暑六」 is never shown as 「第 6 週」.
+  String get text => teaching ? '第 $number 週' : label;
+
+  bool contains(CampusDate day) =>
+      start.compareTo(day) <= 0 && day.compareTo(end) <= 0;
+}
+
 /// A semester's teaching span, from the first class day to the semester end.
 class CalendarSemester {
   const CalendarSemester(this.number, this.classesStart, this.end);
@@ -63,6 +97,7 @@ class CalendarSnapshot {
     this.revision,
     List<CalendarEvent> events, {
     this.semesters = const [],
+    this.weeks = const [],
     this.sources = const {},
     this.sourceLabel = 'App 內建資料',
     this.message,
@@ -71,6 +106,30 @@ class CalendarSnapshot {
   final int revision;
   final List<CalendarEvent> events;
   final List<CalendarSemester> semesters;
+  final List<CalendarWeek> weeks;
+
+  /// The week [day] falls in, or null outside the table.
+  CalendarWeek? weekOn(CampusDate day) {
+    for (final week in weeks) {
+      if (week.contains(day)) return week;
+    }
+    return null;
+  }
+
+  /// The last day of semester [number]'s final teaching week (十八), or null
+  /// when the table has no teaching weeks for it.
+  CampusDate? lastTeachingDay(int number) {
+    CampusDate? last;
+    for (final week in weeks) {
+      if (week.semester == number &&
+          week.teaching &&
+          (last == null || week.end.compareTo(last) > 0)) {
+        last = week.end;
+      }
+    }
+    return last;
+  }
+
   final Map<String, Uri> sources;
   final String sourceLabel;
   final String? message;
@@ -79,6 +138,7 @@ class CalendarSnapshot {
     revision,
     events,
     semesters: semesters,
+    weeks: weeks,
     sources: sources,
     sourceLabel: label,
     message: notice,
@@ -204,11 +264,33 @@ CalendarSnapshot decodeCalendar(List<int> data, Map<String, dynamic> entry) {
     }
     semesters.add(CalendarSemester(semester['number'] as int, classes, last));
   }
+  // The week table only adds week numbers: an entry that does not parse is
+  // left out rather than rejecting the whole calendar.
+  final weeks = <CalendarWeek>[];
+  for (final raw in json['weeks'] as List? ?? const []) {
+    try {
+      final week = raw as Map<String, dynamic>;
+      final first = CampusDate.parse(week['startDate'] as String);
+      final last = CampusDate.parse(week['endDate'] as String);
+      if (last.compareTo(first) < 0) continue;
+      weeks.add(
+        CalendarWeek(
+          start: first,
+          end: last,
+          semester: week['semester'] as int,
+          kind: week['kind'] as String,
+          number: week['number'] as int?,
+          label: week['label'] as String,
+        ),
+      );
+    } catch (_) {}
+  }
   return CalendarSnapshot(
     year,
     json['revision'] as int,
     events,
     semesters: semesters,
+    weeks: List.unmodifiable(weeks),
     sources: Map.unmodifiable(urls),
   );
 }

@@ -15,6 +15,9 @@ import 'schedule_settings_screen.dart';
 import 'schedule_week_view.dart';
 import '../../core/time/taipei.dart';
 import 'schedule_scripts.dart';
+import '../../core/time/campus_date.dart';
+import '../academic_calendar/calendar_providers.dart';
+import '../academic_calendar/calendar_repository.dart';
 export 'schedule_scripts.dart';
 
 class ScheduleScreen extends StatefulWidget {
@@ -202,8 +205,12 @@ class ScheduleView extends StatefulWidget {
     this.onOpenCourse,
     this.onEditCustom,
     this.onAddCustom,
+    this.calendar,
   });
   final ClassSchedule schedule;
+
+  /// Where the week number comes from; the app's calendar by default.
+  final CalendarRepository? calendar;
 
   /// Edit a course added on this device; add one on a Monday-based weekday.
   final void Function(String id)? onEditCustom;
@@ -244,9 +251,18 @@ class _ScheduleViewState extends State<ScheduleView> {
   bool? week;
   static const _weekKey = 'scheduleWeekView';
 
+  /// This week in the school's week table: 「第 8 週」, 「寒一」.
+  CalendarWeek? schoolWeek;
+
   @override
   void initState() {
     super.initState();
+    academicWeek(
+      CampusDate.at(DateTime.now()),
+      repository: widget.calendar,
+    ).then((found) {
+      if (mounted && found != null) setState(() => schoolWeek = found);
+    });
     SharedPreferences.getInstance().then((prefs) {
       final saved = prefs.getBool(_weekKey);
       if (mounted && saved != null && saved != week) {
@@ -274,11 +290,31 @@ class _ScheduleViewState extends State<ScheduleView> {
     final today = now.weekday - 1;
     final minute = now.hour * 60 + now.minute;
     final lessons = lessonsByDay[scheduleWeekdays[selected]]!;
-    final mode = NiuSegmented<bool>(
+    final switcher = NiuSegmented<bool>(
       segments: const [(false, '單日'), (true, '整週')],
       value: week,
       onChanged: _setWeek,
     );
+    final schoolWeek = this.schoolWeek;
+    final mode = schoolWeek == null
+        ? switcher
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              switcher,
+              const SizedBox(height: NiuSpacing.sm),
+              Text(
+                schoolWeek.teaching
+                    ? '第 ${schoolWeek.semester} 學期・${schoolWeek.text}'
+                    : schoolWeek.text,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: NiuColors.of(context).inkSecondary,
+                  fontFeatures: tabularFigures,
+                ),
+              ),
+            ],
+          );
     final children = week
         ? [
             mode,

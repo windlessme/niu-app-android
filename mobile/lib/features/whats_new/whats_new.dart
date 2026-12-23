@@ -17,6 +17,14 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.10.1', [
+      ReleaseNote(
+        Icons.calendar_view_week_rounded,
+        NiuHue.indigo,
+        '課表顯示第幾週',
+        '課表上方會顯示現在是學期的第幾週，寒暑假和預備週也會標出來，週次依學校行事曆。',
+      ),
+    ]),
     ReleaseNotes('1.10.0', [
       ReleaseNote(
         Icons.campaign_rounded,
