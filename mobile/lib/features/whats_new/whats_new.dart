@@ -17,6 +17,20 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('1.11.0', [
+      ReleaseNote(
+        Icons.date_range_rounded,
+        NiuHue.orange,
+        '設定每門課上到第幾週',
+        '有的課第 16 週就結束。到「課表設定 → 上課週數」選 16、17 或 18 週，上完的課不會再出現在課表、小工具和提醒。',
+      ),
+      ReleaseNote(
+        NiuIcons.calendar,
+        NiuHue.red,
+        '學期日期跟著行事曆',
+        '上課提醒和小工具會在第 18 週結束，新學期也會自動換成新的日期。',
+      ),
+    ]),
     ReleaseNotes('1.10.1', [
       ReleaseNote(
         Icons.calendar_view_week_rounded,

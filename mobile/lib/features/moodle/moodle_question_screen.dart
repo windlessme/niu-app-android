@@ -14,64 +14,8 @@ import 'moodle_question_login.dart';
 import 'moodle_question_widgets.dart';
 import 'moodle_questions.dart';
 import 'moodle_repository.dart';
-
-/// Reads and drives one activity page; the school WebView, or a stand-in.
-abstract class MoodleQuestionDriver {
-  /// The page as JSON, or null while it cannot be read.
-  Future<String?> snapshot();
-
-  /// 'invoked', 'changed' or 'invalid' (see [moodleQuestionPerform]).
-  Future<String?> perform(
-    String revision,
-    String actionId,
-    Map<String, List<String>> answers,
-  );
-
-  /// 'staged', 'changed' or 'invalid' (see [moodleQuestionStage]).
-  Future<String?> stage(String revision, Map<String, List<String>> answers);
-  Future<void> focus(String questionId);
-}
-
-class _WebQuestionDriver implements MoodleQuestionDriver {
-  _WebQuestionDriver(this.web);
-  final InAppWebViewController web;
-
-  /// Writing drag-and-drop words waits for Moodle's animations, so these
-  /// resolve a promise, as WebKit's callAsyncJavaScript does on iOS.
-  Future<String?> _call(String body, Map<String, dynamic> arguments) async {
-    final result = await web.callAsyncJavaScript(
-      functionBody: body,
-      arguments: arguments,
-    );
-    if (result?.error case final error?) throw StateError(error);
-    final value = result?.value;
-    return value is String ? value : null;
-  }
-
-  @override
-  Future<String?> snapshot() async {
-    if (await web.isLoading()) return null;
-    final value = await web.evaluateJavascript(source: moodleQuestionSnapshot);
-    return value is String ? value : null;
-  }
-
-  @override
-  Future<String?> perform(
-    String revision,
-    String actionId,
-    Map<String, List<String>> answers,
-  ) => _call(moodleQuestionPerform, {
-    'revision': revision,
-    'actionID': actionId,
-    'answers': answers,
-  });
-  @override
-  Future<String?> stage(String revision, Map<String, List<String>> answers) =>
-      _call(moodleQuestionStage, {'revision': revision, 'answers': answers});
-  @override
-  Future<void> focus(String questionId) =>
-      web.evaluateJavascript(source: moodleQuestionFocus(questionId));
-}
+import 'moodle_question_driver.dart';
+export 'moodle_question_driver.dart';
 
 /// One question activity (測驗、即時問答、選擇、回饋、問卷、調查), as on iOS:
 /// the signed-in school page stays under a native view that is read from its
@@ -609,7 +553,7 @@ class _MoodleQuestionScreenState extends State<MoodleQuestionScreen>
                           ),
                           onWebViewCreated: (controller) {
                             web = controller;
-                            driver = _WebQuestionDriver(controller);
+                            driver = WebQuestionDriver(controller);
                             recovery?.page = WebQuestionLoginPage(controller);
                           },
                           onLoadStop: (_, url) {

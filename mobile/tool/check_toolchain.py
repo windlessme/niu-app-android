@@ -15,6 +15,7 @@ app = (root / "android/app/build.gradle.kts").read_text()
 assert f'minSdk = {versions["androidMinSdk"]}' in app
 assert f'targetSdk = {versions["androidTargetSdk"]}' in app
 assert f'ndkVersion = "{versions["ndk"]}"' in app
-workflow = (root.parent / ".github/workflows/android.yml").read_text()
-assert f"flutter-version: '{versions['flutter']}'" in workflow
+for name in ("android.yml", "device-tests.yml"):
+    workflow = (root.parent / ".github/workflows" / name).read_text()
+    assert f"flutter-version: '{versions['flutter']}'" in workflow, name
 print("Toolchain declarations verified")

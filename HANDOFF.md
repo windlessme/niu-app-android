@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-23。目前版本：**1.10.1+199**。
+給接手的 Claude Code session。最後更新：2026-12-23。目前版本：**1.11.0+200**。
 
 這份只放「現在」需要知道的事。各功能的校方系統細節在 [docs/feature-notes.md](docs/feature-notes.md)，逐版紀錄在 [docs/archive/version-history.md](docs/archive/version-history.md)，架構規則在 [docs/android-flutter-architecture.md](docs/android-flutter-architecture.md)。
 
@@ -17,7 +17,7 @@
 
 在 `mobile/` 底下：
 
-1. `set -o pipefail; bash tool/verify.sh`：校曆同步、工具版本、架構檢查、DOM fixtures、`dart format`、`flutter analyze`、`flutter test`（目前 630 多項）。
+1. `set -o pipefail; bash tool/verify.sh`：校曆同步、工具版本、架構檢查、DOM fixtures、`dart format`、`flutter analyze`、`flutter test`（目前 650 多項）。
 2. commit 到 `main` 並 push。
 3. 使用者看得到的改動，或比較大的調整：`pubspec.yaml` 的 patch 版號和 build number 各加一，發到 Play internal（見下節）。
 
@@ -30,9 +30,9 @@
 - 正式版由使用者在 Play Console 推（Claude 推 production 會被擋，屬正常）。審查中的正式版在 API 也顯示 `completed`，不能拿來判斷已上線，以使用者說的為準。送審後到審核結束前不要再提交新的正式版。
 - 軌道現況：
   - **正式版：1.6.1**（2026-12-21 使用者確認）。1.9.2 以前的版本 SSO 登入都會 403 `UNSUPPORTED_BROWSER`，正式版要盡快升到 1.9.6 以上。
-  - internal：**1.10.1 (199)**（2026-12-23）。
+  - internal：**1.11.0 (200)**（2026-12-23）。
 - 版本說明（使用者 2026-10-05 要求）：internal 只寫**這一版**改了什麼，沒有使用者看得到的改動就寫「內部調整，功能沒有變化」；正式版寫「從上一個正式版到現在的所有改變」，由使用者貼上。**Play 每種語言上限 500 字。**
-- **下一個正式版的說明草稿**（1.6.1 之後的累計改動，約 390 字）：
+- **下一個正式版的說明草稿**（1.6.1 之後的累計改動，約 440 字）：
   ```
   【新功能】
   ・新增「選課試排」：查下學期每門課的時間、教室與學分，排出不衝堂的課表，可以用 QR Code 或連結分享
@@ -41,7 +41,8 @@
   ・新增「停車位申請」：查看機車、汽車車位與申請進度，申請、續約與繳費單直接在 App 開啟（在「小工具」裡）；桌面快捷列也加上停車位
   ・新增 App 公告推播：重要消息與學校系統異動會直接通知，可在通知設定關閉
   ・郵件包裹移到「小工具」
-  ・課表上方顯示學期第幾週
+  ・課表上方顯示學期第幾週，每門課可以設定上到 16、17 或 18 週
+  ・上課提醒和小工具的學期日期會跟著學校行事曆
   ・選課試排可以從照片匯入同學的 QR Code
   【修正與優化】
   ・配合學校系統更新，修正登入顯示 HTTP 403（瀏覽器版本過舊）
@@ -131,7 +132,7 @@
 
 ## 尚未驗證／已知事項
 
-- **2026-12 refactor（1.10.0）只用自動測試驗證過**：登入後分給 M 園區、活動、圖書館、信箱的帳密（`CredentialFanout`）、教務頁面的登入恢復（`PortalSessionBridge`）、隱藏 WebView 的設定統一（`hidden_page.dart`）、示範模式工廠，都需要用真實帳號在實機上走一次：登入 → 課表／成績／畢業門檻 → M 園區 → 活動報名 → 信箱 → 圖書館 → 登出。
+- **2026-12 refactor（1.10.0–1.11.0）只用自動測試驗證過**：登入後分給 M 園區、活動、圖書館、信箱的帳密（`CredentialFanout`）、教務頁面的讀取與登入恢復（`PortalController`、`PortalSessionBridge`）、隱藏 WebView 的設定統一（`hidden_page.dart`）、示範模式工廠，都需要用真實帳號在實機上走一次：登入 → 課表／成績／畢業門檻 → M 園區 → 活動報名 → 信箱 → 圖書館 → 登出。
 - 測驗原生作答（1.0.37）沒在真實測驗上測過，只用 jsdom 和示範模式驗證。
 - 通知、In-App Updates 沒在實機上測過。In-App Updates 要兩個不同 versionCode 的 internal build 才測得出來。
 - 校園信箱的真實帳密登入、驗證碼辨識率、寄信、附件上傳、搬移和刪除；圖書館真實帳密登入；請假節次表頭；課表交換和 iOS 實機互掃：都還沒在實機上測過。
@@ -144,11 +145,8 @@
 1. **用真實帳號驗收 1.10.x**（見上一節第一點），沒問題再考慮推正式版。
 2. **請 Qian 讓 iOS 改讀 api.niu-life.app**：校曆、選課、校園地圖（iOS 的 `renguan.json` 還是舊版），並在 `qian403/NIU-app` 加校曆的鏡像 workflow，或等 iOS 新版普及後停止更新舊路徑。
 3. **網站改讀 api.niu-life.app 的校園地圖**：niu-life-site 的 `scripts/sync-campus-map.mjs` 目前從本 repo 複製。
-4. refactor 還沒做完的部分：
-   - `AcademicPortalScreen`（約 1050 行）的 WebView 輪詢狀態機還在畫面 State 裡，要拆成 controller 需要能在實機上驗收。
-   - `CampusSession` 仍持有畢業門檻與課表快取；`.instance` 還有二十幾處寫死，可以改成可注入。
-   - 其他手寫 `generation`／`loading`／`error` 的畫面可以逐步改用 `AsyncLoader`（目前只有停車位）。
-   - 致謝名單的內建版本還是 Dart 字串，可以改成 asset。
-   - CI 沒有 release job，也沒在 emulator 跑 `integration_test/`。
-5. **平板優化第二階段**：校園信箱、M 園區、請假紀錄改左右分欄；製作 7 吋與 10 吋平板商店截圖。
-6. **校園地圖**：繼續補大樓（產生器在 NIU-Life/data 的 `campus-map/generators/`）、指北針；之後串接校務系統的「教師／教室／班級課表查詢」，在地圖上查教室課表、標示空教室。
+4. **學校系統異常提示**：`/v1/status/school.json` 已經發布，App 還沒有讀。
+5. **校園地圖遠端更新**：App 只用內建地圖，地圖改了仍要發新版。`campus-map/index.json` 有各檔的 SHA-256 可以用來判斷要下載哪些。
+6. **CI 發版**：需要把 upload key 放進 GitHub secrets，要使用者決定；目前在本機建置再用 MCP 上傳。
+7. **平板優化第二階段**：校園信箱、M 園區、請假紀錄改左右分欄；製作 7 吋與 10 吋平板商店截圖。
+8. **校園地圖內容**：繼續補大樓（產生器在 NIU-Life/data 的 `campus-map/generators/`）、指北針；之後串接校務系統的「教師／教室／班級課表查詢」，在地圖上查教室課表、標示空教室。

@@ -19,7 +19,7 @@
 
 | 資料夾 | 內容 |
 |---|---|
-| `session/` | `CampusSession`（ChangeNotifier，登入狀態與帳號範圍的資料）、`SessionCoordinator`（epoch，避免登出後寫回）、`AccountSnapshotStore`、`CredentialFanout`、課表／畢業門檻／校務頁快取 |
+| `session/` | `CampusSession`（ChangeNotifier，登入狀態與帳號範圍的資料）、`SessionCoordinator`（epoch，避免登出後寫回）、`AccountSnapshotStore`、`AccountValueCache`、`CredentialFanout`、課表／畢業門檻／校務頁快取 |
 | `storage/` | `CredentialVault`：裝置安全儲存 |
 | `network/` | `http_client.dart`：唯一建立 Dio 的地方；`school_clients.dart`：學校 API；`public_content.dart`：讀 api.niu-life.app 的公開資料（不帶憑證，失敗退回舊的 GitHub raw） |
 | `platform/` | Flutter ↔ Android 橋接：課表給小工具／提醒、ICS、App 版本、In-App Updates |
@@ -32,10 +32,10 @@
 
 - 檔名：`*_screen.dart` 畫面；`*_models.dart` 資料型別；`*_repository.dart`／`*_service.dart`／`*_client.dart` 連線；`*_presentation.dart` 給畫面用的整理邏輯；`*_widgets.dart` 只在這個功能用的元件；`*_scripts.dart` 注入校方網頁的 JavaScript。
 - **Model 不放在 screen 檔裡**，其他檔案要用 model 時不必引用整個畫面。
-- **示範模式**：每個功能把示範實作放在自己的 `*_demo.dart`（例如 `postal_demo.dart` 的 `DemoPostalService`），並在同一個檔案提供選擇實作的工廠（`postalServiceFor(session)`、`eventActionsFor`、`libraryRepositoryFor`），畫面不自己判斷 `isDemo`；M 園區用 `MoodleRepository.isDemo`，不做型別判斷。共用的示範資料在 `core/demo/`。
+- **示範模式**：每個功能把示範實作放在自己的 `*_demo.dart`（例如 `postal_demo.dart` 的 `DemoPostalService`），並在同一個檔案提供選擇實作的工廠（`postalServiceFor(session)`、`eventActionsFor`、`libraryRepositoryFor`）。選擇實作不寫在畫面裡；畫面只在行為真的不同時才看 `isDemo`（例如不開啟學校網頁、教學評量的示範清單）。M 園區用 `MoodleRepository.isDemo`，不做型別判斷。共用的示範資料在 `core/demo/`。
 - 只有「其他校園服務」從首頁服務格進入，名稱、圖示、顏色集中在 `features/tools/campus_services.dart`。
 - 點名（M 園區的出席外掛）在 `features/moodle/attendance/`。
-- `features/academic_portal/` 是校務系統（acade）的 WebView 畫面，成績、課表、畢業門檻、在學證明、請假、活動都透過它讀資料。怎麼進入頁面（SSO GUID 橋接、沿用教務 session、自有登入的網站重新登入）在 `portal_session_bridge.dart`，畫面只負責輪詢與顯示。
+- `features/academic_portal/` 是校務系統（acade）的 WebView 畫面，成績、課表、畢業門檻、在學證明、請假、活動都透過它讀資料。`portal_controller.dart` 負責導覽、輪詢、逾時、登入恢復與快取，不碰 widget，透過 `PortalWeb` 介面操作網頁，測試用假網頁驅動；怎麼進入頁面在 `portal_session_bridge.dart`；`academic_portal_screen.dart` 只負責顯示。
 - **注入校方網頁的 JavaScript 一律放在 `*_scripts.dart`**；`tool/` 的 DOM fixture 檢查直接讀這些檔案。
 
 ### 測試
@@ -53,6 +53,7 @@ Riverpod 只管理校曆資料來源（`features/academic_calendar/calendar_prov
 | HTTP client | `niuHttp(HttpProfile.x)`（`core/network/http_client.dart`） | `check_architecture.py` 拒絕其他地方的 `Dio(` |
 | 台北時間 | `taipeiWallClock`／`taipeiInstant`（`core/time/taipei.dart`） | 拒絕手寫 `Duration(hours: 8)` |
 | 帳號範圍的快取（多個頁面快照） | `AccountSnapshotStore` | 綁帳號、版本號、損壞即當作沒有、一次一筆寫入、登出等待寫入完成 |
+| 帳號範圍、留在記憶體的單一值（課表、畢業門檻） | `AccountValueCache<T>` | 一次一筆寫入；較慢的讀取不會蓋掉較新的寫入 |
 | 帳號範圍的單一 vault 值 | `session.writeForAccount`／`readForAccount` | 登出會等待進行中的寫入；別的帳號或損壞的內容讀成 null |
 | vault key | 直接用新名稱 | 登出清掉 `niu.session.` 底下全部（只留 `pendingCleanup`），不必登記；key 名稱不能含 password |
 | 登入後要用學校密碼登入的服務 | `CredentialFanout.register`（在 `app/service_sign_ins.dart`） | 登入畫面不 import 各服務 |
@@ -60,6 +61,8 @@ Riverpod 只管理校曆資料來源（`features/academic_calendar/calendar_prov
 | 畫面的載入／錯誤／重新整理 | `AsyncLoader<T>` ＋ `NiuAsyncBuilder<T>`（`shared/async_loader.dart`） | 失敗時保留上次的資料，只有最新一次載入會回報 |
 | 確認對話框 | `confirmNiuAction`（`shared/niu_links.dart`） | 刪除類用 `destructive: true` |
 | 課表格子 | `ScheduleCell.parse`、`schoolWeekdays` | |
+| 「這一週」的課表 | `ClassSchedule.forWeek(日期, weeks:, custom:)`（`course_weeks.dart`） | 去掉已上完的課、放進自訂課程；首頁、課表、小工具、提醒、空堂比對都用它 |
+| 學期日期 | `TimetableTerm.of`、`SemesterDates.resolve`（`semester_dates.dart`） | 依課表抓取的時間決定學期，不看今天 |
 | 原生 channel | Dart 端常數（例如 `ScheduleGateway.noticeKinds`） | `test/core/platform/channel_contract_test.dart` 讀 Kotlin 原始碼比對 |
 
 ## 登入與資料界線
@@ -113,6 +116,8 @@ Riverpod 只管理校曆資料來源（`features/academic_calendar/calendar_prov
 `integration_test/leave_application_dom_test.dart` 使用合成資料。
 真實假單送出、附件保存、各假別完整規則仍需帳號／裝置驗收，不在自動測試中執行。
 
+模擬器測試（`integration_test/`）由 `.github/workflows/device-tests.yml` 每週執行一次，也可以手動觸發。
+
 `mobile/tool/verify.sh` 執行資料同步、工具版本、DOM fixtures、格式、分析與 Flutter 測試。自動化測試使用合成資料，不送出實際校務操作。
 
 - [在學證明裝置驗收](registration-device-checks.md)
@@ -123,3 +128,12 @@ Riverpod 只管理校曆資料來源（`features/academic_calendar/calendar_prov
 建置工具是 AGP 9.1.1／Gradle 9.3.1／Kotlin 2.4.0（以 `toolchain.json` 為準）。InAppWebView 的 Android 套件仍用舊的 `proguard-android.txt`，所以 `gradle.properties` 設了 `android.r8.proguardAndroidTxt.disallowed=false`，套件更新後拿掉。Flutter 支援的 AGP 最高到 9.2。
 
 實際校方登入、門禁、點名、報名與文件儲存需要帳號及裝置驗收；fixture 通過不代表已完成端到端驗證。
+
+## 刻意保留的做法
+
+2026-12 重構檢視後決定不改的，不是漏掉：
+
+- 信箱、郵件包裹、館藏、設備預約、圖書館條碼、M 園區登入與測驗的畫面有多階段流程（分頁、送出、倒數、重新登入），不是單純的「載入一次」，所以不用 `AsyncLoader`。
+- 只載入一次的頁面用 `FutureBuilder` 即可。
+- `leave_application_screen.dart`、`calendar_screen.dart`、`moodle_question_screen.dart` 各自只有一個 State，內容彼此相關，拆檔只會讓狀態到處傳。
+- `CampusSession.instance` 只當作預設值（`widget.session ?? CampusSession.instance`）；新畫面要保留 `session` 參數。

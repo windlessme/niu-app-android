@@ -15,7 +15,7 @@
 
 - 原生端 `CampusNotifications.kt` 負責單次通知：Flutter 每次把同一類的通知整批取代，排一個不精確的 AlarmManager 鬧鐘；送出時已遲到超過 6 小時的就丟掉。開機或 App 更新後會恢復排程；登出時，`ScheduleStore.clear` 會一起清掉。
 - 什麼時候重新排程：App 啟動或還原 session、登入、課表快取更新時（`app_bootstrap.dart` 的 `_syncNotifications`）、切換開關、按「立即更新通知」。**沒有背景輪詢**，這點和 iOS 一樣。
-- 上課提醒如果沒有手動設過學期日期，會用行事曆 `semesters` 欄位裡的 `classesStartDate` 到 `endDate`（`CalendarSnapshot.semesters`）。
+- 學期日期（1.11.0）：預設是行事曆的開課日到第 18 週最後一天（以前到 1/31、7/31，寒暑假還會提醒）。使用者自己選的日期會保留到那個學期結束，再自動換成新學期。以前日期存進手機後就不再更新，下學期小工具和提醒會停掉。
 - 上課提醒開關已經從課表選項移走；課表選項現在只剩「學期日期」和「匯出到行事曆」，並且會讀出裝置上已存的學期日期。
 - 通知點下去的深層連結：新增 `niulife://moodle`、`niulife://calendar`，寫在 `lib/app/deep_links.dart`。
 - iOS 的 Live Activities 和遠端即時動態沒做，Android 沒有對應功能。
@@ -230,6 +230,14 @@
 - **模擬器每次開機都回到舊快照**：用 `-no-snapshot-save` 啟動，所以先前裝的 App 不會保留，開機後是快照裡的 1.0.1，截圖前一定要先 `adb install -r` 最新 APK（`smoke_android.py` 不加 `--no-install` 會自動安裝）。
 - 這台模擬器的快照帶著 `wm density 210`（畫面像兩倍大的平板），每次開機都會回到 210。檢查版面前先 `adb shell wm density reset` 回 420（真實手機的大小）。`smoke_android.py` 在兩種密度都跑過。
 - 課表頁上方的「單日／整週」切換存在 SharedPreferences 的 `scheduleWeekView`。
+
+## 上課週數（1.11.0）
+
+- 學校採 16＋2 週，最後兩週上不上由每位老師決定，課表和選課資料都沒有這項資訊，所以由使用者設定。入口：課表設定 → 上課週數、整週課表點課程的面板。
+- `CourseWeekStore`（`course_weeks.dart`）存在 SharedPreferences `courseWeeks.byAccount.v1`，依帳號分開、只記一個學期（`115-1`），用「課名＋老師」認課程。登出後保留，和自訂課程一樣。
+- 週數換日期查行事曆的逐週表，每週到星期六。設 18 週等於跟著學期結束。
+- 原生端沒有改：Dart 給學校課程也帶上 `lastDay`，Kotlin 本來就會照它停止。匯出 ICS 也照各課的 `lastDay`。
+- 課表交換的格式沒有改，不分享週數；iOS 還沒有這個功能。
 
 ## 公告（1.0.12）
 
