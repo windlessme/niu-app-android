@@ -17,11 +17,11 @@ class EventCookieStore {
     session.registerCleanup(cleanup);
     work = () async {
       final elapsed = Stopwatch()..start();
-      final raw = await session.vault.read('eventSession').timeout(_timeout);
+      final saved = await session
+          .readForAccount('eventSession')
+          .timeout(_timeout);
       session.coordinator.requireCurrent(epoch);
-      if (raw == null || raw.isEmpty) return;
-      final saved = jsonDecode(raw) as Map<String, dynamic>;
-      if (saved['account'] != session.account) return;
+      if (saved == null || saved['cookies'] is! List) return;
       final manager = CookieManager.instance();
       final existing = await manager.getCookies(url: _url).timeout(_timeout);
       session.coordinator.requireCurrent(epoch);
@@ -71,11 +71,15 @@ class EventCookieStore {
           .getCookies(url: _url)
           .timeout(_timeout);
       session.coordinator.requireCurrent(epoch);
-      await session.vault
-          .write(
+      final owner = session.account;
+      if (owner == null) return;
+      await session
+          .writeForAccount(
+            epoch,
+            owner,
             'eventSession',
             jsonEncode({
-              'account': session.account,
+              'account': owner,
               'cookies': cookies
                   .where(usableEventCookie)
                   .map((c) => c.toMap())

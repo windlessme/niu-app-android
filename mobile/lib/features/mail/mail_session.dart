@@ -47,16 +47,8 @@ class MailSession {
     final account = _account;
     if (!owner.hasLocalAccount || account == null) return null;
     final epoch = owner.coordinator.epoch;
-    final raw = await owner.vault.read(key);
-    _guard(epoch, account);
-    if (raw == null || raw.isEmpty) return null;
-    final Map data;
-    try {
-      data = jsonDecode(raw) as Map;
-    } catch (_) {
-      return null;
-    }
-    if (data['account'] != account || data['cookies'] is! Map) return null;
+    final data = await owner.readForAccount(key);
+    if (data == null || data['cookies'] is! Map) return null;
     final web = client({
       for (final e in (data['cookies'] as Map).entries)
         '${e.key}': '${e.value}',

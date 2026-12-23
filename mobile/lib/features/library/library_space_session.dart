@@ -25,16 +25,8 @@ class LibrarySpaceSession {
     final account = owner.account;
     if (!owner.hasLocalAccount || account == null) return null;
     final epoch = owner.coordinator.epoch;
-    final raw = await owner.vault.read(key);
-    _guard(epoch, account);
-    if (raw == null || raw.isEmpty) return null;
-    final Map data;
-    try {
-      data = jsonDecode(raw) as Map;
-    } catch (_) {
-      return null;
-    }
-    if (data['account'] != account || data['session'] is! String) return null;
+    final data = await owner.readForAccount(key);
+    if (data == null || data['session'] is! String) return null;
     final web = client()..session = data['session'] as String;
     try {
       final signedIn = await web.page();

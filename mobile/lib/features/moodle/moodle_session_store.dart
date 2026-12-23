@@ -30,7 +30,9 @@ class MoodleSessionStore {
         } catch (_) {}
       }
       guard(epoch, session.account);
-      await owner.vault.write(
+      await owner.writeForAccount(
+        epoch,
+        owner.account!,
         'moodleSession',
         jsonEncode({
           'account': session.account.toLowerCase(),
@@ -50,11 +52,9 @@ class MoodleSessionStore {
     if (owner.isDemo) return DemoMoodleRepository()..bindSession(owner);
     final account = owner.account!;
     final epoch = owner.coordinator.epoch;
-    final raw = await owner.vault.read('moodleSession');
+    final data = await owner.readForAccount('moodleSession');
     guard(epoch, account);
-    if (raw == null || raw.isEmpty) return null;
-    final data = object(jsonDecode(raw));
-    if (data['account'] != account.toLowerCase()) return null;
+    if (data == null) return null;
     final token = data['token'];
     if (token is! String || token.isEmpty) return null;
     final site = object(

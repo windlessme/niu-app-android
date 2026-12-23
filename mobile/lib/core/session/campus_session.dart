@@ -103,6 +103,30 @@ class CampusSession extends ChangeNotifier {
     guard();
   }
 
+  /// The JSON envelope [writeForAccount] saved under [key] for the current
+  /// account: null when missing, damaged or another account's. Throws
+  /// [SessionChanged] when the session moved on while it was read.
+  Future<Map<String, dynamic>?> readForAccount(String key) async {
+    final owner = account;
+    if (!hasLocalAccount || owner == null) return null;
+    final epoch = coordinator.epoch;
+    final raw = await vault.read(key);
+    coordinator.requireCurrent(epoch);
+    if (account != owner) throw SessionChanged();
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final data = jsonDecode(raw);
+      if (data is! Map<String, dynamic>) return null;
+      final saved = data['account'];
+      if (saved is! String || saved.toLowerCase() != owner.toLowerCase()) {
+        return null;
+      }
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
   void registerCleanup(Future<void> Function() callback) =>
       _cleanup.add(callback);
   void unregisterCleanup(Future<void> Function() callback) =>
