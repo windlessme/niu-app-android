@@ -28,7 +28,7 @@ class ReleaseNotes {
         Icons.home_rounded,
         NiuHue.orange,
         '首頁更好用',
-        '下一堂課放到最大，連堂的課合併成一筆。點名、入館碼和信箱就在課表下方，常用服務不用往下滑。',
+        '下一堂課放到最大，連堂的課合併成一筆。每天要用的點名放大在課表下方，旁邊就是圖書館入館碼。',
       ),
       ReleaseNote(
         Icons.view_agenda_rounded,

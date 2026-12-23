@@ -428,7 +428,8 @@ class _CourseBlock extends StatelessWidget {
   }
 }
 
-/// What students open in a hurry: check in, the library gate, mail.
+/// Check-in is what every student opens every day, so it takes the row; the
+/// library's gate code sits beside it, smaller.
 class _QuickActions extends StatelessWidget {
   const _QuickActions();
   @override
@@ -437,58 +438,84 @@ class _QuickActions extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     const outer = Radius.circular(NiuRadius.sheet);
     const inner = Radius.circular(NiuRadius.sm);
-    const actions = [
-      ('點名', 'M 園區快速點名，掃描課堂 QR Code 簽到', NiuIcons.attendance, '/attendance'),
-      ('入館碼', '圖書館入館 QR Code', NiuIcons.library, '/library'),
-      ('信箱', '校園信箱', Icons.mail_rounded, '/mail'),
-    ];
+    Widget action({
+      required String hint,
+      required String route,
+      required Color color,
+      required BorderRadius shape,
+      required Widget child,
+    }) => Semantics(
+      button: true,
+      label: hint,
+      excludeSemantics: true,
+      onTap: () => context.push(route),
+      child: Material(
+        color: color,
+        borderRadius: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push(route),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: NiuSpacing.md,
+              vertical: NiuSpacing.lg,
+            ),
+            child: child,
+          ),
+        ),
+      ),
+    );
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (i, (label, hint, icon, route)) in actions.indexed) ...[
-            if (i > 0) const SizedBox(width: NiuSpacing.joined),
-            Expanded(
-              // Check-in is the one with a deadline.
-              flex: i == 0 ? 4 : 3,
-              child: Semantics(
-                button: true,
-                label: hint,
-                excludeSemantics: true,
-                onTap: () => context.push(route),
-                child: Material(
-                  color: i == 0 ? colors.accent : colors.surface,
-                  borderRadius: BorderRadius.horizontal(
-                    left: i == 0 ? outer : inner,
-                    right: i == actions.length - 1 ? outer : inner,
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () => context.push(route),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      child: Column(
-                        children: [
-                          Icon(
-                            icon,
-                            size: 26,
-                            color: i == 0 ? colors.onAccent : colors.accent,
-                          ),
-                          const SizedBox(height: NiuSpacing.xs),
-                          Text(
-                            label,
-                            style: text.titleSmall?.copyWith(
-                              color: i == 0 ? colors.onAccent : colors.ink,
-                            ),
-                          ),
-                        ],
+          Expanded(
+            flex: 5,
+            child: action(
+              hint: 'M 園區快速點名，掃描課堂 QR Code 簽到',
+              route: '/attendance',
+              color: colors.accent,
+              shape: const BorderRadius.horizontal(left: outer, right: inner),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(NiuIcons.attendance, size: 32, color: colors.onAccent),
+                  const SizedBox(width: NiuSpacing.md),
+                  Flexible(
+                    child: Text(
+                      '點名',
+                      style: text.headlineSmall?.copyWith(
+                        color: colors.onAccent,
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
-          ],
+          ),
+          const SizedBox(width: NiuSpacing.joined),
+          Expanded(
+            flex: 2,
+            child: action(
+              hint: '圖書館入館 QR Code',
+              route: '/library',
+              color: colors.surface,
+              shape: const BorderRadius.horizontal(left: inner, right: outer),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(NiuIcons.library, size: 24, color: colors.accent),
+                  const SizedBox(height: NiuSpacing.xs),
+                  Text(
+                    '入館碼',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

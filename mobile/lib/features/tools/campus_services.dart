@@ -164,7 +164,6 @@ abstract final class CampusServices {
 
   static const toolbox = [postal, parking, catalog, campusMap, lunch];
 
-  /// Mail and the library's gate code sit above these on home.
   static const home = [
     coursePlanner,
     scheduleExchange,
@@ -173,6 +172,7 @@ abstract final class CampusServices {
     calendar,
     graduation,
     leave,
+    mail,
     events,
     registration,
     scholarships,
