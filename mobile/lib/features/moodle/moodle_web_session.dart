@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'moodle_repository.dart';
+import '../../core/web/hidden_page.dart';
 
 /// Loads one M 園區 page in a hidden WebView, first signing the shared
 /// WebView cookie store into the website with Moodle's one-time auto-login
@@ -58,21 +59,8 @@ class MoodleWebSession {
 
     view = HeadlessInAppWebView(
       initialUrlRequest: URLRequest(url: WebUri('$entry')),
-      initialSettings: InAppWebViewSettings(
-        incognito: false,
-        sharedCookiesEnabled: true,
-        javaScriptEnabled: true,
-        useShouldOverrideUrlLoading: true,
-        allowFileAccess: false,
-        allowContentAccess: false,
-        supportMultipleWindows: false,
-      ),
-      shouldOverrideUrlLoading: (_, action) async {
-        final uri = Uri.tryParse('${action.request.url}');
-        return uri != null && _allowed(uri)
-            ? NavigationActionPolicy.ALLOW
-            : NavigationActionPolicy.CANCEL;
-      },
+      initialSettings: hiddenPageSettings(),
+      shouldOverrideUrlLoading: allowOnly(_allowed),
       onLoadStop: (web, url) async {
         if (result.isCompleted || url == null) return;
         final uri = Uri.parse('$url');
@@ -100,7 +88,7 @@ class MoodleWebSession {
       },
     );
     try {
-      await view.run().timeout(const Duration(seconds: 5));
+      await startHiddenPage(view);
       final html = await result.future.timeout(
         const Duration(seconds: 25),
         onTimeout: () => throw const FormatException('M 園區網站回應逾時'),

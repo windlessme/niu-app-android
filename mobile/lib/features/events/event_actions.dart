@@ -5,6 +5,7 @@ import '../../core/session/campus_session.dart';
 import 'event_login_service.dart';
 import 'event_portal.dart';
 import 'event_models.dart';
+import '../../core/web/hidden_page.dart';
 export 'event_scripts.dart';
 
 /// Outcome of one register / save / cancel request.
@@ -321,22 +322,9 @@ class _EventPage {
     page._load = Completer<Uri>();
     page.view = HeadlessInAppWebView(
       initialUrlRequest: URLRequest(url: WebUri('$entry')),
-      initialSettings: InAppWebViewSettings(
-        incognito: false,
-        sharedCookiesEnabled: true,
-        javaScriptEnabled: true,
-        useShouldOverrideUrlLoading: true,
-        allowFileAccess: false,
-        allowContentAccess: false,
-        supportMultipleWindows: false,
-      ),
+      initialSettings: hiddenPageSettings(),
       onWebViewCreated: (controller) => page.web = controller,
-      shouldOverrideUrlLoading: (_, action) async {
-        final uri = Uri.tryParse('${action.request.url}');
-        return uri != null && isEventUri(uri)
-            ? NavigationActionPolicy.ALLOW
-            : NavigationActionPolicy.CANCEL;
-      },
+      shouldOverrideUrlLoading: allowOnly(isEventUri),
       onLoadStop: (_, url) {
         final load = page._load;
         if (url != null && load != null && !load.isCompleted) {
@@ -366,7 +354,7 @@ class _EventPage {
         );
       },
     );
-    await page.view!.run().timeout(const Duration(seconds: 5));
+    await startHiddenPage(page.view!);
     try {
       final url = await page._load!.future.timeout(const Duration(seconds: 20));
       session.coordinator.requireCurrent(page.epoch);

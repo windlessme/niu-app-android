@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import 'school_clients.dart';
+import '../web/hidden_page.dart';
 
 /// One API request as the school's own page would send it.
 typedef BrowserRequest = ({
@@ -37,7 +38,7 @@ Future<({int status, String body})> browserFetch(BrowserRequest request) async {
   final loaded = Completer<InAppWebViewController>();
   final page = HeadlessInAppWebView(
     initialUrlRequest: URLRequest(url: WebUri('$origin/SSO/')),
-    initialSettings: InAppWebViewSettings(javaScriptEnabled: true),
+    initialSettings: hiddenPageSettings(checkNavigation: false),
     onLoadStop: (controller, _) {
       if (!loaded.isCompleted) loaded.complete(controller);
     },
@@ -48,7 +49,7 @@ Future<({int status, String body})> browserFetch(BrowserRequest request) async {
     },
   );
   try {
-    await page.run();
+    await startHiddenPage(page);
     final controller = await loaded.future.timeout(const Duration(seconds: 20));
     final result = await controller
         .callAsyncJavaScript(

@@ -6,6 +6,7 @@ import '../../core/session/campus_session.dart';
 import 'remember_school_login.dart';
 import 'school_login_capture.dart';
 import 'school_login_engine.dart';
+import '../../core/web/hidden_page.dart';
 
 /// One bounded, read-only authentication recovery per account session.
 class SchoolReauthorization {
@@ -70,18 +71,8 @@ class SchoolReauthorization {
       );
       view = HeadlessInAppWebView(
         initialUrlRequest: URLRequest(url: WebUri('$schoolLoginUri')),
-        initialSettings: InAppWebViewSettings(
-          javaScriptEnabled: true,
-          sharedCookiesEnabled: true,
-          useShouldOverrideUrlLoading: true,
-          allowFileAccess: false,
-        ),
-        shouldOverrideUrlLoading: (_, action) async {
-          if (!isSchoolLoginOrigin(Uri.tryParse('${action.request.url}'))) {
-            return NavigationActionPolicy.CANCEL;
-          }
-          return NavigationActionPolicy.ALLOW;
-        },
+        initialSettings: hiddenPageSettings(),
+        shouldOverrideUrlLoading: allowOnly(isSchoolLoginOrigin),
         onWebViewCreated: active.attach,
         onLoadStart: (_, _) => active.pageStarted(),
         onLoadStop: (_, _) => active.tick(),
@@ -89,7 +80,7 @@ class SchoolReauthorization {
           if (request.isForMainFrame == true) active.cancel();
         },
       );
-      await view!.run().timeout(const Duration(seconds: 5));
+      await startHiddenPage(view!);
       final outcome = await active.outcome;
       guard();
       if (outcome is! SchoolLoginSucceeded) return false;

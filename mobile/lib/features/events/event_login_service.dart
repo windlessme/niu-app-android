@@ -5,6 +5,7 @@ import '../../core/session/campus_session.dart';
 import '../../core/session/session_coordinator.dart';
 import '../../core/web/event_cookie_store.dart';
 import 'event_scripts.dart';
+import '../../core/web/hidden_page.dart';
 export 'event_scripts.dart';
 
 final eventListUri = Uri.https('ccsys.niu.edu.tw', '/MvcTeam/Act');
@@ -100,15 +101,7 @@ class EventLoginService {
       if (result.isCompleted || closed) return false;
       headless = HeadlessInAppWebView(
         initialUrlRequest: URLRequest(url: WebUri(eventLoginUri.toString())),
-        initialSettings: InAppWebViewSettings(
-          incognito: false,
-          sharedCookiesEnabled: true,
-          javaScriptEnabled: true,
-          useShouldOverrideUrlLoading: true,
-          allowFileAccess: false,
-          allowContentAccess: false,
-          supportMultipleWindows: false,
-        ),
+        initialSettings: hiddenPageSettings(),
         shouldOverrideUrlLoading: (_, action) async {
           final uri = Uri.tryParse(action.request.url?.toString() ?? '');
           if (closed || uri == null || !isEventUri(uri)) {
@@ -167,7 +160,7 @@ class EventLoginService {
           if (request.isForMainFrame == true) finish(false);
         },
       );
-      await headless.run().timeout(const Duration(seconds: 5));
+      await startHiddenPage(headless);
       final success = await result.future;
       session.coordinator.requireCurrent(epoch);
       return success;
