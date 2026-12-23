@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:niu_mobile/core/demo/demo_account.dart';
 import 'package:niu_mobile/app/auth_gate.dart';
 import 'package:niu_mobile/core/session/campus_session.dart';
 import 'package:niu_mobile/features/authentication/login_screen.dart';
@@ -40,10 +41,12 @@ void main() {
   testWidgets('the gate\'s own sign-in finishes before the content shows', (
     tester,
   ) async {
+    debugDemoPassword = 'test-only';
+    addTearDown(() => debugDemoPassword = null);
     await pumpGate(tester);
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'niulifedemo');
-    await tester.enterText(fields.at(1), 'x9Ru-ZeuT-pXnq');
+    await tester.enterText(fields.at(1), 'test-only');
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, '登入'));
     await tester.pumpAndSettle();
