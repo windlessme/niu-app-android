@@ -63,20 +63,22 @@ flutter build apk --debug
 
 ```text
 mobile/                Flutter App、Android 原生端、測試與開發工具
-calendar-data/         公開學年度行事曆資料、schema 與驗證腳本
-app-content/           App 從 GitHub 讀取的公開內容（致謝名單、公告）
+calendar-data/         學年度行事曆（NIU-Life/data 的鏡像，供舊版 App 與內建資料）
+course-data/           選課試排課程資料（NIU-Life/data 的鏡像）
+app-content/           致謝名單；公告與校園地圖是 NIU-Life/data 的鏡像
 docs/                  架構、設計與資料研究文件
 .github/workflows/     Android CI
 ```
 
-App 不依賴任何私人後端：校務功能直接連線學校系統，公開內容（`app-content/`、校曆）則透過 GitHub Raw 讀取。Android applicationId 為 `me.windless.niulife`。
+App 不依賴任何私人後端：校務功能直接連線學校系統；校曆、選課、公告、校園地圖等兩個平台共用的公開資料放在 [NIU-Life/data](https://github.com/NIU-Life/data)，發布在 `https://api.niu-life.app`。Android applicationId 為 `me.windless.niulife`。
 
 ## 文件
 
 - [架構與維護](docs/android-flutter-architecture.md)
 - [校務登入頁來源與測試](docs/sso-login-capture-findings.md)
 - [在學證明裝置驗收](docs/registration-device-checks.md)
-- [校曆資料格式與更新流程](calendar-data/README.md)
+- [共用資料（校曆、選課、公告、校園地圖）](https://github.com/NIU-Life/data)
+- [各功能技術筆記](docs/feature-notes.md)
 - [交接紀錄](HANDOFF.md)、[歷史紀錄](docs/archive/README.md)
 
 ## 參與貢獻

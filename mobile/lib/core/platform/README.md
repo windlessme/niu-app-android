@@ -1,8 +1,30 @@
-# Android schedule integration
+# Android platform channels
 
-`ScheduleGateway` uses `niulife/schedule`; there are no Flutter package dependencies.
-`exportScheduleIcs(snapshot)` produces the calendar string for `shareCalendar`.
-Native FileProvider uses AndroidX Core 1.16.0 (declared in app Gradle).
+Every channel is a hand-written pair of Dart and Kotlin code.
+`test/core/platform/channel_contract_test.dart` reads the Kotlin sources and fails
+when a Dart channel is not registered on Android or the notification kinds/links
+differ.
+
+| Channel | Dart | Kotlin | Methods |
+|---|---|---|---|
+| `niulife/schedule` | `ScheduleGateway` (this folder) | `ScheduleChannel.kt` | `saveSnapshot`, `clear`, `setReminders`, `setClassNow`, `reminderStatus`, `widgetsInUse`, `saveCalendar`, `setNotifications`, `requestNotificationPermission`, `shareCalendar` |
+| `niulife/app` | `AppVersion`, `schoolLocationPrompt` | `MainActivity.kt` | `version`, `requestLocation` |
+| `niulife/files` | `DownloadedFiles` | `MainActivity.kt` → `DownloadedFiles.kt` | `open` |
+| `niulife/registration` | `CertificateService` | `RegistrationDocuments.kt` | `viewPdf`, `savePdf` |
+| `niulife/wallpaper` | `WallpaperGateway` | `ScheduleWallpaper.kt` | set or save a wallpaper |
+
+Errors from `niulife/schedule` come back as `schedule_error` with the
+exception message. `exportScheduleIcs(snapshot)` produces the calendar string
+for `shareCalendar`. Native FileProvider uses AndroidX Core (version in app Gradle).
+
+## Campus notifications
+
+`setNotifications(kind, items)` replaces every pending notification of one
+kind. Android accepts the kinds `assignments`, `calendar`, `events`, at most 50
+items, and only the links `niulife://moodle|calendar|schedule|events`; one bad
+item rejects the whole call. `ScheduleGateway` therefore drops invalid items
+and keeps the earliest 50 before sending (`noticeKinds`, `noticeLinks`,
+`maxNotices`).
 
 ## Snapshot v1
 
@@ -62,13 +84,16 @@ Only one next-class inexact alarm is pending; its receiver posts then schedules
 the next occurrence. Reboot/package update/time change restores from preferences.
 No exact-alarm, calendar-write, or storage permission is requested. Android Doze,
 force-stop and OEM power controls can delay/suppress reminders; expired alarms
-over one hour late are skipped. There is **no remote push backend or server-side
-delivery**. These are local weekly class reminders, not campus push alerts.
+over one hour late are skipped. These are local weekly class reminders; app
+announcements arrive separately as FCM topic pushes (see
+`features/notifications/push_topics.dart`).
 
 ## Verification
 
 `flutter test test/core/platform/schedule_ics_test.dart` covers semester boundaries,
 Taipei-to-UTC midnight rollover, recurrence, RFC escaping/UTF-8 folding and UIDs.
+Kotlin JVM tests (`android/app/src/test/`, `./gradlew :app:testDebugUnitTest`,
+run in CI) cover snapshot parsing, per-day blocks and custom course end dates.
 The coordinated Android build/device pass should verify widget add/resize, cold
 and warm shortcuts, notification permission deny/grant, reboot restore, share
-chooser URI read grants, and logout clearing. No APK build is run by this agent.
+chooser URI read grants, and logout clearing. 
