@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 
 /// Google Play review account. It never reaches the school: signing in with
 /// it switches the app to built-in sample data and simulated submissions.
@@ -14,6 +15,12 @@ const _demoPasswordSha256 =
 /// signed-in student, without demo-mode notices. Never set for releases.
 const storeScreenshots = bool.fromEnvironment('NIU_STORE_SCREENSHOTS');
 
+/// Stands in for the review password in tests, which must not contain it.
+@visibleForTesting
+String? debugDemoPassword;
+
 bool isDemoLogin(String account, String password) =>
     account.trim().toLowerCase() == demoAccount &&
-    sha256.convert(utf8.encode(password)).toString() == _demoPasswordSha256;
+    (password == debugDemoPassword ||
+        sha256.convert(utf8.encode(password)).toString() ==
+            _demoPasswordSha256);

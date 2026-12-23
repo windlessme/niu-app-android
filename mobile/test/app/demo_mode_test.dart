@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -26,12 +27,25 @@ import 'package:niu_mobile/features/schedule/schedule_models.dart';
 import '../support/fakes.dart';
 
 void main() {
+  setUp(() => debugDemoPassword = 'test-only');
+  tearDown(() => debugDemoPassword = null);
+
   test('only the exact review credentials enter the demo', () {
-    expect(isDemoLogin('niulifedemo', 'x9Ru-ZeuT-pXnq'), isTrue);
-    expect(isDemoLogin(' NIULIFEDEMO ', 'x9Ru-ZeuT-pXnq'), isTrue);
-    expect(isDemoLogin('niulifedemo', 'x9ru-zeut-pxnq'), isFalse);
-    expect(isDemoLogin('b1234567', 'x9Ru-ZeuT-pXnq'), isFalse);
+    expect(isDemoLogin('niulifedemo', 'test-only'), isTrue);
+    expect(isDemoLogin(' NIULIFEDEMO ', 'test-only'), isTrue);
+    expect(isDemoLogin('niulifedemo', 'test-other'), isFalse);
+    expect(isDemoLogin('b1234567', 'test-only'), isFalse);
+    debugDemoPassword = null;
+    expect(isDemoLogin('niulifedemo', 'test-only'), isFalse);
   });
+
+  // The password is never in the repository; whoever holds it can check that
+  // the shipped hash still matches.
+  final review = Platform.environment['NIU_DEMO_PASSWORD'];
+  test('the shipped hash accepts the review password', () {
+    debugDemoPassword = null;
+    expect(isDemoLogin('niulifedemo', review!), isTrue);
+  }, skip: review == null ? 'NIU_DEMO_PASSWORD is not set' : false);
 
   test(
     'demo session survives restart without the school and clears on logout',
@@ -73,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), 'niulifedemo');
-    await tester.enterText(fields.at(1), 'x9Ru-ZeuT-pXnq');
+    await tester.enterText(fields.at(1), 'test-only');
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, '登入'));
     // The app leaves the login page on success; this test stays on it.
