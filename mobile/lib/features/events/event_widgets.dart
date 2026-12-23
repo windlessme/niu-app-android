@@ -129,6 +129,10 @@ class EventListCard extends StatelessWidget {
             (NiuIcons.time, shortEventTime(event.time)),
             (NiuIcons.location, event.location),
             (NiuIcons.person, event.people),
+            (
+              Icons.verified_rounded,
+              event.credits.map((c) => c.label).join('、'),
+            ),
           ])
             if (fact.$2.trim().isNotEmpty)
               Padding(

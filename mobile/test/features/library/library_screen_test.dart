@@ -114,7 +114,8 @@ void main() {
     await tester.pump();
     repo.requests.single.completeError(const LibraryLoginRequired());
     await tester.pumpAndSettle();
-    expect(find.textContaining('登入狀態已過期'), findsOneWidget);
+    expect(find.textContaining('學校登入已過期'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '重新登入'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets(
@@ -195,4 +196,79 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
+
+  group('an expired school login', () {
+    testWidgets('is renewed on the page and the code shows', (tester) async {
+      final repo = FakeLibrary();
+      final renewal = Completer<bool>();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NiuTheme.light,
+          home: LibraryScreen(
+            account: 'student',
+            repository: repo,
+            reauthorize: () => renewal.future,
+          ),
+        ),
+      );
+      await tester.pump();
+      repo.requests.single.completeError(const LibraryLoginRequired());
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('正在重新登入學校帳號'), findsOneWidget);
+      renewal.complete(true);
+      await tester.pump();
+      await tester.pump();
+      expect(repo.requests, hasLength(2));
+      await tester.runAsync(() async {
+        repo.requests.last.complete(png);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pump();
+      expect(find.bySemanticsLabel('入館 QR Code'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('library-code-surface')),
+        findsOneWidget,
+      );
+      expect(find.text('重新登入'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('that cannot be renewed offers the login once', (tester) async {
+      final repo = FakeLibrary();
+      var tries = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: NiuTheme.light,
+          home: LibraryScreen(
+            account: 'student',
+            repository: repo,
+            reauthorize: () async {
+              tries++;
+              return false;
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      repo.requests.last.completeError(const LibraryLoginRequired());
+      await tester.pumpAndSettle();
+      expect(find.text('重新登入'), findsOneWidget);
+      expect(tries, 1);
+      // The five-minute refresh does not send the password again.
+      await tester.pump(const Duration(minutes: 5, seconds: 1));
+      repo.requests.last.completeError(const LibraryLoginRequired());
+      await tester.pumpAndSettle();
+      expect(repo.requests, hasLength(2));
+      expect(tries, 1);
+      // A tap may.
+      await tester.ensureVisible(find.text('重新整理'));
+      await tester.tap(find.text('重新整理'));
+      await tester.pump();
+      repo.requests.last.completeError(const LibraryLoginRequired());
+      await tester.pumpAndSettle();
+      expect(tries, 2);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
 }

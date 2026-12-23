@@ -9,6 +9,8 @@ import 'moodle_repository.dart';
 import 'moodle_links.dart';
 import 'moodle_course_screen.dart';
 import 'moodle_announcements.dart';
+import 'moodle_linked_text.dart';
+import 'moodle_notification_body.dart';
 import 'moodle_notification_screen.dart';
 import 'moodle_upcoming_views.dart';
 
@@ -88,9 +90,9 @@ class _MoodleCoursesScreenState extends State<MoodleCoursesScreen> {
           metadata: campusTime(n['timecreated']) == '未設定'
               ? null
               : campusTime(n['timecreated']),
-          excerpt: plain(
-            n['fullmessagehtml'] ?? n['fullmessage'] ?? n['smallmessage'],
-          ),
+          excerpt: linkedRuns(
+            notificationContent(n).body,
+          ).map((r) => r.text).join().replaceAll(RegExp(r'\s+'), ' ').trim(),
           onTap: () => pushMoodle(
             context,
             MoodleNotificationScreen(

@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
+import '../authentication/login_screen.dart';
+import '../authentication/school_reauthorization.dart';
 import 'library_repository.dart';
 import 'library_demo.dart';
 import '../../core/time/taipei.dart';
@@ -20,7 +22,11 @@ class LibraryScreen extends StatefulWidget {
     this.repository,
     this.now,
     this.session,
+    this.reauthorize,
   });
+
+  /// Signs in to the school again without leaving the page; test seam.
+  final Future<bool> Function()? reauthorize;
   final CampusSession? session;
   final String account;
   final LibraryRepository? repository;
@@ -37,6 +43,9 @@ class _LibraryScreenState extends State<LibraryScreen>
   Uint8List? image;
   DateTime? updated;
   String? error;
+
+  /// [error] is about the login: the page offers to sign in right here.
+  bool loginRequired = false;
   Timer? timer;
   int generation = 0;
   bool active = true;
@@ -44,6 +53,11 @@ class _LibraryScreenState extends State<LibraryScreen>
   bool covered = false;
   bool loading = false;
   bool pending = false;
+
+  /// Signing in again by itself, and whether that did not work. A failure is
+  /// not repeated by the timer or on return: each try sends the password.
+  bool reauthorizing = false;
+  bool reauthorizationFailed = false;
   String? imageAccount;
   LibraryCodeKind? imageKind;
   ModalRoute<dynamic>? route;
@@ -145,6 +159,49 @@ class _LibraryScreenState extends State<LibraryScreen>
     } catch (_) {}
   });
 
+  /// The code, after one automatic sign-in when the school login expired.
+  Future<Uint8List> _load(String account, LibraryCodeKind kind) async {
+    try {
+      return await repository.image(account, kind);
+    } on LibraryLoginRequired {
+      if (reauthorizationFailed || !mounted) rethrow;
+      setState(() => reauthorizing = true);
+      try {
+        final restored = await (widget.reauthorize ?? _reauthorize)();
+        reauthorizationFailed = !restored;
+        if (!restored) rethrow;
+      } finally {
+        reauthorizing = false;
+        if (mounted) setState(() {});
+      }
+      return repository.image(account, kind);
+    }
+  }
+
+  Future<bool> _reauthorize() async {
+    // Started without a network: the saved login may still be good.
+    if (session.isOffline) {
+      await session.retryRestore();
+      if (session.isSignedIn) return true;
+    }
+    return SchoolReauthorization.restore(session);
+  }
+
+  Future<void> signIn() async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => LoginScreen(session: session)),
+    );
+    if (!mounted || !session.isSignedIn) return;
+    reauthorizationFailed = false;
+    refresh();
+  }
+
+  /// A tap may try the automatic sign-in again.
+  void retry() {
+    reauthorizationFailed = false;
+    refresh();
+  }
+
   DateTime taipei() => taipeiWallClock(now());
   Future<void> refresh() async {
     if (sessionCleared || !active || !mounted || loading) return;
@@ -159,7 +216,7 @@ class _LibraryScreenState extends State<LibraryScreen>
       error = null;
     });
     try {
-      final bytes = await repository.image(account, requestedKind);
+      final bytes = await _load(account, requestedKind);
       if (!mounted || request != generation || !active) return;
       final codec = await ui.instantiateImageCodec(bytes);
       try {
@@ -185,8 +242,9 @@ class _LibraryScreenState extends State<LibraryScreen>
       if (!mounted || request != generation || !active) return;
       setState(() {
         if (!valid) clearImage();
-        error = failure is LibraryLoginRequired
-            ? '登入狀態已過期，請重新登入後再開啟圖書館通行碼。'
+        loginRequired = failure is LibraryLoginRequired && !session.isOffline;
+        error = loginRequired
+            ? '學校登入已過期，自動登入沒有成功。'
             : image == null
             ? '暫時無法取得圖碼，檢查網路後再試一次。'
             : '更新失敗，目前的圖碼仍有效。';
@@ -332,6 +390,24 @@ class _LibraryScreenState extends State<LibraryScreen>
                     ),
                   ),
                 )
+              else if (loginRequired && error != null && !loading)
+                NiuWell(
+                  padding: const EdgeInsets.all(NiuSpacing.xxl),
+                  child: Column(
+                    children: [
+                      Text(
+                        error!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: NiuSpacing.lg),
+                      FilledButton(
+                        onPressed: signIn,
+                        child: const Text('重新登入'),
+                      ),
+                    ],
+                  ),
+                )
               else
                 AspectRatio(
                   aspectRatio: entrance ? 1.4 : 2.2,
@@ -344,7 +420,10 @@ class _LibraryScreenState extends State<LibraryScreen>
                               style: theme.textTheme.bodySmall,
                             )
                           : loading
-                          ? const NiuLoading(message: '正在取得', compact: true)
+                          ? NiuLoading(
+                              message: reauthorizing ? '正在重新登入學校帳號' : '正在取得',
+                              compact: true,
+                            )
                           : Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -372,16 +451,19 @@ class _LibraryScreenState extends State<LibraryScreen>
             ],
           ),
         ),
-        if (error != null) ...[
+        // Without a code the login offer stands in the code's place.
+        if (error != null && !(loginRequired && image == null)) ...[
           const SizedBox(height: NiuSpacing.lg),
           NiuBanner(
             tone: image == null ? NiuTone.error : NiuTone.warning,
             message: error!,
+            actionLabel: loginRequired ? '重新登入' : null,
+            onAction: loginRequired && !loading ? signIn : null,
           ),
         ],
         const SizedBox(height: NiuSpacing.xl),
         FilledButton.tonal(
-          onPressed: active && !loading ? refresh : null,
+          onPressed: active && !loading ? retry : null,
           child: Text(loading ? '更新中' : '重新整理'),
         ),
         const SizedBox(height: NiuSpacing.md),

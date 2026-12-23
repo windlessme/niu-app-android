@@ -14,15 +14,26 @@ typedef LinkedRun = ({String text, String? url});
 /// Dropbox link can be opened.
 List<LinkedRun> linkedRuns(String source) {
   final runs = <LinkedRun>[];
+  // In HTML a line break in the source is only a space; in plain text it is
+  // the author's.
+  final markup = RegExp(r'<[a-zA-Z/!]').hasMatch(source);
   void text(String value) {
     for (final part in _splitUrls(value)) {
-      runs.add(part);
+      if (part.url == null && runs.isNotEmpty && runs.last.url == null) {
+        runs.last = (text: runs.last.text + part.text, url: null);
+      } else {
+        runs.add(part);
+      }
     }
   }
 
   void walk(dom.Node node) {
     if (node is dom.Text) {
-      text(node.text.replaceAll(' ', ' '));
+      final value = node.text.replaceAll('\u00a0', ' ');
+      final pre = node.parent?.localName == 'pre';
+      text(
+        markup && !pre ? value.replaceAll(RegExp(r'[ \t\r\n]+'), ' ') : value,
+      );
       return;
     }
     if (node is! dom.Element) {
@@ -49,6 +60,17 @@ List<LinkedRun> linkedRuns(String source) {
   }
 
   walk(html.parseFragment(source));
+  if (markup) {
+    for (final (i, run) in runs.indexed) {
+      if (run.url != null) continue;
+      runs[i] = (
+        text: run.text
+            .replaceAll(RegExp(r' *\n *'), '\n')
+            .replaceAll(RegExp(r'\n{3,}'), '\n\n'),
+        url: null,
+      );
+    }
+  }
   // Trim the blank lines block elements leave at either end.
   while (runs.isNotEmpty &&
       runs.first.url == null &&
@@ -59,6 +81,12 @@ List<LinkedRun> linkedRuns(String source) {
       runs.last.url == null &&
       runs.last.text.trim().isEmpty) {
     runs.removeLast();
+  }
+  if (runs.isNotEmpty && runs.first.url == null) {
+    runs.first = (text: runs.first.text.trimLeft(), url: null);
+  }
+  if (runs.isNotEmpty && runs.last.url == null) {
+    runs.last = (text: runs.last.text.trimRight(), url: null);
   }
   return runs;
 }

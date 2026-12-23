@@ -36,6 +36,18 @@ class ReleaseNotes {
         '清單更精簡',
         '活動報名、M 園區待繳作業和設定重新整理過，更新時間統一放在頁面最上方。',
       ),
+      ReleaseNote(
+        NiuIcons.library,
+        NiuHue.indigo,
+        '入館碼自動恢復登入',
+        '學校登入過期時，圖書館頁會自己重新登入並取得圖碼，不用再退回首頁。',
+      ),
+      ReleaseNote(
+        NiuIcons.notifications,
+        NiuHue.red,
+        'M 園區通知更好讀',
+        '通知只顯示老師寫的內容，去掉課程路徑、取消訂閱等郵件格式。',
+      ),
     ]),
     ReleaseNotes('1.12.2', [
       ReleaseNote(
