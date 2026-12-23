@@ -35,13 +35,8 @@
 - 上傳流程：`flutter build appbundle --release`（不要和 `flutter test` 同時跑：test 會改寫 `GeneratedPluginRegistrant.java`），再用 google-play-developer MCP 依序 `edits_insert` → `bundles_upload` → `tracks_update`（internal，status `completed`）→ `edits_commit`。release 名稱用 `X.Y.Z (versionCode)`，附一句 zh-TW 版本說明。
 - 正式版由使用者在 Play Console 推（Claude 推 production 會被擋，屬正常）。審查中的正式版在 API 也顯示 `completed`，不能拿來判斷已上線，以使用者說的為準。送審後到審核結束前不要再提交新的正式版。
 - 軌道現況：
-<<<<<<< HEAD
-  - **正式版：1.6.1**（2026-12-21 使用者確認）。1.9.2 以前的版本 SSO 登入都會 403 `UNSUPPORTED_BROWSER`，正式版要盡快升到 1.9.6 以上。
-  - internal：**2.0.0 (204)**（2026-12-24，2.0 Beta，從 `v2` 建置）。
-=======
   - **正式版：1.9.6**（2026-12-24 使用者確認）。
-  - internal：**1.12.2 (203)**（2026-12-24）。
->>>>>>> main
+  - internal：**2.0.0 (204)**（2026-12-24，2.0 Beta，從 `v2` 建置）。
 - 版本說明（使用者 2026-10-05 要求）：internal 只寫**這一版**改了什麼，沒有使用者看得到的改動就寫「內部調整，功能沒有變化」；正式版寫「從上一個正式版到現在的所有改變」，由使用者貼上。**Play 每種語言上限 500 字。**
 - **下一個正式版的說明草稿**（1.9.6 之後的累計改動）：
   ```
