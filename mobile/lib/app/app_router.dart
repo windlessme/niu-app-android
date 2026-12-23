@@ -10,7 +10,6 @@ import '../features/academic_calendar/calendar_screen.dart';
 import '../features/announcements/announcement_board.dart';
 import '../features/announcements/announcements_screen.dart';
 import '../features/authentication/login_screen.dart';
-import '../features/authentication/remember_school_login.dart';
 import '../features/course_planner/planner_data.dart';
 import '../features/course_planner/planner_screen.dart';
 import '../features/events/events_screen.dart';
@@ -306,9 +305,6 @@ class AppRouter {
               creditsRepository: credits.value,
               notifications: notifications,
               onThemeModeChanged: appearance.set,
-              onForgetSchoolLogin: RememberSchoolLogin.forSession(
-                session,
-              ).forget,
               onLogout: session.account != null || session.cleanupPending
                   ? session.logout
                   : null,

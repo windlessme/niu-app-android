@@ -24,6 +24,12 @@ class ReleaseNotes {
         '課表顯示第幾週',
         '課表上方會顯示現在是學期的第幾週，寒暑假和預備週也會標出來，週次依學校行事曆。',
       ),
+      ReleaseNote(
+        Icons.photo_library_rounded,
+        NiuHue.blue,
+        '從照片匯入試排',
+        '選課試排的掃描可以「從照片選取」，同學傳來的 QR Code 截圖也能直接匯入。',
+      ),
     ]),
     ReleaseNotes('1.10.0', [
       ReleaseNote(

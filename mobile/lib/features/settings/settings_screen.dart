@@ -25,7 +25,6 @@ class SettingsScreen extends StatelessWidget {
     this.offline = false,
     this.ssoNeedsReauthentication = false,
     this.onReconnect,
-    this.onForgetSchoolLogin,
     this.notifications,
   });
   final String? name, username, department, grade;
@@ -35,7 +34,6 @@ class SettingsScreen extends StatelessWidget {
   final CreditsRepository? creditsRepository;
   final bool offline, ssoNeedsReauthentication;
   final VoidCallback? onReconnect;
-  final Future<void> Function()? onForgetSchoolLogin;
 
   /// Shown only for a signed-in account; reminders need its data.
   final CampusNotifications? notifications;
@@ -190,35 +188,17 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ],
-        if (onRefreshProfile != null || onForgetSchoolLogin != null) ...[
+        if (onRefreshProfile != null) ...[
           const NiuEyebrow('帳號'),
           NiuGroup(
             children: [
-              if (onRefreshProfile != null)
-                NiuRow(
-                  icon: NiuIcons.refresh,
-                  title: '重新整理個人資料',
-                  subtitle: '更新系所、年級與登入狀態',
-                  onTap: () => _run(
-                    context,
-                    onRefreshProfile!,
-                    '個人資料已更新',
-                    '更新失敗，稍後再試一次',
-                  ),
-                ),
-              if (onForgetSchoolLogin != null)
-                NiuRow(
-                  icon: NiuIcons.lock,
-                  hue: NiuHue.gray,
-                  title: '清除已保存的帳密',
-                  subtitle: '下次登入需要重新輸入',
-                  onTap: () => _run(
-                    context,
-                    onForgetSchoolLogin!,
-                    '已清除保存的帳密',
-                    '清除失敗，請再試一次',
-                  ),
-                ),
+              NiuRow(
+                icon: NiuIcons.refresh,
+                title: '重新整理個人資料',
+                subtitle: '更新系所、年級與登入狀態',
+                onTap: () =>
+                    _run(context, onRefreshProfile!, '個人資料已更新', '更新失敗，稍後再試一次'),
+              ),
             ],
           ),
         ],
