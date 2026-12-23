@@ -1,4 +1,5 @@
 import 'moodle_repository.dart';
+import '../../core/time/taipei.dart';
 
 /// One assignment still to hand in, as listed under 即將截止.
 class UpcomingAssignment {
@@ -49,8 +50,7 @@ class UpcomingRules {
       !due.isBefore(now.subtract(const Duration(days: 7))) &&
       !due.isAfter(now.add(const Duration(days: 14)));
 
-  static DateTime _taipei(DateTime instant) =>
-      instant.toUtc().add(const Duration(hours: 8));
+  static DateTime _taipei(DateTime instant) => taipeiWallClock(instant);
 
   /// Whole Taipei calendar days from [now]'s date to [due]'s date.
   static int _days(DateTime due, DateTime now) {

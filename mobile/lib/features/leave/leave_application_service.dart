@@ -9,6 +9,7 @@ import 'leave_application_data.dart';
 import 'leave_application_scripts.dart';
 import 'leave_manage.dart';
 import 'leave_repository.dart';
+import '../../core/time/taipei.dart';
 
 abstract class LeaveApplicationGateway {
   Future<LeaveApplicationData> initialize();
@@ -464,7 +465,7 @@ class SchoolLeaveApplication implements LeaveApplicationGateway {
       if (step != 'ready') continue;
       final raw = await evaluate(leaveRecordRows).timeout(timeout);
       if (raw is! String) continue;
-      final taipei = DateTime.now().toUtc().add(const Duration(hours: 8));
+      final taipei = taipeiWallClock(DateTime.now());
       final today = schoolLeaveDate(
         DateTime(taipei.year, taipei.month, taipei.day),
       );

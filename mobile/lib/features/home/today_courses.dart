@@ -3,6 +3,7 @@ import '../schedule/custom_courses.dart';
 import '../schedule/schedule_models.dart';
 import '../schedule/schedule_presentation.dart';
 import 'home_screen.dart';
+import '../../core/time/taipei.dart';
 
 /// Preserve the record type even when there is no cached timetable.
 List<HomeCourse> todayCourses(
@@ -11,7 +12,7 @@ List<HomeCourse> todayCourses(
   List<CustomCourse> custom = const [],
 }) {
   if (schedule == null) return const [];
-  final taipei = now.toUtc().add(const Duration(hours: 8));
+  final taipei = taipeiWallClock(now);
   final minute = taipei.hour * 60 + taipei.minute;
   final result = <HomeCourse>[];
   for (final row in _rows(schedule, taipei, custom, now)) {

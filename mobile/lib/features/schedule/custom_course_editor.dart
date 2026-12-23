@@ -6,10 +6,11 @@ import 'course_colors.dart';
 import 'custom_courses.dart';
 import 'schedule_models.dart';
 import 'schedule_presentation.dart';
+import '../../core/time/taipei.dart';
 
 /// Taipei calendar day for [now].
 DateTime taipeiToday([DateTime? now]) {
-  final t = (now ?? DateTime.now()).toUtc().add(const Duration(hours: 8));
+  final t = taipeiWallClock(now ?? DateTime.now());
   return DateTime(t.year, t.month, t.day);
 }
 

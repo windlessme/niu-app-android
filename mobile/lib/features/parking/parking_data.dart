@@ -2,6 +2,8 @@
 /// spaces, read from the same API the school's page uses.
 library;
 
+import '../../core/time/taipei.dart';
+
 /// The portal tile's address; its GUID is granted per app.
 const parkingAddress = 'https://ccsys1.niu.edu.tw/ParkingV2/';
 
@@ -241,14 +243,7 @@ DateTime? parkingInstant(String value) {
   ).firstMatch(value);
   if (m == null) return null;
   int at(int i) => int.tryParse(m[i] ?? '') ?? 0;
-  return DateTime.utc(
-    at(1),
-    at(2),
-    at(3),
-    at(4),
-    at(5),
-    at(6),
-  ).subtract(const Duration(hours: 8));
+  return taipeiInstant(at(1), at(2), at(3), at(4), at(5), at(6));
 }
 
 /// The application notes: the car one is rich-text HTML, the scooter one

@@ -13,6 +13,7 @@ import 'schedule_presentation.dart';
 import 'schedule_models.dart';
 import 'schedule_settings_screen.dart';
 import 'schedule_week_view.dart';
+import '../../core/time/taipei.dart';
 
 const scheduleExtractScript = r'''
 (() => {
@@ -317,9 +318,7 @@ class _ScheduleViewState extends State<ScheduleView> {
   }
 
   late int selected =
-      (widget.initialWeekday ??
-          DateTime.now().toUtc().add(const Duration(hours: 8)).weekday) -
-      1;
+      (widget.initialWeekday ?? taipeiWallClock(DateTime.now()).weekday) - 1;
 
   /// 整週 or 單日; remembered on this device across visits. Until the
   /// student picks one, tablets show the whole week and phones one day.
@@ -352,7 +351,7 @@ class _ScheduleViewState extends State<ScheduleView> {
   Widget build(BuildContext context) {
     final week = this.week ?? NiuLayout.isWide(context);
     final theme = Theme.of(context);
-    final now = DateTime.now().toUtc().add(const Duration(hours: 8));
+    final now = taipeiWallClock(DateTime.now());
     final today = now.weekday - 1;
     final minute = now.hour * 60 + now.minute;
     final lessons = lessonsByDay[scheduleWeekdays[selected]]!;

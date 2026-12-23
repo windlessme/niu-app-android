@@ -5,6 +5,7 @@ import 'calendar_providers.dart';
 import '../../core/time/campus_date.dart';
 import '../../shared/shared.dart';
 import 'calendar_repository.dart';
+import '../../core/time/taipei.dart';
 
 // Index each snapshot once, independently of widget rebuilds and date selection.
 final _calendarIndexProvider = Provider.autoDispose
@@ -62,11 +63,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen>
     timer?.cancel();
     final now = DateTime.now().toUtc();
     final current = CampusDate.at(now);
-    final midnight = DateTime.utc(
+    final midnight = taipeiInstant(
       current.year,
       current.month,
       current.day + 1,
-    ).subtract(const Duration(hours: 8));
+    );
     timer = Timer(midnight.difference(now), () {
       _dateChanged();
       _scheduleMidnight();

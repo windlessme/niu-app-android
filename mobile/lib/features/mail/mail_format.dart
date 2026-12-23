@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../shared/shared.dart';
 import 'mail_models.dart';
+import '../../core/time/taipei.dart';
 
 const _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
-DateTime _taipei(DateTime t) => t.toUtc().add(const Duration(hours: 8));
+DateTime _taipei(DateTime t) => taipeiWallClock(t);
 String _two(int v) => v.toString().padLeft(2, '0');
 
 /// 2026/10/1（週四）14:05

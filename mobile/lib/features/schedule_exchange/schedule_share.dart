@@ -7,13 +7,14 @@ import 'package:characters/characters.dart';
 
 import '../schedule/schedule_models.dart';
 import '../schedule/schedule_presentation.dart';
+import '../../core/time/taipei.dart';
 
 /// A school semester in Asia/Taipei: 第1學期 8/1–1/31, 第2學期 2/1–7/31.
 class ScheduleShareTerm implements Comparable<ScheduleShareTerm> {
   const ScheduleShareTerm(this.academicYear, this.semester);
 
   factory ScheduleShareTerm.containing(DateTime instant) {
-    final taipei = instant.toUtc().add(const Duration(hours: 8));
+    final taipei = taipeiWallClock(instant);
     final month = taipei.month;
     return ScheduleShareTerm(
       taipei.year - (month >= 8 ? 1911 : 1912),
@@ -27,10 +28,8 @@ class ScheduleShareTerm implements Comparable<ScheduleShareTerm> {
   String get title => '$academicYear 學年度第 $semester 學期';
 
   /// Taipei midnight of the next semester's first day (2/1 or 8/1).
-  DateTime get endDate => DateTime.utc(
-    academicYear + 1912,
-    semester == 1 ? 2 : 8,
-  ).subtract(const Duration(hours: 8));
+  DateTime get endDate =>
+      taipeiInstant(academicYear + 1912, semester == 1 ? 2 : 8);
 
   ScheduleShareTerm get next => semester == 1
       ? ScheduleShareTerm(academicYear, 2)

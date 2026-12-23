@@ -16,6 +16,7 @@ import 'my_schedule_code_screen.dart';
 import 'schedule_exchange_store.dart';
 import 'schedule_scan_screen.dart';
 import 'schedule_share.dart';
+import '../../core/time/taipei.dart';
 
 /// The signed-in student's school timetable, when one is saved.
 ClassSchedule? exchangeSchoolSchedule(CampusSession session) {
@@ -652,7 +653,7 @@ class _ClassmateScheduleScreenState extends State<ClassmateScheduleScreen> {
           const SizedBox(height: NiuSpacing.xl),
           ScheduleWeekView(
             schedule: table!,
-            now: now.toUtc().add(const Duration(hours: 8)),
+            now: taipeiWallClock(now),
             height: _gridHeight(context),
             freeSlots: free,
           ),

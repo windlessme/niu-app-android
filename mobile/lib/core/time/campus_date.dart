@@ -1,3 +1,5 @@
+import 'taipei.dart';
+
 /// A civil date, independent of the device timezone.
 class CampusDate implements Comparable<CampusDate> {
   CampusDate(this.year, this.month, this.day) {
@@ -17,7 +19,7 @@ class CampusDate implements Comparable<CampusDate> {
 
   factory CampusDate.at(DateTime instant) {
     // Modern NIU calendar dates use UTC+8; Taiwan has no current DST.
-    final taipei = instant.toUtc().add(const Duration(hours: 8));
+    final taipei = taipeiWallClock(instant);
     return CampusDate(taipei.year, taipei.month, taipei.day);
   }
 

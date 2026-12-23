@@ -5,6 +5,7 @@ import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
 import 'event_actions.dart';
 import 'event_models.dart';
+import '../../core/time/taipei.dart';
 
 /// Whether one selected event may be sent in a batch, judged only from a
 /// fresh read of the school's lists. Unknown is never treated as allowed.
@@ -110,8 +111,8 @@ class EventEligibility {
         hour = hour % 12 + (meridiem == '下午' || meridiem == 'PM' ? 12 : 0);
       }
       // Taipei is UTC+8 all year.
-      final start = DateTime.utc(year, month, day, hour - 8, minute, second);
-      final local = start.add(const Duration(hours: 8));
+      final start = taipeiInstant(year, month, day, hour, minute, second);
+      final local = taipeiWallClock(start);
       if (local.year != year ||
           local.month != month ||
           local.day != day ||

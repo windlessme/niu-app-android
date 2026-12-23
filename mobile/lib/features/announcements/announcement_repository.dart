@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import '../../core/network/public_content.dart';
+import '../../core/time/taipei.dart';
 
 enum AnnouncementLevel { info, warning }
 
@@ -35,7 +36,7 @@ class Announcement {
 
   /// Whether a student on [version] should see it on [now].
   bool visible({required DateTime now, String? version}) {
-    final taipei = now.toUtc().add(const Duration(hours: 8));
+    final taipei = taipeiWallClock(now);
     final today = DateTime(taipei.year, taipei.month, taipei.day);
     if (start != null && today.isBefore(start!)) return false;
     if (end != null && today.isAfter(end!)) return false;

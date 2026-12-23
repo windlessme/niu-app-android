@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../../core/analytics/app_analytics.dart';
 import '../../core/time/campus_date.dart';
 import 'space_models.dart';
+import '../../core/time/taipei.dart';
 
 enum SpacePhase { connecting, signIn, ready, failed }
 
@@ -87,7 +88,7 @@ class SpaceBookingController extends ChangeNotifier {
     final offset = daysBetween(today, date);
     if (offset > 0) return null;
     if (offset < 0) return 24 * 60;
-    final t = now().toUtc().add(const Duration(hours: 8));
+    final t = taipeiWallClock(now());
     return t.hour * 60 + t.minute;
   }
 

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import '../../core/network/school_clients.dart';
 import '../../core/session/campus_session.dart';
+import '../../core/time/taipei.dart';
 
 typedef Json = Map<String, dynamic>;
 Json object(Object? value) {
@@ -26,10 +27,9 @@ String plain(Object? value) => html.parseFragment('${value ?? ''}').text ?? '';
 String campusTime(Object? value) {
   final ts = int.tryParse('$value') ?? 0;
   if (ts <= 0) return '未設定';
-  final d = DateTime.fromMillisecondsSinceEpoch(
-    ts * 1000,
-    isUtc: true,
-  ).add(const Duration(hours: 8));
+  final d = taipeiWallClock(
+    DateTime.fromMillisecondsSinceEpoch(ts * 1000, isUtc: true),
+  );
   return '${d.year}/${d.month}/${d.day} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
 }
 

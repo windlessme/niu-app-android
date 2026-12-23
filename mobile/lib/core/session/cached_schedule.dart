@@ -1,3 +1,5 @@
+import '../time/taipei.dart';
+
 /// Account-scoped timetable. Dates and today's courses use Taipei civil time.
 class CachedSchedule {
   CachedSchedule({
@@ -44,7 +46,5 @@ class CachedSchedule {
   }
 
   List<({String period, String time, String course})> today({DateTime? now}) =>
-      coursesForWeekday(
-        (now ?? DateTime.now()).toUtc().add(const Duration(hours: 8)).weekday,
-      );
+      coursesForWeekday(taipeiWallClock(now ?? DateTime.now()).weekday);
 }

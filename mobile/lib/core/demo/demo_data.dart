@@ -1,9 +1,10 @@
+import '../time/taipei.dart';
+
 /// Sample school data for the review demo. Shapes match what each school
 /// page's extraction script returns, so the normal parsers and screens run
 /// unchanged. Every name, number and record here is fictional.
 abstract final class DemoData {
-  static DateTime get _taipei =>
-      DateTime.now().toUtc().add(const Duration(hours: 8));
+  static DateTime get _taipei => taipeiWallClock(DateTime.now());
 
   /// ROC date, e.g. 115/10/01, [days] from today.
   static String rocDate(int days) {

@@ -3,6 +3,7 @@ import '../../shared/shared.dart';
 import 'moodle_attachment_screen.dart';
 import 'moodle_links.dart';
 import 'moodle_repository.dart';
+import '../../core/time/taipei.dart';
 
 /// One file a teacher put up, whether as its own material or inside a
 /// folder. Most folders hold a single deck of slides, so students look for
@@ -69,7 +70,7 @@ class CourseFile {
   /// 今天, 昨天, or the date, in Taipei.
   static String dayLabel(DateTime when, DateTime now) {
     DateTime day(DateTime t) {
-      final local = t.toUtc().add(const Duration(hours: 8));
+      final local = taipeiWallClock(t);
       return DateTime.utc(local.year, local.month, local.day);
     }
 

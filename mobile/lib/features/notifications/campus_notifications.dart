@@ -11,6 +11,7 @@ import '../moodle/moodle_repository.dart';
 import '../schedule/custom_courses.dart';
 import '../schedule/schedule_export.dart';
 import '../schedule/schedule_models.dart';
+import '../../core/time/taipei.dart';
 
 /// Local notifications, matching the iOS app: assignment deadlines a day
 /// ahead, important calendar dates the morning before, and weekly class
@@ -257,8 +258,8 @@ class CampusNotifications {
       return null;
     }
     // Taipei is UTC+8 all year.
-    final at = DateTime.utc(year, month, day, hour - 8, minute, second);
-    final local = at.add(const Duration(hours: 8));
+    final at = taipeiInstant(year, month, day, hour, minute, second);
+    final local = taipeiWallClock(at);
     return local.day == day && local.month == month ? at : null;
   }
 
@@ -376,7 +377,7 @@ class CampusNotifications {
         blocks: scheduleBlocks(
           ClassSchedule.fromRows(cached.rows).withCustomCourses(
             CustomCourseStore.instance.coursesFor(owner),
-            clock().toUtc().add(const Duration(hours: 8)),
+            taipeiWallClock(clock()),
           ),
         ),
       ),
@@ -401,7 +402,7 @@ class CampusNotifications {
   static String _two(int value) => value.toString().padLeft(2, '0');
 
   static String _dateTime(DateTime instant) {
-    final taipei = instant.toUtc().add(const Duration(hours: 8));
+    final taipei = taipeiWallClock(instant);
     return '${taipei.month}月${taipei.day}日 '
         '${_two(taipei.hour)}:${_two(taipei.minute)}';
   }

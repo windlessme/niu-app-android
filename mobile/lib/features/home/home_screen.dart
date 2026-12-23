@@ -4,6 +4,7 @@ import '../../shared/shared.dart';
 import 'name_mask.dart';
 import 'campus_services.dart';
 import '../../core/demo/demo_account.dart';
+import '../../core/time/taipei.dart';
 
 class HomeCourse {
   const HomeCourse({
@@ -72,7 +73,7 @@ class CampusHomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = NiuColors.of(context);
-    final now = DateTime.now().toUtc().add(const Duration(hours: 8));
+    final now = taipeiWallClock(DateTime.now());
     final date = '${now.month} 月 ${now.day} 日　星期${'一二三四五六日'[now.weekday - 1]}';
     // Two columns need more room than one readable column.
     final wide = NiuLayout.isWide(context);

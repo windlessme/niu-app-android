@@ -12,6 +12,7 @@ import 'space_models.dart';
 import 'space_booking_steps.dart';
 import 'space_booking_bar.dart';
 import 'space_reservation_card.dart';
+import '../../core/time/taipei.dart';
 
 /// 設備預約: the library's study rooms, discussion rooms and Switch. Same flow
 /// as the iOS app — pick a day, a room, a start slot, then the length.
@@ -316,7 +317,7 @@ class _LibrarySpaceScreenState extends State<LibrarySpaceScreen> {
   }
 
   String _stamp(DateTime t) {
-    final d = t.toUtc().add(const Duration(hours: 8));
+    final d = taipeiWallClock(t);
     String two(int v) => v.toString().padLeft(2, '0');
     return '${two(d.month)}/${two(d.day)} ${two(d.hour)}:${two(d.minute)}';
   }

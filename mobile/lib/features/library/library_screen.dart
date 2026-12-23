@@ -9,6 +9,7 @@ import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
 import 'library_repository.dart';
 import 'library_demo.dart';
+import '../../core/time/taipei.dart';
 
 /// Register with the navigator that owns this screen, including popup routes.
 final libraryRouteObserver = RouteObserver<ModalRoute<dynamic>>();
@@ -84,7 +85,7 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   DateTime now() => (widget.now?.call() ?? DateTime.now()).toUtc();
   DateTime day(DateTime date) {
-    final local = date.toUtc().add(const Duration(hours: 8));
+    final local = taipeiWallClock(date);
     return DateTime.utc(local.year, local.month, local.day);
   }
 
@@ -151,7 +152,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     } catch (_) {}
   });
 
-  DateTime taipei() => now().add(const Duration(hours: 8));
+  DateTime taipei() => taipeiWallClock(now());
   Future<void> refresh() async {
     if (sessionCleared || !active || !mounted || loading) return;
     final request = generation;

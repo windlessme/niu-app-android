@@ -17,6 +17,7 @@ import 'leave_demo.dart';
 import 'leave_application_sheets.dart';
 import 'leave_manage.dart';
 import 'leave_widgets.dart';
+import '../../core/time/taipei.dart';
 
 /// The school form stays mounted behind the native UI, including its upload and
 /// period-picker frames. No saved Cookie fixture or school credentials are used.
@@ -215,7 +216,7 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen>
   }
 
   Future<void> dates() async {
-    final now = DateTime.now().toUtc().add(const Duration(hours: 8));
+    final now = taipeiWallClock(DateTime.now());
     final first = DateTime(now.year - 1);
     final last = DateTime(now.year + 1, 12, 31);
     final from = parseSchoolLeaveDate(data!.start),

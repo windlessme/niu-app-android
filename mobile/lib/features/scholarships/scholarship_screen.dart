@@ -11,6 +11,7 @@ import '../moodle/moodle_upcoming.dart';
 import '../registration/certificate_service.dart';
 import 'scholarship_data.dart';
 import '../../core/network/http_client.dart';
+import '../../core/time/taipei.dart';
 
 /// 獎助學金: the school's list, read from 獎助學金列表, with a way to the
 /// student's own applications, fee waivers and student loans.
@@ -171,7 +172,7 @@ String scholarshipWhen(Scholarship s, DateTime now) {
 
 /// The Taipei date of [at], such as 12/26（六）.
 String _day(DateTime at) {
-  final local = at.toUtc().add(const Duration(hours: 8));
+  final local = taipeiWallClock(at);
   const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
   return '${local.month}/${local.day}（${weekdays[local.weekday - 1]}）';
 }

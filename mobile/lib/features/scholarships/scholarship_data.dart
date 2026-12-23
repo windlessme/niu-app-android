@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../../core/time/taipei.dart';
 
 /// One entry of 獎助學金列表 (SGM2015_01).
 class Scholarship {
@@ -22,11 +23,8 @@ class Scholarship {
     final dates = RegExp(
       r'(\d{4})/(\d{1,2})/(\d{1,2})',
     ).allMatches(period).toList();
-    DateTime? at(RegExpMatch m) => DateTime.utc(
-      int.parse(m[1]!),
-      int.parse(m[2]!),
-      int.parse(m[3]!),
-    ).subtract(const Duration(hours: 8));
+    DateTime? at(RegExpMatch m) =>
+        taipeiInstant(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
     opens = dates.isNotEmpty ? at(dates.first) : null;
     // The last day counts in full, so it closes at the next midnight.
     closes = dates.length > 1

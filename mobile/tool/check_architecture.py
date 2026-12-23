@@ -49,6 +49,14 @@ def main() -> int:
         for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
             if re.search(r"(?<![\w.])Dio\(", line):
                 errors.append(f"{source.relative_to(LIB.parent)}:{number}: build HTTP clients with niuHttp() (core/network/http_client.dart)")
+    # Taipei time goes through core/time/taipei.dart.
+    for source in sorted(LIB.rglob("*.dart")):
+        rel = source.relative_to(LIB).as_posix()
+        if rel.startswith(("core/time/", "shared/")):
+            continue
+        for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
+            if "Duration(hours: 8)" in line:
+                errors.append(f"{source.relative_to(LIB.parent)}:{number}: use taipeiWallClock/taipeiInstant (core/time/taipei.dart)")
     for error in errors:
         print(error, file=sys.stderr)
     if errors:

@@ -13,6 +13,7 @@ import '../session/campus_session.dart';
 import '../time/campus_date.dart';
 import 'app_analytics.dart';
 import '../network/http_client.dart';
+import '../time/taipei.dart';
 
 /// Daily active-device count shared with iOS (`UsageHeartbeatClient`): once
 /// per Taipei day, a random installation id, the platform and the version.
@@ -179,12 +180,8 @@ class UsageHeartbeatTrigger {
   void _armMidnight() {
     _midnight?.cancel();
     final now = _clock().toUtc();
-    final taipei = now.add(const Duration(hours: 8));
-    final next = DateTime.utc(
-      taipei.year,
-      taipei.month,
-      taipei.day + 1,
-    ).subtract(const Duration(hours: 8));
+    final taipei = taipeiWallClock(now);
+    final next = taipeiInstant(taipei.year, taipei.month, taipei.day + 1);
     _midnight = Timer(next.difference(now) + const Duration(seconds: 5), () {
       _armMidnight();
       report();
