@@ -7,6 +7,8 @@ import '../authentication/login_screen.dart';
 import 'graduation_confetti.dart';
 import 'graduation_dashboard.dart';
 import 'learning_hours_screen.dart';
+import 'graduation_scripts.dart';
+export 'graduation_scripts.dart';
 
 class GraduationData {
   GraduationData.fromJson(Map<String, dynamic> json)
@@ -24,30 +26,6 @@ class GraduationData {
   static List<String> normalizeHours(List<String> values) =>
       values.length == 4 ? values.expand((v) => [v, '不計入']).toList() : values;
 }
-
-const graduationExtractScript = r'''
-(() => {
-  const docs = [];
-  function collect(w) {
-    try { docs.push(w.document); for (let i=0;i<w.frames.length;i++) collect(w.frames[i]); } catch (_) {}
-  }
-  collect(window);
-  const doc = docs.find(d => d.getElementById('div_B'));
-  if (!doc) return null;
-  const diverse = doc.getElementById('div_B');
-  if (!diverse) return null;
-  const ability = label => doc.querySelector('span[ml="' + label + '"]')?.closest('tr')?.querySelector('div')?.innerText || '';
-  const credits = [];
-  doc.querySelectorAll('tr.tdWhite').forEach(r => {
-    if (r.cells[0]?.innerText.trim() === '畢業最低學分數') {
-      credits.push(r.cells[1]?.innerText.trim() || '', r.cells[2]?.innerText.trim() || '');
-    }
-  });
-  return JSON.stringify({diverseHours: diverse.innerText.match(/\d+/g) || [],
-    englishAbility: ability('PL_外語能力'), physicalFitness: ability('PL_體適能'),
-    creditRequired: credits, creditCourse: doc.getElementById('CRS_PROG')?.innerText || ''});
-})()
-''';
 
 class GraduationScreen extends StatefulWidget {
   const GraduationScreen({super.key, this.session, this.webViewBuilder});

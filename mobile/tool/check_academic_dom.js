@@ -19,7 +19,7 @@ const scheduleDoc = {getElementById: id => id === 'table2' ? table : null, query
 const inaccessible = {};
 Object.defineProperty(inaccessible, 'document', {get() {throw new Error('cross origin');}});
 const window = {document:empty, frames:[inaccessible, {document:scheduleDoc, frames:[]}]};
-const schedule = script('lib/features/schedule/schedule_screen.dart','scheduleExtractScript');
+const schedule = script('lib/features/schedule/schedule_scripts.dart','scheduleExtractScript');
 // Catch invalid composition when an extraction expression is embedded in a user script.
 new vm.Script(`(() => { const result = ${schedule}; return result; })()`);
 assert.deepEqual(JSON.parse(vm.runInNewContext(schedule,{window,document:empty})),rows);
@@ -31,7 +31,7 @@ const gradDoc = {
   querySelector: () => ({closest: () => ({querySelector: () => ({innerText:'通過'})})}),
   querySelectorAll: () => [{cells:[{innerText:'畢業最低學分數'},{innerText:'128'},{innerText:'90'}]}],
 };
-const graduation = script('lib/features/graduation/graduation_screen.dart','graduationExtractScript');
+const graduation = script('lib/features/graduation/graduation_scripts.dart','graduationExtractScript');
 new vm.Script(`(() => { const result = ${graduation}; return result; })()`);
 const data = JSON.parse(vm.runInNewContext(graduation,{window:{document:empty,frames:[{document:gradDoc,frames:[]}]}}));
 assert.deepEqual(data.diverseHours,['10','20','30','40']);

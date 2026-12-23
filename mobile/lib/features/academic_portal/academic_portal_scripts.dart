@@ -144,3 +144,11 @@ String academicMenuScript(String label) =>
   return false;
 })()
 ''';
+
+/// Recurses same-origin frames like iOS; inaccessible cross-origin frames are skipped.
+const portalDocumentCollector = r'''
+const docs = [];
+function collect(w) { try { docs.push(w.document); for(let i=0;i<w.frames.length;i++) collect(w.frames[i]); } catch (_) {} }
+collect(window);
+const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
+''';

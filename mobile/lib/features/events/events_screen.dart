@@ -15,42 +15,7 @@ import 'event_favorites.dart';
 import 'event_widgets.dart';
 import 'event_models.dart';
 import 'events_demo.dart';
-
-const eventsExtractScript = r'''
-(() => {
-  if (document.querySelector('input[type="password"]')) return null;
-  const container = document.querySelector('.col-md-11.col-md-offset-1.col-sm-10.col-xs-12.col-xs-offset-0');
-  if (!container) return null;
-  const clean = e => (e?.innerText || '').trim();
-  const states = document.querySelectorAll('.row.bg-warning');
-  return JSON.stringify(Array.from(container.querySelectorAll('.row.enr-list-sec'), (row, i) => {
-    const table = row.querySelector('.table');
-    const cell = n => clean(table?.querySelectorAll('tr')[n]?.querySelectorAll('td')[1]);
-    const iconText = selector => clean(row.querySelector(selector)?.parentElement);
-    const link = row.querySelector('a[href*="/Act/RegData/"],a[href*="/Act/Apply/"]')?.href || '';
-    // The 活動編號 paragraph also holds status and 認證 badges: drop them and
-    // accept digits only, so a badge never becomes part of the ID.
-    const ids = new Set();
-    for (const p of row.querySelectorAll('p')) {
-      if (p.closest('.modal') || p.closest('.enr-list-sec') !== row) continue;
-      const field = p.cloneNode(true);
-      field.querySelectorAll('.badge').forEach(b => b.remove());
-      const text = field.textContent.normalize('NFKC').trim();
-      if (!/^活動編號\s*[:：]/.test(text)) continue;
-      ids.add(text.match(/^活動編號\s*[:：]\s*([0-9]{1,20})\s*$/)?.[1] || '');
-    }
-    const listed = ids.size === 1 ? [...ids][0] : '';
-    const serial = listed || link.match(/\/Act\/(?:RegData|Apply)\/(\d+)/)?.[1];
-    return {id: serial || '', name: clean(row.querySelector('h3')),
-      action: link, targets: iconText('.fa-id-badge'),
-      department: (row.querySelector('.enr-list-dep-nam')?.title || '').replace(/^.*?[：:]/, '').trim(),
-      status: clean(states[i]?.querySelector('.text-danger.text-shadow')) || clean(row.querySelector('.badge.alert-danger')) || clean(row.querySelector('.btn.btn-danger')),
-      time: iconText('.fa-calendar'), location: iconText('.fa-map-marker'),
-      people: iconText('.fa-user-plus'), details: cell(3), contact: cell(5),
-      remark: cell(7), hours: cell(8), registration: cell(9)};
-  }));
-})()
-''';
+export 'event_scripts.dart';
 
 typedef EventLoaderBuilder =
     Widget Function(BuildContext context, bool applied);

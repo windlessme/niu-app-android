@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM, VirtualConsole } = require('jsdom');
 
-const dart = fs.readFileSync(path.join(__dirname, '../lib/features/moodle/moodle_questions.dart'), 'utf8');
+const dart = fs.readFileSync(path.join(__dirname, '../lib/features/moodle/moodle_question_scripts.dart'), 'utf8');
 const install = dart.match(/const moodleQuestionInstall = r'''\n([\s\S]*?)\n''';/)[1];
 
 // Cases are Swift tuples: ("name", #"""html"""#, #"""checks"""#).

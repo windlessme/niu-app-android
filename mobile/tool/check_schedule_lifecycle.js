@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
-const source = fs.readFileSync(path.join(__dirname, '../lib/features/schedule/schedule_screen.dart'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../lib/features/schedule/schedule_scripts.dart'), 'utf8');
 const script = source.match(/const scheduleQueryScript = r'''([\s\S]*?)''';/)[1];
 const storage = new Map();
 let clicks = 0;

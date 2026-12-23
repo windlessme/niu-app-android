@@ -4,6 +4,8 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../core/session/campus_session.dart';
 import '../../core/session/session_coordinator.dart';
 import '../../core/web/event_cookie_store.dart';
+import 'event_scripts.dart';
+export 'event_scripts.dart';
 
 final eventListUri = Uri.https('ccsys.niu.edu.tw', '/MvcTeam/Act');
 final eventVerificationUri = Uri.https(
@@ -183,18 +185,6 @@ class EventLoginService {
     }
   }
 }
-
-const eventSessionVerifiedScript = r'''
-(() => {
-  const url = new URL(location.href);
-  return url.origin === 'https://ccsys.niu.edu.tw' &&
-    url.pathname.toLowerCase() === '/mvcteam/act/applyme' &&
-    document.readyState === 'complete' &&
-    !document.querySelector('input[type="password"], #loginLink') &&
-    !!document.querySelector('.container.body-content') &&
-    !!(document.body?.innerText || '').trim();
-})()
-''';
 
 String eventLoginFormScript(String account, String password) =>
     '''

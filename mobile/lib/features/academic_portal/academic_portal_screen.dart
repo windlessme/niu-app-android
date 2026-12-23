@@ -16,6 +16,7 @@ import '../../core/session/campus_session.dart';
 import '../../core/session/portal_snapshot_cache.dart';
 import '../../core/web/portal_policy.dart';
 import 'academic_portal_scripts.dart';
+export 'academic_portal_scripts.dart';
 
 /// Visible school-page fallback and an optional native presentation of its DOM.
 /// All frames use the platform's shared cookie store, including SSO and Moodle.
@@ -1037,14 +1038,6 @@ bool isAcademicSessionExpired(Uri uri) {
       (path.endsWith('/login.aspx') && !guid) ||
       path.endsWith('/account/login');
 }
-
-/// Recurses same-origin frames like iOS; inaccessible cross-origin frames are skipped.
-const portalDocumentCollector = r'''
-const docs = [];
-function collect(w) { try { docs.push(w.document); for(let i=0;i<w.frames.length;i++) collect(w.frames[i]); } catch (_) {} }
-collect(window);
-const clean = value => String(value || '').replace(/\s+/g, ' ').trim();
-''';
 
 /// Each school page is asked for once, unless the WebView is still on the
 /// page that asked for it a while later: Android can drop a load issued

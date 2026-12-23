@@ -7,7 +7,6 @@ import 'package:niu_mobile/core/web/event_cookie_store.dart';
 import 'package:niu_mobile/core/session/campus_session.dart';
 import 'package:niu_mobile/features/events/event_login_service.dart';
 import 'package:niu_mobile/features/events/event_portal.dart';
-import 'package:niu_mobile/features/events/events_screen.dart';
 import '../../support/fakes.dart';
 
 void node(String source) {

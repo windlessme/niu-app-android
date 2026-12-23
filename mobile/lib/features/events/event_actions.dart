@@ -4,8 +4,8 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../core/session/campus_session.dart';
 import 'event_login_service.dart';
 import 'event_portal.dart';
-import 'events_screen.dart';
 import 'event_models.dart';
+export 'event_scripts.dart';
 
 /// Outcome of one register / save / cancel request.
 class EventActionResult {
@@ -437,47 +437,6 @@ class _EventPage {
   }
 }
 
-/// Presses the school's own 「我要報名」 button inside its checked form.
-const eventRegisterScript = r'''
-(() => {
-  const forms = Array.from(document.forms).filter(f =>
-    f.method.toLowerCase() === 'post' && f.querySelector('input[name="__RequestVerificationToken"]'));
-  for (const form of forms) {
-    const button = Array.from(form.querySelectorAll('button[type="submit"],input[type="submit"],button:not([type])'))
-      .find(b => /報名/.test(b.value || b.textContent || '') && !/取消/.test(b.value || b.textContent || ''));
-    if (!button || button.disabled) continue;
-    // Reply before navigating; the page unload would discard the result.
-    setTimeout(() => button.click(), 0);
-    return 'submitted';
-  }
-  return 'missing';
-})()
-''';
-
-/// Reads the RegData form (field names as used by the school system).
-const eventFormReadScript = r'''
-(() => {
-  const form = Array.from(document.forms).find(f =>
-    f.querySelector('input[name="__RequestVerificationToken"]') && f.querySelector('[name="SignId"]'));
-  if (!form) return JSON.stringify({ok:false});
-  const val = n => form.querySelector('[name="' + n + '"]')?.value ?? '';
-  const clean = v => String(v || '').replace(/\s+/g, ' ').trim();
-  const radios = n => Array.from(form.querySelectorAll('input[type="radio"][name="' + n + '"]')).map(r => {
-    const label = r.id && form.querySelector('label[for="' + r.id + '"]') || r.closest('label');
-    return {value: r.value, label: clean(label?.textContent || r.nextSibling?.textContent || r.value), checked: r.checked};
-  });
-  const info = [];
-  for (const input of form.querySelectorAll('input[readonly],input[disabled]')) {
-    if (input.type === 'hidden' || !input.value) continue;
-    const label = input.id && form.querySelector('label[for="' + input.id + '"]') ||
-      input.closest('.form-group')?.querySelector('label');
-    if (label) info.push([clean(label.textContent), clean(input.value)]);
-  }
-  return JSON.stringify({ok:true, tel: val('SignTEL'), email: val('SignEmail'), memo: val('SignMemo'),
-    food: radios('Food'), proof: radios('Proof'), info});
-})()
-''';
-
 String eventFormSaveScript({
   required String tel,
   required String email,
@@ -505,24 +464,6 @@ String eventFormSaveScript({
   // Reply before navigating; the page unload would discard the result.
   setTimeout(() => button.click(), 0);
   return 'submitted';
-})()
-''';
-
-/// Presses the school's own cancel button on the RegData page.
-const eventCancelScript = r'''
-(() => {
-  const forms = Array.from(document.forms).filter(f =>
-    f.querySelector('input[name="__RequestVerificationToken"]') && f.querySelector('[name="SignId"]'));
-  for (const form of forms) {
-    const button = Array.from(form.querySelectorAll('button[type="submit"],input[type="submit"],button:not([type])'))
-      .sort((a, b) => /取消報名/.test(b.value || b.textContent || '') - /取消報名/.test(a.value || a.textContent || ''))
-      .find(b => /取消/.test(b.value || b.textContent || ''));
-    if (!button || button.disabled) continue;
-    // Reply before navigating; the page unload would discard the result.
-    setTimeout(() => button.click(), 0);
-    return 'submitted';
-  }
-  return 'missing';
 })()
 ''';
 
