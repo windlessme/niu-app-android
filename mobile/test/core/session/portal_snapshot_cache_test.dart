@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/core/session/portal_snapshot_cache.dart';
+import 'package:niu_mobile/core/session/session_coordinator.dart';
 import 'package:niu_mobile/features/academic_portal/academic_portal_screen.dart';
 import 'package:niu_mobile/shared/shared.dart';
 import '../../support/fakes.dart';
@@ -43,7 +44,7 @@ void main() {
     expect(await cache.read('grades.history'), isNull);
     await expectLater(
       cache.write('grades.history', {}, epoch: 0, owner: 'b123'),
-      throwsStateError,
+      throwsA(isA<SessionChanged>()),
     );
 
     session.account = 'b123';

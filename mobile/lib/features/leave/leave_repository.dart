@@ -1,40 +1,29 @@
 import 'dart:convert';
+
+import '../../core/session/account_snapshot_store.dart';
 import '../../core/session/campus_session.dart';
+import '../../core/session/session_coordinator.dart';
 
 /// Private snapshots, scoped to the current account and drained during logout.
 class LeaveRepository {
-  LeaveRepository(this.session) {
-    session.registerCleanup(clear);
-  }
+  LeaveRepository(this.session)
+    : _store = AccountSnapshotStore(
+        session,
+        'leaveCache',
+        validate: validate,
+        inDemo: true,
+      );
   final CampusSession session;
-  Future<void>? _write;
+  final AccountSnapshotStore _store;
+
   void guard(int epoch, String owner) {
     session.coordinator.requireCurrent(epoch);
     if (!session.hasLocalAccount || session.account != owner) {
-      throw StateError('Session changed');
+      throw SessionChanged();
     }
   }
 
-  Future<Map<String, dynamic>> restore() async {
-    final owner = session.account;
-    if (owner == null) return {};
-    final epoch = session.coordinator.epoch;
-    final raw = await session.vault.read('leaveCache');
-    guard(epoch, owner);
-    try {
-      final data = jsonDecode(raw ?? '') as Map<String, dynamic>;
-      if (data['version'] != 1 ||
-          data['account'] != owner ||
-          data['snapshots'] is! Map) {
-        return {};
-      }
-      final snapshots = Map<String, dynamic>.from(data['snapshots'] as Map);
-      validate(snapshots);
-      return snapshots;
-    } catch (_) {
-      return {};
-    }
-  }
+  Future<Map<String, dynamic>> restore() => _store.readAll();
 
   Future<void> save(
     Map<String, dynamic> snapshots,
@@ -43,29 +32,10 @@ class LeaveRepository {
   ) async {
     guard(epoch, owner);
     validate(snapshots);
-    final raw = jsonEncode({
-      'version': 1,
-      'account': owner,
-      'snapshots': snapshots,
-    });
-    final previous = _write;
-    final task = () async {
-      try {
-        await previous;
-      } catch (_) {}
-      guard(epoch, owner);
-      await session.vault.write('leaveCache', raw);
-      guard(epoch, owner);
-    }();
-    _write = task;
-    await task;
+    await _store.writeAll(snapshots, epoch: epoch, owner: owner);
   }
 
-  Future<void> clear() async {
-    try {
-      await _write;
-    } catch (_) {}
-  }
+  Future<void> clear() => _store.settle();
 
   static void validate(Map<String, dynamic> snapshots) {
     for (final entry in snapshots.entries) {
@@ -134,10 +104,7 @@ class LeaveRepository {
     }
   }
 
-  Future<void> dispose() async {
-    await clear();
-    session.unregisterCleanup(clear);
-  }
+  Future<void> dispose() => clear();
 }
 
 String leaveMenuNavigation(

@@ -15,6 +15,7 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           final args = call.arguments as Map;
+          if (call.method == 'readAll') return Map<String, String>.of(data);
           final key = args['key'] as String;
           switch (call.method) {
             case 'write':
@@ -54,6 +55,18 @@ void main() {
       await vault.clear();
       expect(data, {'unrelated.setting': 'keep'});
       expect(() => vault.read('password'), throwsArgumentError);
+      expect(() => vault.write('schoolPassword', 'x'), throwsArgumentError);
+    },
+  );
+
+  test(
+    'keys a feature adds later are cleared without registering them',
+    () async {
+      final vault = DeviceCredentialVault(const FlutterSecureStorage());
+      await vault.write('someFeatureCache', 'fixture');
+      await vault.write('pendingCleanup', 'true');
+      await vault.clear();
+      expect(data, {'niu.session.pendingCleanup': 'true'});
     },
   );
 

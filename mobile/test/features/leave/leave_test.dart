@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/core/session/campus_session.dart';
+import 'package:niu_mobile/core/session/session_coordinator.dart';
 import 'package:niu_mobile/features/leave/leave_repository.dart';
 import 'package:niu_mobile/features/leave/leave_screen.dart';
 import 'package:niu_mobile/features/leave/leave_widgets.dart';
@@ -278,7 +279,10 @@ assert.equal(eval(script),null);eval(script);assert.equal(clicks,1);
     expect(await repository.restore(), snapshots);
     session.account = 'b456';
     expect(await repository.restore(), isEmpty);
-    await expectLater(repository.save(snapshots, 0, 'b123'), throwsStateError);
+    await expectLater(
+      repository.save(snapshots, 0, 'b123'),
+      throwsA(isA<SessionChanged>()),
+    );
     await session.logout();
     expect(vault.values['leaveCache'], isNull);
     await repository.dispose();

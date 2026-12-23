@@ -6,11 +6,19 @@ abstract class CredentialVault {
   Future<void> clear();
 }
 
+/// Account-scoped secrets and caches in the device keystore, all under one
+/// prefix so logout can remove every one of them without a list to keep in
+/// sync. Features name their own keys; only `pendingCleanup` survives
+/// [clear], because it records whether clearing finished.
 class DeviceCredentialVault implements CredentialVault {
   DeviceCredentialVault(this.storage);
   final FlutterSecureStorage storage;
   static const _prefix = 'niu.session.';
-  static const _keys = [
+  static const _pendingCleanup = 'pendingCleanup';
+
+  /// Keys written before 1.10 — removed by name if the keystore cannot be
+  /// listed.
+  static const _knownKeys = [
     'ssoToken',
     'ssoAccount',
     'ssoProfile',
@@ -25,15 +33,17 @@ class DeviceCredentialVault implements CredentialVault {
     'leaveCache',
     'portalCache',
     'rememberedSchoolLogin',
-    // Starred events: personal, so cleared with the rest on logout.
     'eventFavorites',
-    // 多元學習時數 from the campus-only student portal.
     'learningHoursCache',
-    'pendingCleanup',
   ];
 
+  static final _keyShape = RegExp(r'^[A-Za-z][A-Za-z0-9.]*$');
+
   void _validate(String key) {
-    if (!_keys.contains(key)) throw ArgumentError.value(key, 'key');
+    // A plain password must never be stored on its own key.
+    if (!_keyShape.hasMatch(key) || key.toLowerCase().contains('password')) {
+      throw ArgumentError.value(key, 'key');
+    }
   }
 
   @override
@@ -50,9 +60,17 @@ class DeviceCredentialVault implements CredentialVault {
 
   @override
   Future<void> clear() async {
+    Iterable<String> keys;
+    try {
+      keys = (await storage.readAll()).keys
+          .where((k) => k.startsWith(_prefix))
+          .map((k) => k.substring(_prefix.length));
+    } catch (_) {
+      keys = _knownKeys;
+    }
     Object? failure;
-    for (final key in _keys) {
-      if (key == 'pendingCleanup') continue;
+    for (final key in {...keys, ..._knownKeys}) {
+      if (key == _pendingCleanup) continue;
       try {
         await storage.delete(key: '$_prefix$key');
       } catch (error) {
