@@ -319,25 +319,13 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen>
     }
   }
 
-  Future<bool> confirm(String title, String message) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: SingleChildScrollView(child: Text(message)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('確認'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+  Future<bool> confirm(String title, String message) => confirmNiuAction(
+    context,
+    title: title,
+    message: message,
+    confirmLabel: '確認',
+    scrollable: true,
+  );
 
   Future<void> submit() async {
     if (!editable) return;

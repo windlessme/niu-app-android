@@ -235,28 +235,14 @@ class _LeaveScreenState extends State<LeaveScreen> {
 
   Future<void> withdraw(String formNo, BuildContext detailContext) async {
     if (busy) return;
-    final ok =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('撤回這張假單？'),
-            content: Text('學校會刪除假單 $formNo，無法在 App 內復原。需要時請重新申請。'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('保留假單'),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: NiuColors.of(context).error,
-                ),
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('撤回假單'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final ok = await confirmNiuAction(
+      context,
+      title: '撤回這張假單？',
+      message: '學校會刪除假單 $formNo，無法在 App 內復原。需要時請重新申請。',
+      confirmLabel: '撤回假單',
+      cancelLabel: '保留假單',
+      destructive: true,
+    );
     if (!ok || !mounted) return;
     setState(() => busy = true);
     bool? sent;

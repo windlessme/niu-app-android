@@ -174,7 +174,7 @@ class _ScheduleExchangeScreenState extends State<ScheduleExchangeScreen> {
     }
     final account = session.account;
     if (account == null || !await store.delete(account, entry.id)) {
-      if (mounted) showExchangeError(context, '無法刪除，請稍後再試。');
+      if (mounted) showNiuMessage(context, '無法刪除，請稍後再試。');
     }
   }
 
@@ -364,38 +364,19 @@ class ClassmateAvatar extends StatelessWidget {
   }
 }
 
-void showExchangeError(BuildContext context, String message) =>
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-
+/// Exchange deletions are destructive; every confirm here says so.
 Future<bool> confirm(
   BuildContext context, {
   required String title,
   String? message,
   required String action,
-}) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: message == null ? null : Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: NiuColors.of(context).error,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(action),
-          ),
-        ],
-      ),
-    ) ??
-    false;
+}) => confirmNiuAction(
+  context,
+  title: title,
+  message: message,
+  confirmLabel: action,
+  destructive: true,
+);
 
 Future<bool> confirmDeleteClassmate(
   BuildContext context,
@@ -583,7 +564,7 @@ class _ClassmateScheduleScreenState extends State<ClassmateScheduleScreen> {
               if (await widget.store.delete(account, found.id)) {
                 if (context.mounted) Navigator.pop(context);
               } else if (context.mounted) {
-                showExchangeError(context, '無法刪除，請稍後再試。');
+                showNiuMessage(context, '無法刪除，請稍後再試。');
               }
             },
           ),

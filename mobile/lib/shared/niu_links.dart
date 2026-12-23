@@ -21,22 +21,30 @@ void showNiuMessage(BuildContext context, String message) {
 }
 
 /// Confirmation dialog; returns true only on explicit approval.
+///
+/// [scrollable] lets a long [message] (terms, a form summary) scroll.
 Future<bool> confirmNiuAction(
   BuildContext context, {
   required String title,
-  required String message,
+  String? message,
   required String confirmLabel,
+  String cancelLabel = '取消',
   bool destructive = false,
+  bool scrollable = false,
 }) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: Text(message),
+        content: message == null
+            ? null
+            : scrollable
+            ? SingleChildScrollView(child: Text(message))
+            : Text(message),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: Text(cancelLabel),
           ),
           FilledButton(
             style: destructive

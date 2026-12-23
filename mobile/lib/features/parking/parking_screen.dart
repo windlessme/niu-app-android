@@ -23,8 +23,14 @@ class ParkingScreen extends StatefulWidget {
 
 class _ParkingScreenState extends State<ParkingScreen> {
   late final session = widget.session ?? CampusSession.instance;
-  late Future<ParkingOverview> overview = _load();
+  late final overview = AsyncLoader<ParkingOverview>(_load);
   ParkingKind? kind;
+
+  @override
+  void dispose() {
+    overview.dispose();
+    super.dispose();
+  }
 
   Future<ParkingOverview> _load() async {
     if (widget.load != null) return widget.load!();
@@ -42,15 +48,7 @@ class _ParkingScreenState extends State<ParkingScreen> {
     }
   }
 
-  Future<void> reload() async {
-    final next = _load();
-    setState(() => overview = next);
-    try {
-      await next;
-    } catch (_) {
-      // The error is on screen.
-    }
-  }
+  Future<void> reload() => overview.reload();
 
   Future<void> openWeb(String path, String title) async {
     if (session.isDemo) {
@@ -68,31 +66,25 @@ class _ParkingScreenState extends State<ParkingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<ParkingOverview>(
-    future: overview,
-    builder: (context, snapshot) {
-      final data = snapshot.data;
-      if (snapshot.connectionState != ConnectionState.done) {
-        return const NiuScrollPage(
-          title: '停車位申請',
-          children: [NiuLoading(message: '正在讀取停車系統')],
-        );
-      }
-      if (data == null) {
-        final error = snapshot.error;
-        return NiuScrollPage(
-          title: '停車位申請',
-          children: [
-            NiuError(
-              title: error is ParkingException ? error.message : '暫時無法讀取停車系統',
-              message: error is ParkingException
-                  ? '可以到學校停車系統網頁確認，或洽總務處事務組。'
-                  : '檢查網路連線後再試一次。',
-              onRetry: reload,
-            ),
-          ],
-        );
-      }
+  Widget build(BuildContext context) => NiuAsyncBuilder<ParkingOverview>(
+    loader: overview,
+    loading: (_) => const NiuScrollPage(
+      title: '停車位申請',
+      children: [NiuLoading(message: '正在讀取停車系統')],
+    ),
+    error: (_, error) => NiuScrollPage(
+      title: '停車位申請',
+      children: [
+        NiuError(
+          title: error is ParkingException ? error.message : '暫時無法讀取停車系統',
+          message: error is ParkingException
+              ? '可以到學校停車系統網頁確認，或洽總務處事務組。'
+              : '檢查網路連線後再試一次。',
+          onRetry: reload,
+        ),
+      ],
+    ),
+    builder: (context, data, _) {
       final scooter = data.of(ParkingKind.scooter);
       final car = data.of(ParkingKind.car);
       // Open on the kind the student already has, scooter otherwise.

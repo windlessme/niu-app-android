@@ -87,25 +87,13 @@ class _QuestionnaireFormScreenState extends State<QuestionnaireFormScreen> {
         ),
       );
 
-  Future<bool> _confirm(String action) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('$action${widget.entry.title}的問卷？'),
-          content: const Text('送出後就不能再修改。'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('再檢查一下'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+  Future<bool> _confirm(String action) => confirmNiuAction(
+    context,
+    title: '$action${widget.entry.title}的問卷？',
+    message: '送出後就不能再修改。',
+    confirmLabel: action,
+    cancelLabel: '再檢查一下',
+  );
 
   @override
   Widget build(BuildContext context) => FutureBuilder<QuestionnaireForm>(

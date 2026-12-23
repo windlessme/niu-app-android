@@ -629,22 +629,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     if (!mounted) return;
     final confirmed =
         result ??
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('報名有變更嗎？'),
-            content: const Text('如果已在學校網頁送出報名、修改或取消，返回列表時會同步最新紀錄。'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('沒有變更'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('已送出變更'),
-              ),
-            ],
-          ),
+        await confirmNiuAction(
+          context,
+          title: '報名有變更嗎？',
+          message: '如果已在學校網頁送出報名、修改或取消，返回列表時會同步最新紀錄。',
+          confirmLabel: '已送出變更',
+          cancelLabel: '沒有變更',
         );
     if (mounted && confirmed == true) setState(() => changed = true);
   }

@@ -348,27 +348,12 @@ class _MoodleQuestionScreenState extends State<MoodleQuestionScreen>
     if (!ready || shown == null || shown.webReason != null) return;
     FocusScope.of(context).unfocus();
     if (!action.isNavigation && !shown.isQuizFlow) {
-      final ok =
-          await showDialog<bool>(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('確認操作'),
-              content: Text(
-                '將在 M 園區執行「${action.label}」。開始或送出作答可能影響測驗次數與成績，請確認答案後繼續。',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context, false),
-                  child: const Text('取消'),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(context, true),
-                  child: const Text('確定'),
-                ),
-              ],
-            ),
-          ) ??
-          false;
+      final ok = await confirmNiuAction(
+        context,
+        title: '確認操作',
+        message: '將在 M 園區執行「${action.label}」。開始或送出作答可能影響測驗次數與成績，請確認答案後繼續。',
+        confirmLabel: '確定',
+      );
       // The page may have changed while the dialog was open.
       if (!ok || !ready || page?.revision != shown.revision) return;
     }

@@ -81,7 +81,7 @@ class _MyScheduleCodeScreenState extends State<MyScheduleCodeScreen> {
     final account = widget.session.account;
     if (account == null ||
         !await widget.store.updatePreferences(account, change)) {
-      if (mounted) showExchangeError(context, '無法儲存變更，請稍後再試。');
+      if (mounted) showNiuMessage(context, '無法儲存變更，請稍後再試。');
     }
   }
 
@@ -149,7 +149,7 @@ class _MyScheduleCodeScreenState extends State<MyScheduleCodeScreen> {
         ),
       );
     } catch (_) {
-      if (mounted) showExchangeError(context, '無法分享圖片，請稍後再試。');
+      if (mounted) showNiuMessage(context, '無法分享圖片，請稍後再試。');
     }
   }
 
@@ -397,7 +397,7 @@ class _MyScheduleCodeScreenState extends State<MyScheduleCodeScreen> {
                 return;
               }
               if (!await widget.store.resetShareId(account) && mounted) {
-                showExchangeError(this.context, '無法儲存變更，請稍後再試。');
+                showNiuMessage(this.context, '無法儲存變更，請稍後再試。');
               }
             },
             child: const Text('重設分享識別碼'),

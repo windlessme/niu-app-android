@@ -94,28 +94,15 @@ class _LibrarySpaceScreenState extends State<LibrarySpaceScreen> {
   }
 
   Future<void> _cancel(SpaceReservation r) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('取消這筆預約？'),
-        content: Text(
+    final confirmed = await confirmNiuAction(
+      context,
+      title: '取消這筆預約？',
+      message:
           '${r.roomName}\n${_fullDate(r.date)} '
           '${formatMinute(r.start)}–${formatMinute(r.end)}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('保留預約'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: NiuColors.of(context).error,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('取消預約'),
-          ),
-        ],
-      ),
+      confirmLabel: '取消預約',
+      cancelLabel: '保留預約',
+      destructive: true,
     );
     if (confirmed != true) return;
     final result = await controller.cancel(r);

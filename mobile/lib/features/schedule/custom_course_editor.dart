@@ -147,27 +147,12 @@ class _CustomCourseEditorScreenState extends State<CustomCourseEditorScreen> {
   }
 
   Future<void> delete() async {
-    final ok =
-        await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: Text('要刪除「${original!.name}」嗎？'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: NiuColors.of(context).error,
-                ),
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('刪除課程'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final ok = await confirmNiuAction(
+      context,
+      title: '要刪除「${original!.name}」嗎？',
+      confirmLabel: '刪除課程',
+      destructive: true,
+    );
     if (!ok || !mounted) return;
     await store.delete(widget.account, id);
     AppAnalytics.instance.event('custom_course', {'action': 'delete'});
