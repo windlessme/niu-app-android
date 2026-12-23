@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'niu_colors.dart';
 
 /// Type scale (Android sp):
-/// display 34 · headline 30/26/22 · title 19/16/14 · body 16/15/13 · label 15/12/11.
+/// display 36 · headline 30/26/22 · title 20/16/14 · body 16/15/13 · label 15/12/11.
 abstract final class NiuTheme {
   static ThemeData get light => _theme(Brightness.light);
   static ThemeData get dark => _theme(Brightness.dark);
@@ -24,13 +24,13 @@ abstract final class NiuTheme {
       letterSpacing: spacing,
     );
     return TextTheme(
-      displayLarge: s(44, FontWeight.w700, c.ink, height: 1.1, spacing: -.5),
-      displayMedium: s(38, FontWeight.w700, c.ink, height: 1.1, spacing: -.4),
-      displaySmall: s(34, FontWeight.w700, c.ink, height: 1.15, spacing: -.3),
-      headlineLarge: s(30, FontWeight.w700, c.ink, height: 1.2, spacing: -.2),
+      displayLarge: s(48, FontWeight.w800, c.ink, height: 1.1, spacing: -.5),
+      displayMedium: s(42, FontWeight.w800, c.ink, height: 1.1, spacing: -.4),
+      displaySmall: s(36, FontWeight.w800, c.ink, height: 1.15, spacing: -.3),
+      headlineLarge: s(30, FontWeight.w800, c.ink, height: 1.2, spacing: -.2),
       headlineMedium: s(26, FontWeight.w700, c.ink, height: 1.2),
       headlineSmall: s(22, FontWeight.w700, c.ink, height: 1.25),
-      titleLarge: s(19, FontWeight.w700, c.ink, height: 1.3),
+      titleLarge: s(20, FontWeight.w800, c.ink, height: 1.3),
       titleMedium: s(16, FontWeight.w600, c.ink, height: 1.35),
       titleSmall: s(14, FontWeight.w600, c.ink, height: 1.35),
       bodyLarge: s(16, FontWeight.w400, c.ink, height: 1.5),
@@ -72,6 +72,14 @@ abstract final class NiuTheme {
           onError: dark ? Colors.black : Colors.white,
         );
     const pill = StadiumBorder();
+    // Buttons tighten from a pill to a rounded square while pressed.
+    final press = WidgetStateProperty.resolveWith<OutlinedBorder>(
+      (states) => states.contains(WidgetState.pressed)
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(NiuRadius.lg),
+            )
+          : pill,
+    );
     const buttonPadding = EdgeInsets.symmetric(
       horizontal: NiuSpacing.xl,
       vertical: NiuSpacing.md,
@@ -139,32 +147,29 @@ abstract final class NiuTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, NiuSize.buttonHeight),
           padding: buttonPadding,
-          shape: pill,
           textStyle: text.labelLarge,
           backgroundColor: c.accent,
           foregroundColor: c.onAccent,
           disabledBackgroundColor: c.fillStrong,
           disabledForegroundColor: c.inkTertiary,
-        ),
+        ).copyWith(shape: press),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, NiuSize.buttonHeight),
           padding: buttonPadding,
-          shape: pill,
           textStyle: text.labelLarge,
           foregroundColor: c.ink,
           side: BorderSide(color: c.hairline, width: 1),
-        ),
+        ).copyWith(shape: press),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(NiuSize.touchTarget, NiuSize.touchTarget),
           padding: const EdgeInsets.symmetric(horizontal: NiuSpacing.md),
-          shape: pill,
           textStyle: text.labelLarge,
           foregroundColor: c.accent,
-        ),
+        ).copyWith(shape: press),
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(

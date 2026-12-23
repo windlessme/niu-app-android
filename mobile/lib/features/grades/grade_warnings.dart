@@ -373,40 +373,29 @@ class _GradeWarningReminderState extends State<GradeWarningReminder> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(
               NiuSpacing.lg,
-              NiuSpacing.md,
+              0,
               NiuSpacing.xs,
-              NiuSpacing.md,
+              0,
             ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Icon(
-                    Icons.warning_amber_rounded,
-                    color: colors.warning,
-                    size: 22,
-                  ),
+                Icon(
+                  Icons.warning_amber_rounded,
+                  color: colors.warning,
+                  size: 20,
                 ),
                 const SizedBox(width: NiuSpacing.md),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '期中預警：${warned.length} 科',
-                        style: text.titleSmall?.copyWith(color: colors.ink),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        names,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodySmall?.copyWith(
-                          color: colors.inkSecondary,
-                        ),
-                      ),
-                    ],
+                  child: Text.rich(
+                    TextSpan(
+                      text: '期中預警 ${warned.length} 科',
+                      children: [
+                        TextSpan(text: '　$names', style: text.bodySmall),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleSmall?.copyWith(color: colors.ink),
                   ),
                 ),
                 IconButton(

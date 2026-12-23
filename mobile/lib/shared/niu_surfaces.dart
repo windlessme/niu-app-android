@@ -157,25 +157,35 @@ class NiuEyebrow extends StatelessWidget {
   );
 }
 
-/// Grouped list: rows share one surface and are separated by inset hairlines.
+/// Grouped list: each row is its own piece, set close together; the group's
+/// outer corners are round and the ones between rows are tight.
 class NiuGroup extends StatelessWidget {
   const NiuGroup({super.key, required this.children, this.insetDividers = 68});
   final List<Widget> children;
 
-  /// Left inset of dividers so they align with row text, not icons.
+  /// Kept from the divided list; the gap needs no inset.
   final double insetDividers;
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      if (i > 0) {
-        rows.add(Divider(height: 1, indent: insetDividers));
-      }
-      rows.add(children[i]);
-    }
-    return NiuCard(
-      padding: EdgeInsets.zero,
-      child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+    const outer = Radius.circular(NiuRadius.card);
+    const inner = Radius.circular(NiuRadius.joined);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0) const SizedBox(height: NiuSpacing.joined),
+          Material(
+            color: NiuColors.of(context).surface,
+            borderRadius: BorderRadius.vertical(
+              top: i == 0 ? outer : inner,
+              bottom: i == children.length - 1 ? outer : inner,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: child,
+          ),
+        ],
+      ],
     );
   }
 }

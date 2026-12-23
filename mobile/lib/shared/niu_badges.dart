@@ -108,12 +108,16 @@ class NiuFilterChip extends StatelessWidget {
           selected: selected,
           onSelected: onSelected,
           showCheckmark: false,
-          selectedColor: colors.ink,
+          selectedColor: colors.accent,
           backgroundColor: colors.fill,
           labelStyle: Theme.of(context).textTheme.titleSmall?.copyWith(
-            color: selected ? colors.canvas : colors.inkSecondary,
+            color: selected ? colors.onAccent : colors.inkSecondary,
           ),
-          shape: const StadiumBorder(),
+          shape: selected
+              ? const StadiumBorder()
+              : RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(NiuRadius.md),
+                ),
           materialTapTargetSize: MaterialTapTargetSize.padded,
         ),
       ),

@@ -164,8 +164,8 @@ abstract final class CampusServices {
 
   static const toolbox = [postal, parking, catalog, campusMap, lunch];
 
+  /// Mail and the library's gate code sit above these on home.
   static const home = [
-    mail,
     coursePlanner,
     scheduleExchange,
     grades,
@@ -191,15 +191,22 @@ void openCampusService(BuildContext context, CampusService service) =>
 
 /// Service tiles, two per row on phones; used by home and 小工具.
 class CampusServiceGrid extends StatelessWidget {
-  const CampusServiceGrid({super.key, required this.services});
+  const CampusServiceGrid({
+    super.key,
+    required this.services,
+    this.compact = false,
+  });
   final List<CampusService> services;
+
+  /// One line a service, so home shows more of them at once.
+  final bool compact;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final single =
           MediaQuery.textScalerOf(context).scale(16) > 26 ||
           constraints.maxWidth < 300;
-      const gap = NiuSpacing.md;
+      final gap = compact ? NiuSpacing.sm : NiuSpacing.md;
       // Two per row on phones; more where tiles stay at least 200 wide.
       final columns = single
           ? 1
@@ -212,7 +219,7 @@ class CampusServiceGrid extends StatelessWidget {
           for (final service in services)
             SizedBox(
               width: width,
-              child: _ServiceTile(service: service),
+              child: _ServiceTile(service: service, compact: compact),
             ),
         ],
       );
@@ -221,30 +228,43 @@ class CampusServiceGrid extends StatelessWidget {
 }
 
 class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({required this.service});
+  const _ServiceTile({required this.service, required this.compact});
   final CampusService service;
+  final bool compact;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return NiuCard(
       semanticLabel: '${service.title}，${service.subtitle}',
       onTap: () => openCampusService(context, service),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          NiuIconTile(icon: service.icon, hue: service.hue),
-          const SizedBox(height: NiuSpacing.md),
-          Text(service.title, style: theme.textTheme.titleMedium),
-          const SizedBox(height: 2),
-          Text(
-            service.subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelMedium,
-          ),
-        ],
-      ),
+      padding: compact
+          ? const EdgeInsets.all(NiuSpacing.md)
+          : const EdgeInsets.all(14),
+      child: compact
+          ? Row(
+              children: [
+                NiuIconTile(icon: service.icon, hue: service.hue, size: 36),
+                const SizedBox(width: NiuSpacing.md),
+                Expanded(
+                  child: Text(service.title, style: theme.textTheme.titleSmall),
+                ),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                NiuIconTile(icon: service.icon, hue: service.hue),
+                const SizedBox(height: NiuSpacing.md),
+                Text(service.title, style: theme.textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text(
+                  service.subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium,
+                ),
+              ],
+            ),
     );
   }
 }

@@ -186,6 +186,9 @@ abstract final class NiuSpacing {
 
   /// Vertical rhythm between page sections.
   static const double section = 28;
+
+  /// Gap between the parts of one group.
+  static const double joined = 3;
 }
 
 abstract final class NiuRadius {
@@ -197,14 +200,17 @@ abstract final class NiuRadius {
       xxl = 28,
       pill = 999;
 
-  static const double card = xl, tile = md, control = 14, sheet = xxl;
+  static const double card = 24, tile = md, control = lg, sheet = 32;
+
+  /// Corners where two parts of one group meet (see NiuGroup, NiuSegmented).
+  static const double joined = xs;
 }
 
 abstract final class NiuSize {
   static const double touchTarget = 48;
   static const double iconTile = 40, iconTileLarge = 52;
   static const double buttonHeight = 52, buttonHeightCompact = 44;
-  static const double navigationBar = 72;
+  static const double navigationBar = 68;
 }
 
 abstract final class NiuShadow {

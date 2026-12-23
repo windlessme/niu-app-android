@@ -82,50 +82,22 @@ class CampusHomeScreen extends StatelessWidget {
       maxWidth: wide ? NiuLayout.spacious : NiuLayout.readable,
     );
     final today = <Widget>[
-      NiuSection(
-        title: '今天',
-        action: name == null
-            ? null
-            : TextButton(
-                onPressed: () => context.go('/schedule'),
-                child: const Text('完整課表'),
-              ),
-        child: _TodayCard(
-          signedIn: name != null,
-          courses: courses,
-          hasSchedule: hasSchedule,
-          onOpenCourse: onOpenCourse,
-        ),
+      const SizedBox(height: NiuSpacing.xl),
+      _Today(
+        signedIn: name != null,
+        courses: courses,
+        hasSchedule: hasSchedule,
+        onOpenCourse: onOpenCourse,
       ),
       const SizedBox(height: NiuSpacing.md),
-      NiuCard(
-        semanticLabel: 'M 園區快速點名，掃描課堂 QR Code 簽到',
-        onTap: () => context.push('/attendance'),
-        child: Row(
-          children: [
-            const NiuIconTile(
-              icon: NiuIcons.attendance,
-              size: NiuSize.iconTileLarge,
-            ),
-            const SizedBox(width: NiuSpacing.lg),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('M 園區快速點名', style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 2),
-                  Text('掃描課堂 QR Code 簽到', style: theme.textTheme.bodySmall),
-                ],
-              ),
-            ),
-            Icon(NiuIcons.forward, color: colors.inkTertiary),
-          ],
-        ),
-      ),
+      const _QuickActions(),
     ];
     final services = NiuSection(
       title: '校園服務',
-      child: const CampusServiceGrid(services: CampusServices.home),
+      child: const CampusServiceGrid(
+        services: CampusServices.home,
+        compact: true,
+      ),
     );
     return Scaffold(
       body: SafeArea(
@@ -149,29 +121,48 @@ class CampusHomeScreen extends StatelessWidget {
               NiuSpacing.huge,
             ),
             children: [
-              _ProfileHeader(name: name, department: department),
-              const SizedBox(height: NiuSpacing.xxl),
-              Text(date, style: theme.textTheme.labelMedium),
-              const SizedBox(height: NiuSpacing.xs),
-              Semantics(
-                header: true,
-                child: name == null
-                    ? Text(
-                        '歡迎使用 NIU-Life',
-                        style: theme.textTheme.headlineLarge,
-                      )
-                    : Row(
-                        children: [
-                          Flexible(
-                            child: MaskedName(
-                              name: name!,
-                              prefix: '${greeting(now)}，',
-                              style: theme.textTheme.headlineLarge,
-                            ),
-                          ),
-                          const NameMaskButton(),
-                        ],
-                      ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(date, style: theme.textTheme.labelMedium),
+                        Semantics(
+                          header: true,
+                          child: name == null
+                              ? Text(
+                                  '歡迎使用 NIU-Life',
+                                  style: theme.textTheme.headlineMedium
+                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                )
+                              : Row(
+                                  children: [
+                                    Flexible(
+                                      child: MaskedName(
+                                        name: name!,
+                                        prefix: '${greeting(now)}，',
+                                        maxLines: 1,
+                                        style: theme.textTheme.headlineMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                    ),
+                                    const NameMaskButton(),
+                                  ],
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  NiuIconButton(
+                    icon: NiuIcons.settings,
+                    tooltip: '設定',
+                    tonal: true,
+                    onPressed: () => context.push('/settings'),
+                  ),
+                ],
               ),
               ?reminders,
               ?announcements,
@@ -180,8 +171,7 @@ class CampusHomeScreen extends StatelessWidget {
                 const SizedBox(height: NiuSpacing.lg),
                 const NiuBanner(
                   tone: NiuTone.accent,
-                  title: '示範模式',
-                  message: '所有資料皆為示範內容；請假、報名、點名等送出操作只會模擬，不會連線學校系統。',
+                  message: '示範模式：資料皆為示範，送出只會模擬。',
                 ),
               ],
               if (ssoNeedsReauthentication) ...[
@@ -237,68 +227,8 @@ class CampusHomeScreen extends StatelessWidget {
   }
 }
 
-class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({this.name, this.department});
-  final String? name;
-  final String? department;
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = NiuColors.of(context);
-    return Row(
-      children: [
-        ExcludeSemantics(
-          child: Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.accent,
-              shape: BoxShape.circle,
-            ),
-            child: Text(
-              name?.characters.firstOrNull ?? '宜',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: colors.onAccent,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: NiuSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (name == null)
-                Text('NIU-Life', style: theme.textTheme.titleSmall)
-              else
-                MaskedName(
-                  name: name!,
-                  maxLines: 1,
-                  style: theme.textTheme.titleSmall,
-                ),
-              Text(
-                department?.isNotEmpty == true ? department! : '國立宜蘭大學',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium,
-              ),
-            ],
-          ),
-        ),
-        NiuIconButton(
-          icon: NiuIcons.settings,
-          tooltip: '設定',
-          tonal: true,
-          onPressed: () => context.push('/settings'),
-        ),
-      ],
-    );
-  }
-}
-
-class _TodayCard extends StatelessWidget {
-  const _TodayCard({
+class _Today extends StatelessWidget {
+  const _Today({
     required this.signedIn,
     required this.courses,
     required this.hasSchedule,
@@ -356,117 +286,205 @@ class _TodayCard extends StatelessWidget {
         ),
       );
     }
-    return NiuCard(
-      padding: const EdgeInsets.symmetric(vertical: NiuSpacing.xs),
-      child: Column(
-        children: [
-          for (final (i, course) in courses.indexed) ...[
-            if (i > 0) const Divider(indent: 84),
-            _CourseRow(
-              course: course,
-              // Only the first class not yet started is 下一堂.
-              label: course.current
-                  ? '上課中'
-                  : courses.take(i).every((c) => c.current)
-                  ? '下一堂'
-                  : '稍後',
-              onOpen: onOpenCourse,
-            ),
-          ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, course) in courses.indexed) ...[
+          if (i > 0) const SizedBox(height: NiuSpacing.joined),
+          _CourseBlock(
+            course: course,
+            // Only the first class not yet started is 下一堂.
+            label: course.current
+                ? '上課中'
+                : courses.take(i).every((c) => c.current)
+                ? '下一堂'
+                : '稍後',
+            first: i == 0,
+            last: i == courses.length - 1,
+            onOpen: onOpenCourse,
+          ),
         ],
+      ],
+    );
+  }
+}
+
+/// One class today. The first is the page's biggest element, on the accent's
+/// tint; the one after it is a plain line joined below.
+class _CourseBlock extends StatelessWidget {
+  const _CourseBlock({
+    required this.course,
+    required this.label,
+    required this.first,
+    required this.last,
+    this.onOpen,
+  });
+  final HomeCourse course;
+  final String label;
+  final bool first, last;
+  final void Function(String course)? onOpen;
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final colors = NiuColors.of(context);
+    final range = course.range;
+    const outer = Radius.circular(NiuRadius.sheet);
+    const inner = Radius.circular(NiuRadius.joined);
+    final time = range == null
+        ? course.time
+        : first
+        ? range.$1
+        : '${range.$1}–${range.$2}';
+    final place = [
+      if (first && range != null) '到 ${range.$2}',
+      if (course.room.isNotEmpty) course.room,
+    ].join('・');
+    return Material(
+      color: first ? colors.accentSoft : colors.surface,
+      borderRadius: BorderRadius.vertical(
+        top: first ? outer : inner,
+        bottom: last ? outer : inner,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen == null
+            ? () => context.go('/schedule')
+            : () => onOpen!(course.name),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: NiuSpacing.xl,
+            vertical: first ? NiuSpacing.lg : 14,
+          ),
+          child: first
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        NiuBadge(
+                          label: label,
+                          tone: NiuTone.accent,
+                          solid: true,
+                        ),
+                        const Spacer(),
+                        Icon(NiuIcons.forward, color: colors.accent),
+                      ],
+                    ),
+                    const SizedBox(height: NiuSpacing.sm),
+                    Wrap(
+                      spacing: NiuSpacing.md,
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      children: [
+                        Text(
+                          time,
+                          style: text.displaySmall?.copyWith(
+                            color: colors.accent,
+                            fontFeatures: tabularFigures,
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 5),
+                          child: Text(course.name, style: text.headlineSmall),
+                        ),
+                      ],
+                    ),
+                    if (place.isNotEmpty)
+                      Text(
+                        place,
+                        style: text.bodyMedium?.copyWith(
+                          color: colors.inkSecondary,
+                          fontFeatures: tabularFigures,
+                        ),
+                      ),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(course.name, style: text.titleMedium),
+                          Text(
+                            [time, if (place.isNotEmpty) place].join('・'),
+                            style: text.bodySmall?.copyWith(
+                              fontFeatures: tabularFigures,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    NiuBadge(label: label),
+                  ],
+                ),
+        ),
       ),
     );
   }
 }
 
-class _CourseRow extends StatelessWidget {
-  const _CourseRow({required this.course, required this.label, this.onOpen});
-  final HomeCourse course;
-  final String label;
-  final void Function(String course)? onOpen;
+/// What students open in a hurry: check in, the library gate, mail.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions();
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final colors = NiuColors.of(context);
-    final range = course.range;
-    return InkWell(
-      onTap: onOpen == null
-          ? () => context.go('/schedule')
-          : () => onOpen!(course.name),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: NiuSpacing.lg,
-          vertical: 14,
-        ),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(
-                width: 52,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      range?.$1 ?? course.time,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontFeatures: tabularFigures,
-                      ),
-                    ),
-                    if (range != null)
-                      Text(
-                        range.$2,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontFeatures: tabularFigures,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              Container(
-                width: 3,
-                margin: const EdgeInsets.symmetric(horizontal: NiuSpacing.md),
-                decoration: BoxDecoration(
-                  color: course.current ? colors.accent : colors.fillStrong,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    NiuBadge(
-                      label: label,
-                      tone: course.current ? NiuTone.accent : NiuTone.neutral,
-                      solid: course.current,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(course.name, style: theme.textTheme.titleMedium),
-                    if (course.room.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Row(
+    final text = Theme.of(context).textTheme;
+    const outer = Radius.circular(NiuRadius.sheet);
+    const inner = Radius.circular(NiuRadius.sm);
+    const actions = [
+      ('點名', 'M 園區快速點名，掃描課堂 QR Code 簽到', NiuIcons.attendance, '/attendance'),
+      ('入館碼', '圖書館入館 QR Code', NiuIcons.library, '/library'),
+      ('信箱', '校園信箱', Icons.mail_rounded, '/mail'),
+    ];
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, (label, hint, icon, route)) in actions.indexed) ...[
+            if (i > 0) const SizedBox(width: NiuSpacing.joined),
+            Expanded(
+              // Check-in is the one with a deadline.
+              flex: i == 0 ? 4 : 3,
+              child: Semantics(
+                button: true,
+                label: hint,
+                excludeSemantics: true,
+                onTap: () => context.push(route),
+                child: Material(
+                  color: i == 0 ? colors.accent : colors.surface,
+                  borderRadius: BorderRadius.horizontal(
+                    left: i == 0 ? outer : inner,
+                    right: i == actions.length - 1 ? outer : inner,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => context.push(route),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Column(
                         children: [
                           Icon(
-                            NiuIcons.location,
-                            size: 15,
-                            color: colors.inkTertiary,
+                            icon,
+                            size: 26,
+                            color: i == 0 ? colors.onAccent : colors.accent,
                           ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              course.room,
-                              style: theme.textTheme.bodySmall,
+                          const SizedBox(height: NiuSpacing.xs),
+                          Text(
+                            label,
+                            style: text.titleSmall?.copyWith(
+                              color: i == 0 ? colors.onAccent : colors.ink,
                             ),
                           ),
                         ],
                       ),
-                    ],
-                  ],
+                    ),
+                  ),
                 ),
               ),
-            ],
-          ),
-        ),
+            ),
+          ],
+        ],
       ),
     );
   }
