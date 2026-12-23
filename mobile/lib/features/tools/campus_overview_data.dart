@@ -58,7 +58,7 @@ enum CampusAreaKind { sport, green, water, parking }
 enum CampusRoadKind { street, service, path }
 
 /// The campus overview from OpenStreetMap, in metres east (x) and south (y)
-/// of the campus centre; north is up. Shared with iOS under app-content.
+/// of the campus centre; north is up. Shared with iOS via NIU-Life/data.
 class CampusOverview {
   CampusOverview({
     required this.attribution,

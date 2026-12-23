@@ -318,7 +318,7 @@ class MapBuilding {
 typedef RoomLocation = ({MapBuilding building, MapFloor floor, MapSpace space});
 
 /// Buildings drawn from each floor's evacuation sign; the JSON is shared with
-/// iOS under app-content/campus-map and bundled here for offline use.
+/// iOS via NIU-Life/data (campus-map/) and bundled here for offline use.
 class CampusMap {
   CampusMap(this.buildings);
 

@@ -8,7 +8,7 @@ import '../../core/analytics/app_analytics.dart';
 
 /// Pushes sent to everyone by FCM topic, never to one account: the phone
 /// subscribes to a topic and Firebase keeps its push token, nothing else.
-/// Sent by .github/workflows/push.yml from app-content/announcements.json.
+/// Sent by the Push announcements workflow of NIU-Life/data.
 class PushTopics {
   PushTopics({
     required this.messenger,

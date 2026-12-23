@@ -1,0 +1,46 @@
+name: Mirror shared data
+
+# The shared data now lives in NIU-Life/data (api.niu-life.app). App versions
+# before 1.10 read course-data/ and app-content/announcements.json from this
+# repo's raw URLs, so keep those copies current; the bundled app assets
+# (campus maps, calendar) follow too, so the next release ships fresh copies.
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: mirror-data
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy from NIU-Life/data
+        run: |
+          git clone -q --depth=1 https://github.com/NIU-Life/data.git /tmp/data
+          cp /tmp/data/courses/index.json course-data/index.json
+          rsync -a --delete /tmp/data/courses/terms/ course-data/terms/
+          cp /tmp/data/announcements/announcements.json app-content/announcements.json
+          for f in /tmp/data/campus-map/*.json; do
+            name=$(basename "$f")
+            [ "$name" = index.json ] && continue
+            cp "$f" "app-content/campus-map/$name"
+            cp "$f" "mobile/assets/campus_map/$name"
+          done
+          cp /tmp/data/calendar/index.json calendar-data/index.json
+          rsync -a --delete /tmp/data/calendar/years/ calendar-data/years/
+          python3 mobile/tool/sync_calendar.py
+      - name: Commit
+        run: |
+          git add -A course-data app-content calendar-data mobile/assets
+          if git diff --cached --quiet; then
+            echo 'already current'
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -qm 'Mirror shared data from NIU-Life/data'
+          git push -q

@@ -225,9 +225,7 @@ class CachedCalendarRepository implements CalendarRepository {
   final BundledCalendarRepository bundled;
   final Directory cacheDirectory;
   final PublicContentFetch fetch;
-  static final baseUrl = Uri.parse(
-    'https://raw.githubusercontent.com/qian403/NIU-app/main/calendar-data/',
-  );
+  static final baseUrl = PublicData.calendar;
   final _memory = <int, CalendarSnapshot>{};
   final _hashes = <int, String>{};
   final _pending = <int, Future<CalendarSnapshot>>{};

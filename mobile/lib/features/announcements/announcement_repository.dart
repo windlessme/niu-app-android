@@ -158,7 +158,7 @@ class AnnouncementDocument {
   }
 }
 
-/// Reads announcements from GitHub raw, like the credits list: a bundled
+/// Reads announcements from api.niu-life.app (NIU-Life/data): a bundled
 /// copy for the first offline start, a verified cache, and revisions that
 /// only move forward.
 class AnnouncementRepository {
@@ -166,15 +166,13 @@ class AnnouncementRepository {
     : fetch = fetch ?? fetchPublicContent;
   final Directory? cacheDirectory;
   final PublicContentFetch fetch;
-  static final url = Uri.parse(
-    'https://raw.githubusercontent.com/windlessme/niu-app-android/main/app-content/announcements.json',
-  );
+  static final url = PublicData.announcements;
 
   /// Always empty: a notice built into the app would outlive its date on
   /// installs that never update.
   static const bundled = '{"schemaVersion":1,"revision":1,"announcements":[]}';
 
-  /// Checking GitHub more often than this gains nothing.
+  /// Checking more often than this gains nothing.
   static const checkEvery = Duration(hours: 1);
 
   AnnouncementDocument? _current;

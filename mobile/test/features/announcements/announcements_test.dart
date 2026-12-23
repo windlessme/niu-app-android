@@ -17,7 +17,7 @@ List<int> doc(int revision, List<Map<String, dynamic>> items) => utf8.encode(
 
 void main() {
   test('the published file is valid and the bundled copy is empty', () {
-    // CI checks every edit to app-content/announcements.json.
+    // The mirror of NIU-Life/data stays readable by this version.
     final published = AnnouncementDocument.decode(
       File('../app-content/announcements.json').readAsBytesSync(),
     );

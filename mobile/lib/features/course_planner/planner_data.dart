@@ -1,10 +1,7 @@
 /// 選課試排: next term's courses, gathered from the school's public classroom
-/// timetables and syllabi by course-data/scripts/scrape.py.
+/// timetables and syllabi by courses/scripts/scrape.py in NIU-Life/data,
+/// published under PublicData.courses (the web version reads the same).
 library;
-
-/// Where the published course lists live; the web version reads the same.
-const plannerDataRoot =
-    'https://raw.githubusercontent.com/windlessme/niu-app-android/main/course-data/';
 
 /// The shareable plan link; the web planner answers it too.
 const plannerLinkHost = 'niu-life.app';

@@ -1,25 +1,23 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'planner_data.dart';
-import '../../core/network/http_client.dart';
+import '../../core/network/public_content.dart';
 
 /// Reads the newest published term, keeping the last copy for offline use.
 class PlannerRepository {
-  PlannerRepository({Dio? http, Future<Directory> Function()? cache})
-    : http =
-          http ??
-          niuHttp(
-            HttpProfile.public,
-            followRedirects: true,
-            responseType: ResponseType.plain,
-          ),
-      _cache = cache ?? getApplicationSupportDirectory;
-  final Dio http;
+  PlannerRepository({
+    PublicContentFetch? fetch,
+    Future<Directory> Function()? cache,
+  }) : fetch = fetch ?? fetchPublicContent,
+       _cache = cache ?? getApplicationSupportDirectory;
+  final PublicContentFetch fetch;
+
+  Future<String> _read(String path) async =>
+      utf8.decode(await fetch(PublicData.courses.resolve(path)));
   final Future<Directory> Function() _cache;
 
   Future<File> _file() async =>
@@ -29,10 +27,7 @@ class PlannerRepository {
   Future<({CourseCatalog catalog, bool fresh})> load() async {
     try {
       final index =
-          jsonDecode(
-                (await http.get<String>('${plannerDataRoot}index.json')).data!,
-              )
-              as Map<String, dynamic>;
+          jsonDecode(await _read('index.json')) as Map<String, dynamic>;
       final terms = [
         for (final t in index['terms'] as List? ?? const [])
           if (t is Map && t['path'] is String) t,
@@ -42,7 +37,7 @@ class PlannerRepository {
       if (path.contains('..') || path.startsWith('/')) {
         throw const FormatException('Bad path');
       }
-      final raw = (await http.get<String>('$plannerDataRoot$path')).data!;
+      final raw = await _read(path);
       final catalog = CourseCatalog.fromJson(
         jsonDecode(raw) as Map<String, dynamic>,
       );
