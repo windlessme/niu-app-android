@@ -102,13 +102,40 @@ class ScheduleGateway {
     );
   }
 
-  /// Replaces every pending notification of [kind]: 'assignments', 'calendar'
-  /// or 'events' (the only kinds Android accepts; see CampusNotifications.kt).
-  Future<void> setNotifications(String kind, List<CampusNotice> items) =>
-      channel.invokeMethod<void>('setNotifications', {
-        'kind': kind,
-        'items': items.map((item) => item.toJson()).toList(),
-      });
+  /// What Android accepts (CampusNotifications.kt; a test keeps the two in
+  /// step). Android rejects a whole kind for one bad item, so items are
+  /// checked here first.
+  static const noticeKinds = {'assignments', 'calendar', 'events'};
+  static const noticeLinks = {
+    'niulife://moodle',
+    'niulife://calendar',
+    'niulife://schedule',
+    'niulife://events',
+  };
+  static const maxNotices = 50;
+
+  /// Replaces every pending notification of [kind] (one of [noticeKinds])
+  /// with the earliest [maxNotices] valid [items].
+  Future<void> setNotifications(String kind, List<CampusNotice> items) {
+    if (!noticeKinds.contains(kind)) {
+      throw ArgumentError.value(kind, 'kind', 'Android has no such channel');
+    }
+    final valid =
+        items
+            .where(
+              (n) =>
+                  n.id.trim().isNotEmpty &&
+                  n.title.trim().isNotEmpty &&
+                  n.at.millisecondsSinceEpoch > 0 &&
+                  noticeLinks.contains(n.link),
+            )
+            .toList()
+          ..sort((a, b) => a.at.compareTo(b.at));
+    return channel.invokeMethod<void>('setNotifications', {
+      'kind': kind,
+      'items': valid.take(maxNotices).map((item) => item.toJson()).toList(),
+    });
+  }
 
   /// The kinds of home screen widget placed, e.g. `['schedule', 'week']`.
   Future<List<String>> widgetsInUse() async =>

@@ -95,4 +95,8 @@ flutter {
 
 dependencies {
     implementation("androidx.core:core:1.17.0")
+    // JVM tests of the pure timetable logic (no device); org.json is a stub
+    // in android.jar, so tests use the real one.
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

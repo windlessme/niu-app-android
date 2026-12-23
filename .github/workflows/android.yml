@@ -36,6 +36,9 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: bash tool/verify.sh
       - run: flutter build apk --debug
+      - name: Kotlin unit tests
+        working-directory: mobile/android
+        run: ./gradlew :app:testDebugUnitTest
       - uses: actions/upload-artifact@v4
         with:
           name: niu-life-android-preview
