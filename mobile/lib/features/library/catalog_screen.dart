@@ -3,16 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/analytics/app_analytics.dart';
 import '../../shared/shared.dart';
 import 'catalog_book_screen.dart';
 import 'catalog_client.dart';
+import 'catalog_scan_screen.dart';
 
 /// Library catalogue search: results show on-shelf copies, floor and call
 /// number. Filters apply as soon as they are picked, and recent searches
 /// stay on the device. No account is needed.
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({super.key, this.client});
+  const CatalogScreen({super.key, this.client, this.scan});
   final CatalogClient Function()? client;
+
+  /// Test seam for the camera.
+  final Future<({CatalogField field, String code})?> Function()? scan;
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
 }
@@ -26,6 +31,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
   final scroll = ScrollController();
   CatalogField field = CatalogField.keyword;
 
+  /// The field in use came from a scan, not from the student: typing goes
+  /// back to a keyword search.
+  bool scanned = false;
+
   /// The submitted search with its filters; null before the first search.
   CatalogQuery? query;
   final books = <CatalogBook>[];
@@ -36,6 +45,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   List<CatalogFacet> facets = const [];
   int total = 0, page = 0, pageCount = 0, generation = 0;
   bool loading = false;
+  Future<void> _loaded = Future.value();
   String? error;
   List<String> recents = const [];
 
@@ -90,6 +100,35 @@ class _CatalogScreenState extends State<CatalogScreen> {
     _remember(words);
     facets = const [];
     _start(CatalogQuery(words, field: field, physicalOnly: physicalOnly));
+  }
+
+  /// Searches by the barcode on a book; a single match opens at once.
+  Future<void> scan() async {
+    FocusScope.of(context).unfocus();
+    final found =
+        await (widget.scan?.call() ??
+            Navigator.of(context).push(
+              MaterialPageRoute<({CatalogField field, String code})>(
+                builder: (_) => const CatalogScanScreen(),
+              ),
+            ));
+    if (found == null || !mounted) return;
+    AppAnalytics.instance.event('catalog_scan', {'kind': found.field.name});
+    keyword.text = found.code;
+    field = found.field;
+    scanned = true;
+    facets = const [];
+    // The book is in hand: whether it is an e-book does not matter, and a
+    // number is not worth keeping among recent searches.
+    _start(CatalogQuery(found.code, field: found.field));
+    final mine = generation;
+    await _loaded;
+    if (mounted &&
+        mine == generation &&
+        books.length == 1 &&
+        ModalRoute.of(context)?.isCurrent != false) {
+      open(books.single);
+    }
   }
 
   void _remember(String words) {
@@ -154,7 +193,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       books.clear();
       total = page = pageCount = 0;
     });
-    _load(1);
+    _loaded = _load(1);
   }
 
   void loadMore() {
@@ -232,7 +271,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
           controller: keyword,
           hint: field == CatalogField.keyword ? '書名、作者、ISBN' : field.label,
           onSubmitted: (_) => search(),
+          action: IconButton(
+            tooltip: '掃描書本條碼',
+            onPressed: scan,
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+          ),
           onChanged: (text) {
+            if (scanned) {
+              setState(() {
+                scanned = false;
+                field = CatalogField.keyword;
+              });
+            }
             if (text.trim().isEmpty && query != null) _clearResults();
           },
         ),
@@ -242,6 +292,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           value: field,
           onChanged: (value) {
             if (value == field) return;
+            scanned = false;
             setState(() => field = value);
             if (query != null) search();
           },
@@ -277,7 +328,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       const NiuEmpty(
         icon: Icons.menu_book_outlined,
         title: '搜尋圖書館館藏',
-        message: '輸入書名、作者或 ISBN，查看在館數量與架上位置。',
+        message: '輸入書名、作者或 ISBN，或掃描書本條碼，查看在館數量與架上位置。',
       )
     else
       NiuSection(

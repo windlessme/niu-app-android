@@ -201,6 +201,7 @@
 - `search(Input: SearchForm)`：`searchField`（FullText／TI／PN／SU／ISBN）、`filterField`／`filterValue`、`startYear`、`cln`。第一頁同一個請求帶 `queryGrouping` 取篩選項（LANG、CLN、LOC、PN、SU、SE；只有一個選項的不顯示）。
 - 「實體館藏」：電子書沒有館藏代碼，所以先用不帶篩選的 grouping 取這個關鍵字的 CLN 代碼（排除 EB），放進 `cln`（多個值是 OR）；同一關鍵字只查一次。沒有任何實體代碼時直接回空結果。
 - 在館狀態：每頁一個請求，用 alias `h<id>: getHoldByKeepSite(Input: $f<id>)` 一次查完。`bookStatusName == common:webpac.book_status.1` 才算在館；卡片顯示在館的那一本的樓層與索書號。失敗只是不顯示狀態。
+- **掃描條碼（1.12.0）**：`catalog_scan_screen.dart`。封底 ISBN（EAN-13，978／979）用 `ISBN` 欄位查，10 碼與 13 碼會互通（2026-12-23 實測）；圖書館貼的館藏條碼是 10 位數字，要用 `ACN` 欄位，`FullText` 查不到。只有一筆時直接開書目頁。掃描的號碼不存進最近搜尋。館藏條碼的條碼格式沒有實際掃過，先開放 Code 39／128、Codabar、ITF。
 - 最近搜尋（8 筆）與「實體館藏」開關存在 SharedPreferences（`library.catalog.recent`、`library.catalog.physicalOnly`）。
 
 ## 郵件包裹（1.0.5）
@@ -235,7 +236,8 @@
 
 - 學校採 16＋2 週，最後兩週上不上由每位老師決定，課表和選課資料都沒有這項資訊，所以由使用者設定。入口：課表設定 → 上課週數、整週課表點課程的面板。
 - `CourseWeekStore`（`course_weeks.dart`）存在 SharedPreferences `courseWeeks.byAccount.v1`，依帳號分開、只記一個學期（`115-1`），用「課名＋老師」認課程。登出後保留，和自訂課程一樣。
-- 週數換日期查行事曆的逐週表，每週到星期六。設 18 週等於跟著學期結束。
+- 可以選第 1～18 週任何一週，或直接選最後上課日：老師會用補課提早結束，例如第 15 週的中間。
+- 週數換日期查行事曆的逐週表，每週到星期六。設第 18 週等於跟著學期結束。
 - 原生端沒有改：Dart 給學校課程也帶上 `lastDay`，Kotlin 本來就會照它停止。匯出 ICS 也照各課的 `lastDay`。
 - 課表交換的格式沒有改，不分享週數；iOS 還沒有這個功能。
 

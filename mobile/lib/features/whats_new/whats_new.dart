@@ -17,12 +17,18 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
-    ReleaseNotes('1.11.0', [
+    ReleaseNotes('1.12.0', [
+      ReleaseNote(
+        Icons.qr_code_scanner_rounded,
+        NiuHue.green,
+        '掃描書本條碼找書',
+        '「館藏查詢」的搜尋欄可以掃描封底的 ISBN 或圖書館貼的條碼，直接看這本書在不在館、放在哪裡。',
+      ),
       ReleaseNote(
         Icons.date_range_rounded,
         NiuHue.orange,
-        '設定每門課上到第幾週',
-        '有的課第 16 週就結束。到「課表設定 → 上課週數」選 16、17 或 18 週，上完的課不會再出現在課表、小工具和提醒。',
+        '設定每門課上到什麼時候',
+        '有的課會提早結束。到「課表設定 → 上課週數」選第幾週或最後上課日，上完的課不會再出現在課表、小工具和提醒。',
       ),
       ReleaseNote(
         NiuIcons.calendar,

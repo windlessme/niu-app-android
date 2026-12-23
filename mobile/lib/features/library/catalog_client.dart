@@ -10,7 +10,10 @@ enum CatalogField {
   title('TI', '書名'),
   author('PN', '作者'),
   subject('SU', '主題'),
-  isbn('ISBN', 'ISBN');
+  isbn('ISBN', 'ISBN'),
+
+  /// The number on the library's own label; the other fields do not find it.
+  barcode('ACN', '館藏條碼');
 
   const CatalogField(this.code, this.label);
   final String code, label;

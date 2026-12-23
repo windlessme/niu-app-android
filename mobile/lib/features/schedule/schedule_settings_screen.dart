@@ -110,9 +110,9 @@ class ScheduleSettingsScreen extends StatelessWidget {
                   NiuRow(
                     icon: Icons.date_range_rounded,
                     hue: NiuHue.orange,
-                    title: '每門課上到第幾週',
+                    title: '每門課上到什麼時候',
                     subtitle: weeks.courses.isEmpty
-                        ? '目前都是第 ${weeks.everyCourse} 週'
+                        ? '所有課程：${weeks.everyCourse.label}'
                         : '有 ${weeks.courses.length} 門課另外設定',
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(

@@ -6,6 +6,7 @@ import 'course_colors.dart';
 import 'custom_courses.dart';
 import 'schedule_models.dart';
 import 'course_weeks.dart';
+import 'course_weeks_screen.dart';
 import 'schedule_presentation.dart';
 import '../../core/time/taipei.dart';
 
@@ -68,9 +69,15 @@ class _CustomCourseEditorScreenState extends State<CustomCourseEditorScreen> {
 
   /// This semester's last class day, unless it has passed.
   DateTime? get _teachingEnd {
-    final day = CustomCourse.date(weekEnds[CourseWeeks.full] ?? '');
+    final day = CustomCourse.date(weekEnds[CourseEnd.full.week] ?? '');
     return day == null || day.isBefore(today) ? null : day;
   }
+
+  /// The teaching week [lastDay] closes, if it is the end of one.
+  int? get _lastWeek => weekEnds.entries
+      .where((e) => e.value == CustomCourse.day(lastDay))
+      .firstOrNull
+      ?.key;
 
   late final weekEnds = CourseWeekStore.instance
       .weeksFor(widget.account)
@@ -337,16 +344,33 @@ class _CustomCourseEditorScreenState extends State<CustomCourseEditorScreen> {
                 : '到期日當天仍會顯示，之後就不會再出現在課表上。',
             child: NiuGroup(
               children: [
-                for (final week in CourseWeeks.options)
-                  if (CustomCourse.date(weekEnds[week] ?? '') case final end?
-                      when !end.isBefore(today))
-                    NiuRow(
-                      icon: Icons.date_range_rounded,
-                      hue: NiuHue.orange,
-                      title: '上到第 $week 週',
-                      value: lastDay == end ? '已選' : '${end.month}/${end.day}',
-                      onTap: () => setState(() => lastDay = end),
-                    ),
+                if (weekEnds.isNotEmpty)
+                  NiuRow(
+                    icon: Icons.date_range_rounded,
+                    hue: NiuHue.orange,
+                    title: '上到第幾週',
+                    value: switch (_lastWeek) {
+                      final week? => '第 $week 週',
+                      null => '依到期日',
+                    },
+                    onTap: () async {
+                      final week = _lastWeek;
+                      final end = await pickCourseEnd(
+                        context,
+                        title: '上到',
+                        weekEnds: weekEnds,
+                        current: week == null
+                            ? CourseEnd.on(CustomCourse.day(lastDay))
+                            : CourseEnd.week(week),
+                      );
+                      final day = CustomCourse.date(
+                        end?.day ?? weekEnds[end?.week] ?? '',
+                      );
+                      if (day != null && mounted) {
+                        setState(() => lastDay = day);
+                      }
+                    },
+                  ),
                 NiuRow(
                   icon: NiuIcons.calendar,
                   hue: NiuHue.red,

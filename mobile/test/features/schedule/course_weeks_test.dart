@@ -38,7 +38,7 @@ void main() {
   test('a course set to 16 weeks leaves the timetable in week 17', () async {
     final store = await loaded();
     expect(store.weeksFor('b1').term, '115-1');
-    await store.setCourse('b1', calculus, 16);
+    await store.setCourse('b1', calculus, const CourseEnd.week(16));
     final weeks = store.weeksFor('b1');
     // Week 16 ends Saturday 2026-12-26.
     expect(weeks.lastDayOf(calculus), '2026-12-26');
@@ -52,9 +52,22 @@ void main() {
     expect(week17.periods[1].courses, isEmpty);
   });
 
+  test('a course may stop midweek on a date', () async {
+    final store = await loaded();
+    // 第 15 週 runs to 12/19; the last class is Monday 12/14.
+    await store.setCourse('b1', calculus, const CourseEnd.on('2026-12-14'));
+    final again = CourseWeekStore(calendar: calendar);
+    await again.load('b1', fetched);
+    final weeks = again.weeksFor('b1');
+    expect(weeks.lastDayOf(calculus), '2026-12-14');
+    final week = schedule.forWeek(DateTime(2026, 12, 14), weeks: weeks);
+    // Monday's class is still held, Tuesday's is not.
+    expect(week.periods[1].courses.keys, ['星期一']);
+  });
+
   test('home drops a finished course', () async {
     final store = await loaded();
-    await store.setEvery('b1', 16);
+    await store.setEvery('b1', const CourseEnd.week(16));
     final cached = CachedSchedule(
       account: 'b1',
       fetchedAt: fetched,
@@ -69,7 +82,7 @@ void main() {
 
   test('widgets and the export get the last day', () async {
     final store = await loaded();
-    await store.setCourse('b1', calculus, 16);
+    await store.setCourse('b1', calculus, const CourseEnd.week(16));
     final blocks = scheduleBlocks(schedule.withLastDays(store.weeksFor('b1')));
     expect(
       {for (final b in blocks) b.title: b.lastDay},
@@ -90,12 +103,12 @@ void main() {
     'choices survive a restart, stay per account and per semester',
     () async {
       final store = await loaded();
-      await store.setEvery('b1', 17);
-      await store.setCourse('b1', physics, 16);
+      await store.setEvery('b1', const CourseEnd.week(17));
+      await store.setCourse('b1', physics, const CourseEnd.week(16));
       final again = CourseWeekStore(calendar: calendar);
       await again.load('b1', fetched);
-      expect(again.weeksFor('b1').weekOf(calculus), 17);
-      expect(again.weeksFor('b1').weekOf(physics), 16);
+      expect(again.weeksFor('b1').endOf(calculus).week, 17);
+      expect(again.weeksFor('b1').endOf(physics).week, 16);
       await again.load('b2', fetched);
       expect(again.weeksFor('b2').limited, isFalse);
       await again.load('b1', DateTime.utc(2027, 3, 1));
@@ -153,16 +166,19 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.text('16 週').first);
+    await tester.tap(find.text('全部設成'));
     await tester.pumpAndSettle();
-    expect(store.weeksFor('b1').everyCourse, 16);
-    expect(find.textContaining('上到 2026/12/26'), findsNWidgets(2));
+    // Teachers may finish earlier with make-up classes: any week will do.
+    await tester.tap(find.text('第 15 週'));
+    await tester.pumpAndSettle();
+    expect(store.weeksFor('b1').everyCourse, const CourseEnd.week(15));
+    expect(find.textContaining('上到 2026/12/19'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
   test('custom courses may take a finished course\'s slot', () async {
     final store = await loaded();
-    await store.setEvery('b1', 16);
+    await store.setEvery('b1', const CourseEnd.week(16));
     const own = CustomCourse(
       id: 'x',
       name: '讀書會',

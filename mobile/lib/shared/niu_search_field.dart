@@ -9,11 +9,15 @@ class NiuSearchField extends StatefulWidget {
     this.hint = '搜尋',
     this.onChanged,
     this.onSubmitted,
+    this.action,
   });
   final TextEditingController? controller;
   final String hint;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// A button that stays at the end of the field, such as a scanner.
+  final Widget? action;
   @override
   State<NiuSearchField> createState() => _NiuSearchFieldState();
 }
@@ -26,6 +30,10 @@ class _NiuSearchFieldState extends State<NiuSearchField> {
     local.dispose();
     super.dispose();
   }
+
+  Widget _trailing(Widget clear) => widget.action == null
+      ? clear
+      : Row(mainAxisSize: MainAxisSize.min, children: [clear, widget.action!]);
 
   @override
   Widget build(BuildContext context) =>
@@ -55,14 +63,16 @@ class _NiuSearchFieldState extends State<NiuSearchField> {
               ),
             ),
             suffixIcon: value.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: '清除搜尋',
-                    onPressed: () {
-                      controller.clear();
-                      widget.onChanged?.call('');
-                    },
-                    icon: const Icon(NiuIcons.clear, size: 20),
+                ? widget.action
+                : _trailing(
+                    IconButton(
+                      tooltip: '清除搜尋',
+                      onPressed: () {
+                        controller.clear();
+                        widget.onChanged?.call('');
+                      },
+                      icon: const Icon(NiuIcons.clear, size: 20),
+                    ),
                   ),
           ),
         ),

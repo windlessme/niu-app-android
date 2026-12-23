@@ -115,7 +115,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('假別與日期'), findsOneWidget);
+      expect(find.text('請假內容'), findsOneWidget);
       expect(tester.takeException(), isNull);
       if (!converted) {
         await binding.convertFlutterSurfaceToImage();

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/features/library/catalog_client.dart';
+import 'package:niu_mobile/features/library/catalog_scan_screen.dart';
 import 'package:niu_mobile/features/library/catalog_screen.dart';
 import 'package:niu_mobile/shared/shared.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -294,5 +295,81 @@ void main() {
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getStringList('library.catalog.recent'), ['python']);
+  });
+
+  test('a book barcode is an ISBN or the library\'s own label', () {
+    expect(bookBarcode('9789863477303'), (
+      field: CatalogField.isbn,
+      code: '9789863477303',
+    ));
+    expect(bookBarcode('*0000170945*'), (
+      field: CatalogField.barcode,
+      code: '0000170945',
+    ));
+    // A misread ISBN, a grocery item, a magazine, a web address.
+    for (final other in [
+      '9789863477304',
+      '4710088430205',
+      '9771234567003',
+      'https://niu-life.app',
+      null,
+    ]) {
+      expect(bookBarcode(other), isNull, reason: '$other');
+    }
+  });
+
+  testWidgets('scanning a book opens it; typing searches by keyword again', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final adapter = OpacAdapter((query, variables) {
+      final data = opac(query, variables);
+      final form = variables['form'];
+      if (form is Map && form['searchField'].first == 'ACN') {
+        final values = (data as Map)['search']['list']['values'] as List;
+        return {
+          'search': {
+            'info': {'total': 1, 'pageNo': 1, 'totalPage': 1},
+            'list': {
+              'values': [values.first],
+            },
+          },
+        };
+      }
+      return data;
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: NiuTheme.light,
+        home: CatalogScreen(
+          client: () => client(adapter),
+          scan: () async => bookBarcode('0000170945'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('掃描書本條碼'));
+    await tester.pumpAndSettle();
+    final form = adapter.variables.first['form'] as Map;
+    expect(form['searchField'], ['ACN']);
+    expect(form['searchInput'], ['0000170945']);
+    expect(find.text('書目資料'), findsOneWidget);
+
+    await tester.tap(find.byType(NiuBackButton).last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'python');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    final typed = adapter.variables.lastWhere((v) => v['form'] != null);
+    expect((typed['form'] as Map)['searchField'], ['FullText']);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getStringList('library.catalog.recent'), ['python']);
+  });
+
+  testWidgets('the scanner reads a photo too', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CatalogScanScreen()));
+    await tester.pump();
+    expect(find.text('從照片選取'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

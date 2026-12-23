@@ -71,6 +71,16 @@ void main() {
           as String,
     );
     expect(graduation['diverseHours'], ['10', '20', '30', '40']);
+    // A page without a size counts as hidden; wait for its first layout.
+    for (var i = 0; i < 50; i++) {
+      if (await controller.evaluateJavascript(
+            source: 'innerWidth > 0 && innerHeight > 0',
+          ) ==
+          true) {
+        break;
+      }
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(
       await controller.evaluateJavascript(source: portalInteractionScript),
       isNull,

@@ -10,28 +10,59 @@ import 'schedule_models.dart';
 import 'schedule_presentation.dart';
 import 'semester_dates.dart';
 
-/// How many weeks each school course runs. The school teaches 16+2 weeks and
-/// every teacher decides whether the last two are held, which its timetable
-/// does not say, so the student sets it here. It never leaves the device.
+/// When a course has its last class: with teaching week [week], or on [day]
+/// (`2026-12-16`) for one that stops midweek.
+@immutable
+class CourseEnd {
+  const CourseEnd.week(int this.week) : day = null;
+  const CourseEnd.on(String this.day) : week = null;
+  final int? week;
+  final String? day;
+
+  /// The whole semester, 第 18 週.
+  static const full = CourseEnd.week(18);
+  bool get isFull => (week ?? 0) >= full.week!;
+
+  static CourseEnd? fromJson(Object? value) => switch (value) {
+    final int week when week >= 1 && week <= 18 => CourseEnd.week(week),
+    final String day when CustomCourse.date(day) != null => CourseEnd.on(day),
+    _ => null,
+  };
+  Object toJson() => week ?? day!;
+
+  /// 「第 16 週」, 「12/16」.
+  String get label {
+    if (week != null) return '第 $week 週';
+    final date = CustomCourse.date(day!)!;
+    return '${date.month}/${date.day}';
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is CourseEnd && other.week == week && other.day == day;
+  @override
+  int get hashCode => Object.hash(week, day);
+}
+
+/// How long each school course runs. The school teaches 16+2 weeks, teachers
+/// decide on the last two and may finish earlier with make-up classes, and
+/// the timetable says none of it, so the student sets it here. It never
+/// leaves the device.
 @immutable
 class CourseWeeks {
   const CourseWeeks({
     this.term,
-    this.everyCourse = full,
+    this.everyCourse = CourseEnd.full,
     this.courses = const {},
     this.weekEnds = const {},
   });
 
-  /// The choices, longest first the default.
-  static const options = [16, 17, 18];
-  static const full = 18;
-
   /// The semester the choices are for, e.g. `115-1`; null before it is known.
   final String? term;
-  final int everyCourse;
+  final CourseEnd everyCourse;
 
-  /// [keyOf] a course → its last week, where it differs from [everyCourse].
-  final Map<String, int> courses;
+  /// [keyOf] a course → its end, where it differs from [everyCourse].
+  final Map<String, CourseEnd> courses;
 
   /// Week number → last day, `2026-12-26`.
   final Map<int, String> weekEnds;
@@ -39,16 +70,19 @@ class CourseWeeks {
   /// A course by name and teacher: it may use several rooms and days.
   static String keyOf(ScheduleCell cell) => '${cell.name}\n${cell.teacher}';
 
-  int weekOf(ScheduleCell cell) => courses[keyOf(cell)] ?? everyCourse;
+  CourseEnd endOf(ScheduleCell cell) => courses[keyOf(cell)] ?? everyCourse;
 
   /// Whether some course may end before the semester's classes do.
   bool get limited =>
-      everyCourse < full || courses.values.any((week) => week < full);
+      !everyCourse.isFull || courses.values.any((end) => !end.isFull);
+
+  /// The date [end] falls on, or empty when the calendar has no such week.
+  String dayOf(CourseEnd end) => end.day ?? weekEnds[end.week] ?? '';
 
   /// The course's last day, or empty when it runs all semester.
   String lastDayOf(ScheduleCell cell) {
-    final week = weekOf(cell);
-    return week >= full ? '' : weekEnds[week] ?? '';
+    final end = endOf(cell);
+    return end.isFull ? '' : dayOf(end);
   }
 }
 
@@ -156,15 +190,15 @@ class CourseWeekStore extends ChangeNotifier {
       if (term != null) {
         final saved = (await _all())[account];
         final same = saved is Map && saved['term'] == term.id;
-        int? week(Object? v) =>
-            CourseWeeks.options.contains(v) ? v as int : null;
         next = CourseWeeks(
           term: term.id,
-          everyCourse: (same ? week(saved['all']) : null) ?? CourseWeeks.full,
+          everyCourse:
+              (same ? CourseEnd.fromJson(saved['all']) : null) ??
+              CourseEnd.full,
           courses: {
             if (same && saved['courses'] is Map)
               for (final e in (saved['courses'] as Map).entries)
-                '${e.key}': ?week(e.value),
+                '${e.key}': ?CourseEnd.fromJson(e.value),
           },
           weekEnds: {
             for (final e in term.weekEnds.entries) e.key: '${e.value}',
@@ -189,23 +223,23 @@ class CourseWeekStore extends ChangeNotifier {
     }
   }
 
-  /// One course's last week.
-  Future<void> setCourse(String account, ScheduleCell cell, int week) {
+  /// When one course ends.
+  Future<void> setCourse(String account, ScheduleCell cell, CourseEnd end) {
     final now = weeksFor(account);
     final courses = {...now.courses};
     final id = CourseWeeks.keyOf(cell);
-    week == now.everyCourse ? courses.remove(id) : courses[id] = week;
+    end == now.everyCourse ? courses.remove(id) : courses[id] = end;
     return _save(account, now.everyCourse, courses);
   }
 
-  /// Every course's last week, replacing the ones set one by one.
-  Future<void> setEvery(String account, int week) =>
-      _save(account, week, const {});
+  /// When every course ends, replacing the ones set one by one.
+  Future<void> setEvery(String account, CourseEnd end) =>
+      _save(account, end, const {});
 
   Future<void> _save(
     String account,
-    int everyCourse,
-    Map<String, int> courses,
+    CourseEnd everyCourse,
+    Map<String, CourseEnd> courses,
   ) async {
     final now = weeksFor(account);
     if (now.term == null) throw StateError('Semester unknown');
@@ -220,7 +254,11 @@ class CourseWeekStore extends ChangeNotifier {
       ),
     );
     final all = await _all();
-    all[account] = {'term': now.term, 'all': everyCourse, 'courses': courses};
+    all[account] = {
+      'term': now.term,
+      'all': everyCourse.toJson(),
+      'courses': {for (final e in courses.entries) e.key: e.value.toJson()},
+    };
     await (await SharedPreferences.getInstance()).setString(
       key,
       jsonEncode(all),
