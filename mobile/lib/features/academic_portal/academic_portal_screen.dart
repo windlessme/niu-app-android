@@ -10,12 +10,11 @@ import '../../shared/shared.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../authentication/login_screen.dart';
-import '../authentication/school_reauthorization.dart';
-import '../authentication/remember_school_login.dart';
 import '../../core/session/campus_session.dart';
 import '../../core/session/portal_snapshot_cache.dart';
 import '../../core/web/portal_policy.dart';
 import 'academic_portal_scripts.dart';
+import 'portal_session_bridge.dart';
 export 'academic_portal_scripts.dart';
 
 /// Visible school-page fallback and an optional native presentation of its DOM.
@@ -95,6 +94,7 @@ class AcademicPortalScreen extends StatefulWidget {
 class _AcademicPortalScreenState extends State<AcademicPortalScreen>
     with WidgetsBindingObserver {
   late final session = widget.session ?? CampusSession.instance;
+  late final bridge = PortalSessionBridge(session);
   InAppWebViewController? controller;
   Uri? entry;
   dynamic snapshot;
@@ -229,12 +229,11 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
     interactionRequired = false;
     reconnecting = false;
     schoolPage = false;
-    reusedAcademicSession =
-        widget.bridge &&
-        widget.entryBuilder == null &&
-        widget.target?.host == 'acade.niu.edu.tw' &&
-        PortalPolicy.academic.allows(widget.target!) &&
-        session.hasAcademicSession;
+    reusedAcademicSession = bridge.canReuse(
+      bridge: widget.bridge,
+      target: widget.target,
+      customEntry: widget.entryBuilder != null,
+    );
     if (mounted) {
       setState(() {
         error = null;
@@ -253,18 +252,13 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
     syncWork();
     menuClicked = false;
     try {
-      if (widget.bridge && !session.isSignedIn && session.hasLocalAccount) {
-        await SchoolReauthorization.restore(session);
-        if (!mounted || current != generation || error != null) return;
-      }
-      final uri = widget.entryBuilder != null
-          ? await widget.entryBuilder!(session)
-          : widget.bridge
-          ? reusedAcademicSession
-                ? widget.target!
-                : await session.academicEntry()
-          : widget.target!;
-      if (!mounted || current != generation) return;
+      final uri = await bridge.entry(
+        bridge: widget.bridge,
+        reuse: reusedAcademicSession,
+        target: widget.target,
+        entryBuilder: widget.entryBuilder,
+      );
+      if (!mounted || current != generation || error != null) return;
       if (!loading) return;
       session.coordinator.requireCurrent(epoch);
       setState(() => entry = uri);
@@ -472,27 +466,14 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
               !widget.bridge &&
               signInAgain != null) {
             eventRecoveryAttempted = true;
-            final remembered = RememberSchoolLogin.forSession(session);
-            final credentials = await remembered.restore();
+            final restored = await bridge.signInAgain(signInAgain, epoch);
             if (!mounted || current != generation || error != null) return;
-            if (credentials != null &&
-                (session.isSignedIn ||
-                    await SchoolReauthorization.restore(session))) {
-              if (!mounted || current != generation || error != null) return;
-              final restored = await signInAgain(
-                session,
-                credentials.account,
-                credentials.password,
-                epoch,
+            if (restored) {
+              navigated.clear();
+              await web.loadUrl(
+                urlRequest: URLRequest(url: WebUri(widget.target.toString())),
               );
-              if (!mounted || current != generation || error != null) return;
-              if (restored) {
-                navigated.clear();
-                await web.loadUrl(
-                  urlRequest: URLRequest(url: WebUri(widget.target.toString())),
-                );
-                return;
-              }
+              return;
             }
           }
           deadline?.cancel();
