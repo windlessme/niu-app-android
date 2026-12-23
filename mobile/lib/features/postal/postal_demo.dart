@@ -1,6 +1,7 @@
 import '../../core/demo/demo_data.dart';
 import 'postal_models.dart';
 import 'postal_service.dart';
+import '../../core/session/campus_session.dart';
 
 class DemoPostalService extends PostalService {
   @override
@@ -38,3 +39,7 @@ class DemoPostalService extends PostalService {
   Future<PostalPage> nextPage(PostalPage page) async =>
       throw const PostalException('沒有更多結果');
 }
+
+/// A new postal query client for [session]: sample mail in the review demo.
+PostalService postalServiceFor(CampusSession session) =>
+    session.isDemo ? DemoPostalService() : PostalService();

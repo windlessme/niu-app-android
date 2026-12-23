@@ -7,7 +7,6 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../../core/analytics/app_analytics.dart';
 import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
-import 'moodle_demo.dart';
 import '../authentication/remember_school_login.dart';
 import '../authentication/school_reauthorization.dart';
 import 'moodle_question_demo.dart';
@@ -106,12 +105,10 @@ class _MoodleQuestionScreenState extends State<MoodleQuestionScreen>
   late final Future<Uri> entry = _entry();
   InAppWebViewController? web;
   late MoodleQuestionDriver? driver =
-      widget.driver ??
-      (widget.repository is DemoMoodleRepository ? DemoQuestionDriver() : null);
+      widget.driver ?? (widget.repository.isDemo ? DemoQuestionDriver() : null);
 
   /// No school page behind the view (demo and tests).
-  late final bool simulated =
-      widget.driver != null || widget.repository is DemoMoodleRepository;
+  late final bool simulated = widget.driver != null || widget.repository.isDemo;
   Timer? timer;
   MoodleQuestionPage? page;
   Map<String, List<String>> answers = {};

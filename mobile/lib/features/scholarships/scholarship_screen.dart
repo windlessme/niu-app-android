@@ -1,16 +1,12 @@
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import '../../core/demo/demo_data.dart';
-import '../../core/demo/demo_documents.dart';
-import '../../core/network/school_download.dart';
 import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
 import '../academic_portal/academic_portal_screen.dart';
 import '../moodle/moodle_upcoming.dart';
 import '../registration/certificate_service.dart';
 import 'scholarship_data.dart';
-import '../../core/network/http_client.dart';
+import 'scholarship_files.dart';
 import '../../core/time/taipei.dart';
 
 /// 獎助學金: the school's list, read from 獎助學金列表, with a way to the
@@ -277,29 +273,12 @@ class _ScholarshipDetailScreenState extends State<ScholarshipDetailScreen> {
     if (uri.host != 'acade.niu.edu.tw') return openPublicUrl(context, uri);
     if (opening != null) return;
     setState(() => opening = link.url);
-    final client = niuHttp(HttpProfile.download, followRedirects: true);
     try {
-      final session = widget.session;
-      final epoch = session.coordinator.epoch;
-      void check() => session.coordinator.requireCurrent(epoch);
-      final Uint8List bytes;
-      if (session.isDemo) {
-        bytes = demoPdf(link.label);
-      } else {
-        final download = SchoolDownload(client, check: check);
-        await download.get(await session.academicEntry());
-        final response = await download.get(uri);
-        final data = response.data ?? const <int>[];
-        if (!isCertificatePdf(
-          response.statusCode,
-          response.headers.value('content-type'),
-          data,
-        )) {
-          throw StateError('不是 PDF');
-        }
-        bytes = Uint8List.fromList(data);
-      }
-      check();
+      final bytes = await fetchScholarshipFile(
+        widget.session,
+        uri,
+        label: link.label,
+      );
       await CertificateService.channel.invokeMethod<bool>('viewPdf', {
         'bytes': bytes,
       });
@@ -308,7 +287,6 @@ class _ScholarshipDetailScreenState extends State<ScholarshipDetailScreen> {
         showNiuMessage(context, '無法開啟這個檔案，請到校務系統的獎助學金列表下載');
       }
     } finally {
-      client.close(force: true);
       if (mounted) setState(() => opening = null);
     }
   }

@@ -56,6 +56,9 @@ class DemoMoodleRepository extends MoodleRepository {
       );
 
   @override
+  bool get isDemo => true;
+
+  @override
   Future<Uint8List> download(String raw) async {
     final name = Uri.tryParse(raw)?.pathSegments.lastOrNull ?? 'file.pdf';
     return demoPdf(name);

@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:screen_brightness/screen_brightness.dart';
-import '../../core/network/school_clients.dart';
 import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
 import 'library_repository.dart';
@@ -31,15 +30,7 @@ class LibraryScreen extends StatefulWidget {
 class _LibraryScreenState extends State<LibraryScreen>
     with WidgetsBindingObserver, RouteAware {
   late final repository =
-      widget.repository ??
-      (CampusSession.instance.isDemo
-          ? DemoLibraryRepository()
-          : LibraryRepository(
-              schoolClient('https://sso.niu.edu.tw'),
-              token: CampusSession.instance.ssoTokenFor,
-              ticket: CampusSession.instance.sso.qrCodeTicket,
-              onRejected: CampusSession.instance.rejectSsoToken,
-            ));
+      widget.repository ?? libraryRepositoryFor(CampusSession.instance);
   LibraryCodeKind kind = LibraryCodeKind.entrance;
   Uint8List? image;
   DateTime? updated;

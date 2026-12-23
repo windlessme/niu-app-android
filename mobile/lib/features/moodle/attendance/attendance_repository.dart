@@ -4,7 +4,6 @@ import 'package:html/parser.dart' as html;
 import '../moodle_repository.dart';
 import '../moodle_web_session.dart';
 import '../../../core/demo/demo_data.dart';
-import '../moodle_demo.dart';
 
 enum AttendanceStatus { present, late, absent, leave, pending }
 
@@ -144,7 +143,7 @@ class AttendanceRepository {
   }
 
   Future<List<AttendanceSection>> course(int course) async {
-    if (moodle is DemoMoodleRepository) {
+    if (moodle.isDemo) {
       return [
         AttendanceSection('出席紀錄', course * 100 + 2, [
           for (final (date, description, label) in DemoData.attendance)

@@ -54,9 +54,7 @@ class _EventsScreenState extends State<EventsScreen> {
   final attempted = <bool>{};
   final notices = <bool, String>{};
   late final session = widget.session ?? CampusSession.instance;
-  late final EventActions actions =
-      widget.actions ??
-      (session.isDemo ? DemoEventActions() : WebEventActions(session));
+  late final EventActions actions = widget.actions ?? eventActionsFor(session);
   late final favoriteStore = EventFavorites(session);
   bool refreshingApplied = false;
 

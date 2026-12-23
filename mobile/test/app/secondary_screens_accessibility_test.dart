@@ -21,6 +21,8 @@ class FailingLibrary extends LibraryRepository {
 
 class UnusedMoodleRepository implements MoodleRepository {
   @override
+  bool get isDemo => false;
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

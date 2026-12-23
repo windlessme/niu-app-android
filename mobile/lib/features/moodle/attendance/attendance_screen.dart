@@ -289,8 +289,7 @@ class _AttendanceScannerScreenState extends State<AttendanceScannerScreen>
                         ),
                       ],
                       const Spacer(),
-                      if (widget.repository is DemoMoodleRepository &&
-                          !storeScreenshots)
+                      if (widget.repository.isDemo && !storeScreenshots)
                         Padding(
                           padding: const EdgeInsets.only(bottom: NiuSpacing.md),
                           child: FilledButton.icon(

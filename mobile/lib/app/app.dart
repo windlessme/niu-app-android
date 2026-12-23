@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 
 import '../core/session/campus_session.dart';
 import '../features/academic_calendar/calendar_providers.dart';
-import '../features/events/event_actions.dart';
 import '../features/events/events_demo.dart';
 import '../features/notifications/campus_notifications.dart';
 import '../features/settings/credits_repository.dart';
@@ -32,9 +31,7 @@ class _NiuAppState extends State<NiuApp> {
     session: session,
     moodle: moodle.restore,
     calendar: AppCalendarRepository(),
-    events: () =>
-        (session.isDemo ? DemoEventActions() : WebEventActions(session))
-            .registrations(),
+    events: () => eventActionsFor(session).registrations(),
   );
   late final routes = AppRouter(
     session: session,

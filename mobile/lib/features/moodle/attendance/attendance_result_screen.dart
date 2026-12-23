@@ -9,7 +9,6 @@ import '../../../core/analytics/app_analytics.dart';
 import '../../../shared/shared.dart';
 import '../moodle_repository.dart';
 import 'attendance_repository.dart';
-import '../moodle_demo.dart';
 import '../../../core/demo/demo_account.dart';
 import '../../../core/platform/school_location.dart';
 
@@ -93,7 +92,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
   }
 
   /// Review demo: a simulated success, never a request to M 園區.
-  bool get demo => widget.repository is DemoMoodleRepository;
+  bool get demo => widget.repository.isDemo;
 
   @override
   void initState() {

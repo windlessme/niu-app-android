@@ -49,6 +49,10 @@ class MoodleRepository {
   MoodleRepository(this.api, this.session);
   final MoodleApiClient api;
   final MoodleSession session;
+
+  /// The Play review demo: sample courses, simulated submissions, no
+  /// school pages behind any screen.
+  bool get isDemo => false;
   bool _invalidated = false;
   CampusSession? _owner;
   int? _epoch;

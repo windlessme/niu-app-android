@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/network/school_clients.dart';
 import 'library_repository.dart';
+import '../../core/session/campus_session.dart';
 
 class DemoLibraryRepository extends LibraryRepository {
   DemoLibraryRepository() : super(schoolClient('https://sso.niu.edu.tw'));
@@ -16,3 +17,14 @@ class DemoLibraryRepository extends LibraryRepository {
     return data.buffer.asUint8List();
   }
 }
+
+/// The library code repository for [session]: sample codes in the review
+/// demo, the school's SSO library API otherwise.
+LibraryRepository libraryRepositoryFor(CampusSession session) => session.isDemo
+    ? DemoLibraryRepository()
+    : LibraryRepository(
+        schoolClient('https://sso.niu.edu.tw'),
+        token: session.ssoTokenFor,
+        ticket: session.sso.qrCodeTicket,
+        onRejected: session.rejectSsoToken,
+      );

@@ -149,8 +149,7 @@ class _PostalScreenState extends State<PostalScreen> {
       for (final status in PostalStatus.values)
         () async {
           final client = clients[status] =
-              (widget.service ??
-              (session.isDemo ? DemoPostalService.new : PostalService.new))();
+              widget.service?.call() ?? postalServiceFor(session);
           try {
             final page = await client.search(query(status));
             if (mounted && current == generation) pages[status] = page;

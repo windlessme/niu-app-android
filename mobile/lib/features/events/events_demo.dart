@@ -2,6 +2,7 @@ import '../../core/demo/demo_data.dart';
 import '../../core/demo/demo_documents.dart';
 import 'event_actions.dart';
 import 'event_models.dart';
+import '../../core/session/campus_session.dart';
 
 /// Registrations made during the demo, kept in memory only.
 abstract final class DemoEvents {
@@ -77,3 +78,7 @@ class DemoEventActions implements EventActions {
     for (final e in DemoEvents.list(applied: false)) CampusEvent.fromJson(e),
   ];
 }
+
+/// The event actions for [session]: simulated in the review demo.
+EventActions eventActionsFor(CampusSession session) =>
+    session.isDemo ? DemoEventActions() : WebEventActions(session);
