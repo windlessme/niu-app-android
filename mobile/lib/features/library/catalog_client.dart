@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import '../../core/network/http_client.dart';
 
 /// Where a keyword is matched; values are the OPAC's search fields.
 enum CatalogField {
@@ -155,15 +156,11 @@ class CatalogClient {
   Map<String, Object?> _labels = const {};
   final _physical = <String, List<String>>{};
 
-  static Dio _client() => Dio(
-    BaseOptions(
-      baseUrl: origin,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 25),
-      followRedirects: false,
-      validateStatus: (_) => true,
-      responseType: ResponseType.plain,
-    ),
+  static Dio _client() => niuHttp(
+    HttpProfile.page,
+    baseUrl: origin,
+    anyStatus: true,
+    responseType: ResponseType.plain,
   );
 
   /// Facets shown as filters, in display order. The grouping also returns

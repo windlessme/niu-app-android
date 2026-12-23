@@ -7,6 +7,7 @@ import 'package:pointycastle/export.dart';
 
 import '../../core/time/campus_date.dart';
 import 'space_models.dart';
+import '../../core/network/http_client.dart';
 
 /// The library catalogue (凌網 HyLib WebPAC) at webpacx. Its GraphQL endpoint
 /// needs the HYSESSION cookie plus the page's CSRF token. Accounts and
@@ -20,15 +21,11 @@ class WebpacClient implements SpaceService {
   String? session;
   String? _csrf;
 
-  static Dio _client() => Dio(
-    BaseOptions(
-      baseUrl: origin,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 25),
-      followRedirects: false,
-      validateStatus: (_) => true,
-      responseType: ResponseType.plain,
-    ),
+  static Dio _client() => niuHttp(
+    HttpProfile.page,
+    baseUrl: origin,
+    anyStatus: true,
+    responseType: ResponseType.plain,
   );
 
   Map<String, String> get _cookie => {

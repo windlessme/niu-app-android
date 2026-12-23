@@ -41,10 +41,18 @@ def main() -> int:
             other = layer(target)
             if other is not None and RANK[other] > RANK[own]:
                 errors.append(f"{source.relative_to(LIB.parent)}: {own} must not import {other} ({spec})")
+    # One HTTP client factory, so timeouts and defaults stay in one place.
+    factory = LIB / "core/network/http_client.dart"
+    for source in sorted(LIB.rglob("*.dart")):
+        if source == factory or source.name.endswith("_demo.dart"):
+            continue
+        for number, line in enumerate(source.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"(?<![\w.])Dio\(", line):
+                errors.append(f"{source.relative_to(LIB.parent)}:{number}: build HTTP clients with niuHttp() (core/network/http_client.dart)")
     for error in errors:
         print(error, file=sys.stderr)
     if errors:
-        print(f"{len(errors)} layer violation(s); see tool/check_architecture.py", file=sys.stderr)
+        print(f"{len(errors)} architecture violation(s); see tool/check_architecture.py", file=sys.stderr)
         return 1
     print("architecture: layers ok")
     return 0

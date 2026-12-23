@@ -6,18 +6,17 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'planner_data.dart';
+import '../../core/network/http_client.dart';
 
 /// Reads the newest published term, keeping the last copy for offline use.
 class PlannerRepository {
   PlannerRepository({Dio? http, Future<Directory> Function()? cache})
     : http =
           http ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 15),
-              receiveTimeout: const Duration(seconds: 30),
-              responseType: ResponseType.plain,
-            ),
+          niuHttp(
+            HttpProfile.public,
+            followRedirects: true,
+            responseType: ResponseType.plain,
           ),
       _cache = cache ?? getApplicationSupportDirectory;
   final Dio http;

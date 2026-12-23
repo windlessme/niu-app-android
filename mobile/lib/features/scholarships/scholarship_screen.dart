@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../core/demo/demo_data.dart';
 import '../../core/demo/demo_documents.dart';
@@ -11,6 +10,7 @@ import '../academic_portal/academic_portal_screen.dart';
 import '../moodle/moodle_upcoming.dart';
 import '../registration/certificate_service.dart';
 import 'scholarship_data.dart';
+import '../../core/network/http_client.dart';
 
 /// 獎助學金: the school's list, read from 獎助學金列表, with a way to the
 /// student's own applications, fee waivers and student loans.
@@ -276,12 +276,7 @@ class _ScholarshipDetailScreenState extends State<ScholarshipDetailScreen> {
     if (uri.host != 'acade.niu.edu.tw') return openPublicUrl(context, uri);
     if (opening != null) return;
     setState(() => opening = link.url);
-    final client = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 20),
-        receiveTimeout: const Duration(seconds: 60),
-      ),
-    );
+    final client = niuHttp(HttpProfile.download, followRedirects: true);
     try {
       final session = widget.session;
       final epoch = session.coordinator.epoch;

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import 'mail_models.dart';
+import '../../core/network/http_client.dart';
 
 /// What the 校園信箱 screens need; the school site or the review demo.
 abstract interface class MailService {
@@ -53,16 +54,11 @@ class NumailClient implements MailService {
   @override
   Map<String, String> get cookies => Map.unmodifiable(jar);
 
-  static Dio _client() => Dio(
-    BaseOptions(
-      baseUrl: origin,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 40),
-      sendTimeout: const Duration(seconds: 120),
-      followRedirects: false,
-      validateStatus: (_) => true,
-      responseType: ResponseType.bytes,
-    ),
+  static Dio _client() => niuHttp(
+    HttpProfile.upload,
+    baseUrl: origin,
+    anyStatus: true,
+    responseType: ResponseType.bytes,
   );
 
   static String _token() {

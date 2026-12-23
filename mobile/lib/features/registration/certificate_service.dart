@@ -6,6 +6,7 @@ import '../../core/network/school_download.dart';
 import '../../core/session/campus_session.dart';
 import 'registration_data.dart';
 import '../../core/demo/demo_documents.dart';
+import '../../core/network/http_client.dart';
 
 bool isCertificatePdf(int? status, String? contentType, List<int> bytes) =>
     status == 200 &&
@@ -22,14 +23,7 @@ class CertificateService {
   CertificateService(this.session, {Dio? client})
     : client =
           client ??
-          Dio(
-            BaseOptions(
-              connectTimeout: const Duration(seconds: 20),
-              receiveTimeout: const Duration(seconds: 40),
-              followRedirects: false,
-              responseType: ResponseType.bytes,
-            ),
-          ) {
+          niuHttp(HttpProfile.download, responseType: ResponseType.bytes) {
     session.registerCleanup(clear);
   }
 

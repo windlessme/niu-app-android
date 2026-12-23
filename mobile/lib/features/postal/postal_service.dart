@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'postal_models.dart';
+import '../../core/network/http_client.dart';
 
 /// Talks to the public school postal lookup. A fresh client per search keeps
 /// no cookies between searches and sends no school credentials.
@@ -9,14 +10,10 @@ class PostalService {
   final Dio dio;
   static final uri = Uri.https('ccsys2.niu.edu.tw', '/GA/Postal/');
 
-  static Dio _client() => Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 25),
-      followRedirects: false,
-      responseType: ResponseType.plain,
-      validateStatus: (_) => true,
-    ),
+  static Dio _client() => niuHttp(
+    HttpProfile.page,
+    responseType: ResponseType.plain,
+    anyStatus: true,
   );
 
   Future<String> _request([Map<String, String>? fields]) async {

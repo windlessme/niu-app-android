@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import '../../core/session/campus_session.dart';
 import '../../core/session/session_coordinator.dart';
 import '../authentication/remember_school_login.dart';
+import '../../core/network/http_client.dart';
 
 /// One domain total from `/Api/MultLearn`, e.g. 服務奉獻 2 / 20.
 class LearningHoursSummary {
@@ -261,14 +262,10 @@ class LearningHoursClient {
   static final pageUrl = base.resolve('/search/learning_certification');
   static const maxPages = 30;
 
-  static Dio _client() => Dio(
-    BaseOptions(
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 30),
-      followRedirects: false,
-      responseType: ResponseType.plain,
-      validateStatus: (_) => true,
-    ),
+  static Dio _client() => niuHttp(
+    HttpProfile.page,
+    responseType: ResponseType.plain,
+    anyStatus: true,
   );
 
   Future<LearningHoursSnapshot> fetch(String account, String password) async {

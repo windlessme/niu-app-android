@@ -12,6 +12,7 @@ import '../platform/app_version.dart';
 import '../session/campus_session.dart';
 import '../time/campus_date.dart';
 import 'app_analytics.dart';
+import '../network/http_client.dart';
 
 /// Daily active-device count shared with iOS (`UsageHeartbeatClient`): once
 /// per Taipei day, a random installation id, the platform and the version.
@@ -104,19 +105,14 @@ class UsageHeartbeat {
 
   /// No cookies, cache or redirects; four-second timeouts.
   static Future<int?> _send(String body) async {
-    final http = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 4),
-        sendTimeout: const Duration(seconds: 4),
-        receiveTimeout: const Duration(seconds: 4),
-        followRedirects: false,
-        validateStatus: (_) => true,
-        responseType: ResponseType.plain,
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-      ),
+    final http = niuHttp(
+      HttpProfile.beacon,
+      anyStatus: true,
+      responseType: ResponseType.plain,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
     );
     try {
       return (await http.post<String>(endpoint, data: body)).statusCode;

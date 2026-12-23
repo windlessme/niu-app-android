@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'browser_fetch.dart';
 import 'device_user_agent.dart';
+import 'http_client.dart';
 
 class SchoolApiException implements Exception {
   const SchoolApiException(this.code);
@@ -34,15 +35,7 @@ Dio schoolClient(String origin) {
   }.contains(origin)) {
     throw ArgumentError.value(origin, 'origin', 'Unknown school API origin');
   }
-  return Dio(
-    BaseOptions(
-      baseUrl: origin,
-      connectTimeout: const Duration(seconds: 20),
-      sendTimeout: const Duration(seconds: 20),
-      receiveTimeout: const Duration(seconds: 30),
-      followRedirects: false,
-    ),
-  );
+  return niuHttp(HttpProfile.api, baseUrl: origin);
 }
 
 class SsoApiClient {
