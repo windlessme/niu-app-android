@@ -548,7 +548,7 @@ class _FloorSheet extends StatelessWidget {
             subtitle: floor.unit,
           )
         : _SheetHeader(
-            icon: Icons.meeting_room_outlined,
+            icon: Icons.meeting_room_rounded,
             hue: NiuHue.blue,
             title: room.label ?? '未編號空間',
             subtitle: [
@@ -613,8 +613,7 @@ class _FloorSheet extends StatelessWidget {
                 MediaQuery.viewPaddingOf(context).bottom + NiuSpacing.lg,
               ),
               children: [
-                const NiuEyebrow('本層教室'),
-                const SizedBox(height: NiuSpacing.sm),
+                const NiuSection(title: '本層教室', first: true),
                 if (numbered.isEmpty)
                   Text('這一層還沒有教室編號。', style: theme.textTheme.bodySmall)
                 else
@@ -748,7 +747,7 @@ class _RoomSearchSheetState extends State<_RoomSearchSheet> {
                     ),
                   for (final r in results.take(30))
                     NiuRow(
-                      icon: Icons.meeting_room_outlined,
+                      icon: Icons.meeting_room_rounded,
                       title: r.space.label!,
                       subtitle: [r.floor.title, ...r.space.details].join('・'),
                       onTap: () {

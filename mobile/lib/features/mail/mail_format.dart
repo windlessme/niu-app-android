@@ -73,7 +73,7 @@ IconData folderIcon(MailFolder f) => switch (f.name) {
   MailFolder.inbox => Icons.inbox_rounded,
   MailFolder.sent => Icons.send_rounded,
   MailFolder.drafts => Icons.edit_note_rounded,
-  MailFolder.trash => Icons.delete_outline_rounded,
+  MailFolder.trash => Icons.delete_rounded,
   _ => NiuIcons.folder,
 };
 

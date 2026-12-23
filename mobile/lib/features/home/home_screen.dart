@@ -74,7 +74,7 @@ class CampusHomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = NiuColors.of(context);
     final now = taipeiWallClock(DateTime.now());
-    final date = '${now.month} 月 ${now.day} 日　星期${'一二三四五六日'[now.weekday - 1]}';
+    final date = '${now.month} 月 ${now.day} 日 星期${'一二三四五六日'[now.weekday - 1]}';
     // Two columns need more room than one readable column.
     final wide = NiuLayout.isWide(context);
     final gutter = NiuLayout.gutter(
@@ -83,6 +83,29 @@ class CampusHomeScreen extends StatelessWidget {
     );
     final today = <Widget>[
       const SizedBox(height: NiuSpacing.xl),
+      Padding(
+        padding: const EdgeInsets.only(
+          left: NiuSpacing.xs,
+          bottom: NiuSpacing.md,
+        ),
+        child: Semantics(
+          header: true,
+          child: Text.rich(
+            TextSpan(
+              text: '今天',
+              children: [
+                TextSpan(
+                  text: '　$date',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.inkSecondary,
+                  ),
+                ),
+              ],
+            ),
+            style: theme.textTheme.titleLarge,
+          ),
+        ),
+      ),
       _Today(
         signedIn: name != null,
         courses: courses,
@@ -114,55 +137,37 @@ class CampusHomeScreen extends StatelessWidget {
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              gutter,
-              NiuSpacing.md,
-              gutter,
-              NiuSpacing.huge,
-            ),
+            padding: EdgeInsets.fromLTRB(gutter, 0, gutter, NiuSpacing.huge),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(date, style: theme.textTheme.labelMedium),
-                        Semantics(
-                          header: true,
-                          child: name == null
-                              ? Text(
-                                  '歡迎使用 NIU-Life',
-                                  style: theme.textTheme.headlineMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800),
-                                )
-                              : Row(
-                                  children: [
-                                    Flexible(
-                                      child: MaskedName(
-                                        name: name!,
-                                        prefix: '${greeting(now)}，',
-                                        maxLines: 1,
-                                        style: theme.textTheme.headlineMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                      ),
-                                    ),
-                                    const NameMaskButton(),
-                                  ],
-                                ),
-                        ),
-                      ],
+              // The same bar as the other tabs: title left, actions right.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: kToolbarHeight),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: name == null
+                            ? Text(
+                                '歡迎使用 NIU-Life',
+                                style: theme.textTheme.headlineSmall,
+                              )
+                            : MaskedName(
+                                name: name!,
+                                prefix: '${greeting(now)}，',
+                                maxLines: 1,
+                                style: theme.textTheme.headlineSmall,
+                              ),
+                      ),
                     ),
-                  ),
-                  NiuIconButton(
-                    icon: NiuIcons.settings,
-                    tooltip: '設定',
-                    tonal: true,
-                    onPressed: () => context.push('/settings'),
-                  ),
-                ],
+                    if (name != null) const NameMaskButton(),
+                    NiuIconButton(
+                      icon: NiuIcons.settings,
+                      tooltip: '設定',
+                      onPressed: () => context.push('/settings'),
+                    ),
+                  ],
+                ),
               ),
               ?reminders,
               ?announcements,

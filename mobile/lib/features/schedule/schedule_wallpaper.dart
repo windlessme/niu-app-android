@@ -543,7 +543,7 @@ class _ScheduleWallpaperScreenState extends State<ScheduleWallpaperScreen> {
             child: NiuGroup(
               children: [
                 NiuRow(
-                  icon: Icons.photo_library_outlined,
+                  icon: Icons.photo_library_rounded,
                   hue: NiuHue.blue,
                   title: background == null ? '選擇照片' : '更換照片',
                   value: loadingImage ? '讀取中…' : null,
@@ -614,7 +614,7 @@ class _ScheduleWallpaperScreenState extends State<ScheduleWallpaperScreen> {
             onPressed: content.isEmpty || busy
                 ? null
                 : () => run((png) => setAs(png, 'lock')),
-            icon: const Icon(Icons.lock_outline_rounded),
+            icon: const Icon(Icons.lock_rounded),
             label: const Text('設為鎖定畫面桌布'),
           ),
           const SizedBox(height: NiuSpacing.sm),

@@ -136,7 +136,7 @@ class SettingsScreen extends StatelessWidget {
                           icon: Icons.apartment_rounded,
                         ),
                       if (grade != null)
-                        NiuTag(label: grade!, icon: Icons.school_outlined),
+                        NiuTag(label: grade!, icon: Icons.school_rounded),
                     ],
                   ),
                 ],
@@ -159,37 +159,19 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
         if (onThemeModeChanged != null) ...[
-          const NiuEyebrow('外觀'),
-          NiuGroup(
-            insetDividers: NiuSpacing.lg,
-            children: [
-              for (final (mode, label) in const [
-                (ThemeMode.system, '跟隨系統'),
-                (ThemeMode.light, '淺色'),
-                (ThemeMode.dark, '深色'),
-              ])
-                Semantics(
-                  selected: themeMode == mode,
-                  inMutuallyExclusiveGroup: true,
-                  child: NiuRow(
-                    title: label,
-                    chevron: false,
-                    onTap: () => onThemeModeChanged!(mode),
-                    trailing: Icon(
-                      themeMode == mode
-                          ? Icons.radio_button_checked_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      color: themeMode == mode
-                          ? colors.accent
-                          : colors.inkTertiary,
-                    ),
-                  ),
-                ),
+          const NiuSection(title: '外觀'),
+          NiuSegmented<ThemeMode>(
+            segments: const [
+              (ThemeMode.system, '跟隨系統'),
+              (ThemeMode.light, '淺色'),
+              (ThemeMode.dark, '深色'),
             ],
+            value: themeMode,
+            onChanged: onThemeModeChanged,
           ),
         ],
         if (onRefreshProfile != null) ...[
-          const NiuEyebrow('帳號'),
+          const NiuSection(title: '帳號'),
           NiuGroup(
             children: [
               NiuRow(
@@ -203,9 +185,23 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
         if (signedIn) ...[
-          const NiuEyebrow('首頁'),
+          const NiuSection(title: '通知與提醒'),
           NiuGroup(
             children: [
+              if (notifications != null)
+                NiuRow(
+                  icon: NiuIcons.notifications,
+                  hue: NiuHue.red,
+                  title: '通知設定',
+                  subtitle: '作業死線、上課提醒、App 公告',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => NotificationSettingsScreen(
+                        notifications: notifications!,
+                      ),
+                    ),
+                  ),
+                ),
               ValueListenableBuilder<bool>(
                 valueListenable: GradeWarningMemory.enabled,
                 builder: (context, on, _) => Semantics(
@@ -229,27 +225,7 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ],
-        if (notifications != null && signedIn) ...[
-          const NiuEyebrow('通知'),
-          NiuGroup(
-            children: [
-              NiuRow(
-                icon: NiuIcons.notifications,
-                hue: NiuHue.red,
-                title: '通知設定',
-                subtitle: '作業死線、上課提醒、App 公告',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => NotificationSettingsScreen(
-                      notifications: notifications!,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-        const NiuEyebrow('關於'),
+        const NiuSection(title: '關於'),
         NiuGroup(
           children: [
             NiuRow(
@@ -264,7 +240,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             NiuRow(
-              icon: Icons.feedback_outlined,
+              icon: Icons.feedback_rounded,
               hue: NiuHue.orange,
               title: '回報問題',
               subtitle: '告訴我們哪裡不對勁',

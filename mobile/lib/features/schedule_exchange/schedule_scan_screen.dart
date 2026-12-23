@@ -363,7 +363,7 @@ class _CameraMessage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Icon(
-              Icons.photo_camera_outlined,
+              Icons.photo_camera_rounded,
               color: Colors.white,
               size: 42,
             ),

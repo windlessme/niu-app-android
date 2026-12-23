@@ -63,7 +63,7 @@ class _ClassmateScheduleScreenState extends State<ClassmateScheduleScreen> {
         title: '${found.displayName} 的課表',
         actions: [
           NiuIconButton(
-            icon: Icons.delete_outline_rounded,
+            icon: Icons.delete_rounded,
             tooltip: '刪除',
             onPressed: () async {
               final account = widget.session.account;

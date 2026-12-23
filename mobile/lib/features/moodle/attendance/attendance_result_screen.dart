@@ -533,7 +533,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
         'QR Code 已過期',
       ),
       AttendanceOutcome.failed => (NiuIcons.error, NiuTone.error, '點名未完成'),
-      _ => (Icons.help_outline_rounded, NiuTone.warning, '無法確認點名結果'),
+      _ => (Icons.help_rounded, NiuTone.warning, '無法確認點名結果'),
     };
     return _result(
       context,
@@ -600,7 +600,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
                     dimension: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.verified_user_outlined),
+                : const Icon(Icons.verified_user_rounded),
             label: Text(switch (verification) {
               _Verification.checking => '驗證中',
               _Verification.verified => '重新驗證出席紀錄',
@@ -645,7 +645,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
         children: [
           Row(
             children: [
-              Icon(Icons.dns_outlined, color: tone.foreground(context)),
+              Icon(Icons.dns_rounded, color: tone.foreground(context)),
               const SizedBox(width: NiuSpacing.md),
               Expanded(
                 child: Column(

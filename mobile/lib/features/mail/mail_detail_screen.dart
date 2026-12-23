@@ -193,7 +193,7 @@ class _MailDetailScreenState extends State<MailDetailScreen> {
       actions: [
         if (m != null) ...[
           NiuIconButton(
-            icon: Icons.delete_outline_rounded,
+            icon: Icons.delete_rounded,
             tooltip: s.box == MailFolder.trash ? '永久刪除' : '刪除',
             onPressed: busy ? null : delete,
           ),
@@ -259,7 +259,7 @@ class _MailDetailScreenState extends State<MailDetailScreen> {
           if (!remoteImages && hasRemoteImages(m.html)) ...[
             NiuBanner(
               tone: NiuTone.neutral,
-              icon: Icons.image_not_supported_outlined,
+              icon: Icons.image_not_supported_rounded,
               message: '已封鎖外部圖片，避免寄件者追蹤你是否讀信。',
               actionLabel: '顯示圖片',
               onAction: () => setState(() => remoteImages = true),
@@ -349,11 +349,11 @@ class _MailDetailScreenState extends State<MailDetailScreen> {
 }
 
 IconData attachmentIcon(String type) => type.startsWith('image/')
-    ? Icons.image_outlined
+    ? Icons.image_rounded
     : type.contains('pdf')
-    ? Icons.picture_as_pdf_outlined
+    ? Icons.picture_as_pdf_rounded
     : type.startsWith('video/')
-    ? Icons.movie_outlined
+    ? Icons.movie_rounded
     : NiuIcons.attach;
 
 class _Header extends StatefulWidget {

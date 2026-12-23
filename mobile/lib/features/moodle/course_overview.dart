@@ -13,8 +13,8 @@ enum CourseDestination {
   assignments('作業', NiuIcons.assignment, NiuHue.blue),
   announcements('公告', NiuIcons.announcement, NiuHue.orange),
   resources('資源', NiuIcons.folder, NiuHue.teal),
-  questions('問答', Icons.quiz_outlined, NiuHue.pink),
-  attendance('出缺席', Icons.how_to_reg_outlined, NiuHue.green),
+  questions('問答', Icons.quiz_rounded, NiuHue.pink),
+  attendance('出缺席', Icons.how_to_reg_rounded, NiuHue.green),
   grades('成績', NiuIcons.grades, NiuHue.purple);
 
   const CourseDestination(this.title, this.icon, this.hue);

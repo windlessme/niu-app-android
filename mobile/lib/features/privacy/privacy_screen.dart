@@ -41,7 +41,7 @@ class PrivacyScreen extends StatelessWidget {
       '開啟學校 PDF、GitHub 或回報表單時，會連線到對應網站。從 Google Play 安裝的 App 會向 Google Play 檢查是否有新版本。回報問題時請不要附上密碼或完整的敏感個資。',
     ),
     (
-      Icons.photo_camera_outlined,
+      Icons.photo_camera_rounded,
       '裝置權限與檔案',
       '相機只用來掃描點名與同學課表的 QR Code，不保存也不上傳影像。課表交換的 QR Code 只在兩支手機之間傳遞，收到的同學課表加密存在這台手機、不會上傳，登出後保留給同一個帳號，可以隨時刪除。作業死線、重要日期與上課提醒都在裝置上排程。App 公告透過 Firebase Cloud Messaging 推播：手機只訂閱全體的「公告」主題，Firebase 會保存一組推播用的裝置識別碼，不含帳號或個人資料，可在通知設定關閉。選取的作業檔案和信件附件會送到學校系統；匯出與分享的副本由對方 App 管理。圖書館畫面會暫時調亮螢幕，離開後恢復。',
     ),
@@ -51,7 +51,7 @@ class PrivacyScreen extends StatelessWidget {
       '登出會清除登入憑證、網站資料、手機上的副本、附件暫存、課表小工具與提醒。已匯出的副本需要在對方 App 刪除；登出不會刪除學校帳號或學校的紀錄。',
     ),
     (
-      Icons.mail_outline_rounded,
+      Icons.mail_rounded,
       '資料異動與聯絡',
       '校務資料以學校公告與系統紀錄為準。App 的問題可以透過設定中的「回報問題」告訴我們，或寄信到 hi@niu-life.app（iOS 版與 Android 版共用）。',
     ),

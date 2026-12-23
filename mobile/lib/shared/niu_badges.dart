@@ -133,7 +133,11 @@ class NiuFilterBar<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.padding = EdgeInsets.zero,
+    this.leading,
   });
+
+  /// An independent on/off chip before the choices, set apart by a line.
+  final Widget? leading;
   final List<(T, String)> options;
   final T value;
   final ValueChanged<T> onChanged;
@@ -144,6 +148,16 @@ class NiuFilterBar<T> extends StatelessWidget {
     padding: padding,
     child: Row(
       children: [
+        if (leading != null) ...[
+          leading!,
+          if (options.isNotEmpty)
+            Container(
+              width: 1,
+              height: 24,
+              margin: const EdgeInsets.symmetric(horizontal: NiuSpacing.md),
+              color: NiuColors.of(context).fillStrong,
+            ),
+        ],
         for (final (i, option) in options.indexed)
           Padding(
             padding: EdgeInsets.only(left: i == 0 ? 0 : NiuSpacing.sm),

@@ -103,7 +103,7 @@ class CourseFileRow extends StatelessWidget {
         file.mimetype == 'application/pdf' ||
         file.name.toLowerCase().endsWith('.pdf');
     return NiuRow(
-      icon: pdf ? Icons.picture_as_pdf_outlined : NiuIcons.file,
+      icon: pdf ? Icons.picture_as_pdf_rounded : NiuIcons.file,
       hue: pdf ? NiuHue.red : NiuHue.blue,
       title: file.name,
       subtitle: [

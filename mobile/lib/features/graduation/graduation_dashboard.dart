@@ -40,6 +40,10 @@ class GraduationDashboard extends StatelessWidget {
     final hasProgram =
         program.isNotEmpty && program != '無' && program.length >= 2;
     final children = <Widget>[
+      if (updatedAt != null || offline) ...[
+        NiuSyncStatus(updatedAt: updatedAt, offline: offline),
+        const SizedBox(height: NiuSpacing.md),
+      ],
       if (needsReauthentication) ...[
         const NiuBanner(tone: NiuTone.warning, message: '校務登入已過期，先顯示上次保存的資料。'),
         const SizedBox(height: NiuSpacing.lg),
@@ -116,9 +120,6 @@ class GraduationDashboard extends StatelessWidget {
         ),
       ],
       const SizedBox(height: NiuSpacing.xl),
-      if (updatedAt != null || offline)
-        NiuSyncStatus(updatedAt: updatedAt, offline: offline),
-      const SizedBox(height: NiuSpacing.xs),
       Text('僅供參考，以學校審核結果為準', style: theme.textTheme.labelMedium),
     ];
     if (embedded) {

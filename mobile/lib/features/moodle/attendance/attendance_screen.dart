@@ -215,13 +215,13 @@ class _AttendanceScannerScreenState extends State<AttendanceScannerScreen>
                     }
                   },
                   placeholderBuilder: (context) => const _ScannerMessage(
-                    icon: Icons.photo_camera_outlined,
+                    icon: Icons.photo_camera_rounded,
                     title: '正在啟動相機',
                   ),
                   errorBuilder: (context, error) => _ScannerMessage(
                     icon: error.errorCode == MobileScannerErrorCode.unsupported
-                        ? Icons.no_photography_outlined
-                        : Icons.photo_camera_outlined,
+                        ? Icons.no_photography_rounded
+                        : Icons.photo_camera_rounded,
                     title: switch (error.errorCode) {
                       MobileScannerErrorCode.permissionDenied => '需要相機權限',
                       MobileScannerErrorCode.unsupported => '找不到可用的相機',

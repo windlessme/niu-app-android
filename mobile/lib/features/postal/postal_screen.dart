@@ -323,7 +323,7 @@ class _PostalScreenState extends State<PostalScreen> {
                       padding: const EdgeInsets.symmetric(
                         vertical: NiuSpacing.xl,
                       ),
-                      icon: Icons.inventory_2_outlined,
+                      icon: Icons.inventory_2_rounded,
                       title: switch (filter) {
                         null => '沒有郵件紀錄',
                         PostalStatus.waiting => '沒有待領取的郵件',
@@ -363,7 +363,7 @@ class _RecordCard extends StatelessWidget {
       PostalStatus.waiting => (
         NiuTone.accent,
         NiuHue.amber,
-        Icons.inventory_2_outlined,
+        Icons.inventory_2_rounded,
       ),
       PostalStatus.collected => (
         NiuTone.success,

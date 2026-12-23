@@ -82,7 +82,7 @@ class MoodleUpcomingSection extends StatefulWidget {
 
 class _MoodleUpcomingSectionState extends State<MoodleUpcomingSection> {
   bool expanded = true;
-  static const preview = 5;
+  static const preview = 3;
 
   String? get status {
     final c = widget.controller;
@@ -130,7 +130,8 @@ class _MoodleUpcomingSectionState extends State<MoodleUpcomingSection> {
                       const Spacer(),
                       AnimatedRotation(
                         turns: expanded ? 0 : -0.25,
-                        duration: const Duration(milliseconds: 200),
+                        duration: NiuMotion.duration(context),
+                        curve: NiuMotion.spring,
                         child: Icon(
                           Icons.expand_more_rounded,
                           color: colors.inkSecondary,
@@ -197,7 +198,7 @@ class UpcomingContent extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            Icons.error_outline_rounded,
+            Icons.error_rounded,
             size: 18,
             color: NiuColors.of(context).inkSecondary,
           ),
@@ -228,7 +229,7 @@ class UpcomingContent extends StatelessWidget {
             child: Row(
               children: [
                 Icon(
-                  Icons.check_circle_outline_rounded,
+                  Icons.check_circle_rounded,
                   size: 18,
                   color: NiuColors.of(context).success,
                 ),

@@ -114,6 +114,17 @@ class _LearningHoursScreenState extends State<LearningHoursScreen> {
         ),
       ],
       children: [
+        NiuSyncStatus(
+          updatedAt: snapshot.fetchedAt,
+          refreshing: refreshing,
+          failed: error != null,
+          onRetry: refresh,
+        ),
+        if (error != null) ...[
+          const SizedBox(height: NiuSpacing.xs),
+          Text(error, style: theme.textTheme.labelMedium),
+        ],
+        const SizedBox(height: NiuSpacing.md),
         if (snapshot.summaries.isNotEmpty) ...[
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -142,8 +153,10 @@ class _LearningHoursScreenState extends State<LearningHoursScreen> {
           ),
           const SizedBox(height: NiuSpacing.xl),
         ],
-        NiuEyebrow('${ability ?? '全部'}・${records.length} 筆'),
-        const SizedBox(height: NiuSpacing.sm),
+        NiuSection(
+          title: '${ability ?? '全部'}・${records.length} 筆',
+          first: true,
+        ),
         if (records.isEmpty)
           NiuCard(
             child: NiuEmpty(
@@ -158,21 +171,6 @@ class _LearningHoursScreenState extends State<LearningHoursScreen> {
             children: [for (final r in records) _RecordRow(record: r)],
           ),
         const SizedBox(height: NiuSpacing.xl),
-        NiuSyncStatus(
-          updatedAt: snapshot.fetchedAt,
-          refreshing: refreshing,
-          failed: error != null,
-          onRetry: refresh,
-        ),
-        if (error != null) ...[
-          const SizedBox(height: NiuSpacing.xs),
-          Text(
-            error,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.labelMedium,
-          ),
-        ],
-        const SizedBox(height: NiuSpacing.xs),
         Text(
           '更新時數紀錄需連接校園網路',
           textAlign: TextAlign.center,
@@ -199,14 +197,14 @@ class _AbilityChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = NiuColors.of(context);
     final text = Theme.of(context).textTheme;
-    final foreground = selected ? colors.canvas : colors.ink;
+    final foreground = selected ? colors.onAccent : colors.ink;
     return Semantics(
       button: true,
       selected: selected,
       label: detail == null ? title : '$title，已認證 $detail 小時',
       excludeSemantics: true,
       child: Material(
-        color: selected ? colors.ink : colors.fill,
+        color: selected ? colors.accent : colors.fill,
         borderRadius: BorderRadius.circular(NiuRadius.control),
         child: InkWell(
           onTap: onTap,
@@ -231,9 +229,7 @@ class _AbilityChip extends StatelessWidget {
                     Text(
                       detail!,
                       style: text.labelMedium?.copyWith(
-                        color: selected
-                            ? colors.canvas.withValues(alpha: 0.85)
-                            : colors.inkSecondary,
+                        color: selected ? colors.onAccent : colors.inkSecondary,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),

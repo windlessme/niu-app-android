@@ -439,7 +439,7 @@ class CourseColorPicker extends StatelessWidget {
         _Swatch(
           label: '自選顏色',
           colour: picked,
-          icon: picked == null ? Icons.palette_outlined : null,
+          icon: picked == null ? Icons.palette_rounded : null,
           selected: picked != null,
           onTap: () async {
             final colour = await showModalBottomSheet<Color>(

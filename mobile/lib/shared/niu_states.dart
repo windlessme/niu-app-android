@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'niu_colors.dart';
 import 'niu_icons.dart';
+import 'niu_loading_indicator.dart';
 import 'relative_update_text.dart';
 
 enum NiuTone { neutral, accent, success, warning, error }
@@ -54,10 +55,7 @@ class NiuLoading extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox.square(
-            dimension: 28,
-            child: CircularProgressIndicator(strokeWidth: 3),
-          ),
+          const NiuLoadingIndicator(),
           const SizedBox(height: NiuSpacing.lg),
           Text(
             message,

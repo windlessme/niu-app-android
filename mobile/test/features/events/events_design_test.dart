@@ -139,9 +139,9 @@ void main() {
         expect(calls, [false]);
         expect(find.byType(NiuScrollPage), findsOneWidget);
         expect(find.text('-'), findsOneWidget);
-        expect(find.text('編號 11205'), findsOneWidget);
-        // 多元認證 is one plain metadata line, not a tag.
-        expect(find.text('專業進取　2 小時'), findsOneWidget);
+        // The number, organiser and 多元認證 hours are on the event's page.
+        expect(find.text('編號 11205'), findsNothing);
+        expect(find.text('專業進取　2 小時'), findsNothing);
         expect(find.textContaining('已認證'), findsNothing);
         await tester.tap(find.text('專業進取'));
         await tester.pumpAndSettle();

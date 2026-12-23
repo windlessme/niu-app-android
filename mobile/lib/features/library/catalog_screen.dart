@@ -326,7 +326,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   List<Widget> _recentSection() => [
     if (recents.isEmpty)
       const NiuEmpty(
-        icon: Icons.menu_book_outlined,
+        icon: Icons.menu_book_rounded,
         title: '搜尋圖書館館藏',
         message: '輸入書名、作者或 ISBN，或掃描書本條碼，查看在館數量與架上位置。',
       )
@@ -399,7 +399,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       else if (error == null)
         q.activeFilters > 0
             ? NiuEmpty(
-                icon: Icons.filter_alt_off_outlined,
+                icon: Icons.filter_alt_off_rounded,
                 title: '沒有符合篩選的館藏',
                 action: OutlinedButton(
                   onPressed: clearFilters,

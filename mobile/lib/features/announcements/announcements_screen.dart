@@ -54,7 +54,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           const NiuCard(
             child: NiuEmpty(
               padding: EdgeInsets.symmetric(vertical: NiuSpacing.xxl),
-              icon: Icons.campaign_outlined,
+              icon: Icons.campaign_rounded,
               title: '目前沒有公告',
               message: '有新消息時會顯示在首頁。',
             ),

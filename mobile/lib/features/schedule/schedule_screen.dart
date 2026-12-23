@@ -108,8 +108,15 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         );
       }
 
+      void refresh() => setState(() {
+        refreshing = true;
+        refreshOwner = owner;
+        refreshEpoch = session.coordinator.epoch;
+      });
+
       return NiuScrollPage(
         title: '課表',
+        onRefresh: () async => refresh(),
         large: true,
         showBack: false,
         actions: [
@@ -121,11 +128,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           NiuIconButton(
             icon: NiuIcons.refresh,
             tooltip: '更新課表',
-            onPressed: () => setState(() {
-              refreshing = true;
-              refreshOwner = owner;
-              refreshEpoch = session.coordinator.epoch;
-            }),
+            onPressed: refresh,
           ),
           NiuIconButton(
             icon: NiuIcons.settings,
@@ -354,8 +357,15 @@ class _ScheduleViewState extends State<ScheduleView> {
           ),
         ),
     ];
+    final status = [
+      if (widget.updatedAt != null || widget.offline) ...[
+        NiuSyncStatus(updatedAt: widget.updatedAt, offline: widget.offline),
+        const SizedBox(height: NiuSpacing.md),
+      ],
+    ];
     final children = week
         ? [
+            ...status,
             mode,
             const SizedBox(height: NiuSpacing.xl),
             ScheduleWeekView(
@@ -372,15 +382,9 @@ class _ScheduleViewState extends State<ScheduleView> {
               onCourseWeeks: widget.onCourseWeeks,
             ),
             ...finishedNote,
-            if (widget.updatedAt != null || widget.offline) ...[
-              const SizedBox(height: NiuSpacing.lg),
-              NiuSyncStatus(
-                updatedAt: widget.updatedAt,
-                offline: widget.offline,
-              ),
-            ],
           ]
         : [
+            ...status,
             mode,
             const SizedBox(height: NiuSpacing.lg),
             _DayPicker(
@@ -453,13 +457,6 @@ class _ScheduleViewState extends State<ScheduleView> {
                   label: const Text('新增自訂課程'),
                 ),
               ),
-            if (widget.updatedAt != null || widget.offline) ...[
-              const SizedBox(height: NiuSpacing.md),
-              NiuSyncStatus(
-                updatedAt: widget.updatedAt,
-                offline: widget.offline,
-              ),
-            ],
           ];
     if (widget.embedded) {
       return Column(

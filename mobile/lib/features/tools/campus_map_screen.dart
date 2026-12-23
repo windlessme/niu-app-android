@@ -633,7 +633,7 @@ class _SearchSheetState extends State<_SearchSheet> {
                     ),
                   for (final r in rooms.take(30))
                     NiuRow(
-                      icon: Icons.meeting_room_outlined,
+                      icon: Icons.meeting_room_rounded,
                       title: r.space.label!,
                       subtitle: [
                         '${r.building.name} ${r.floor.title}',

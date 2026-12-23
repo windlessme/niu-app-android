@@ -158,7 +158,7 @@ class TimerChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.timer_outlined, size: 16, color: fg),
+            Icon(Icons.timer_rounded, size: 16, color: fg),
             const SizedBox(width: 4),
             Text(
               format(seconds),

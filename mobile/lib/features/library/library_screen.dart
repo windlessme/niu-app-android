@@ -413,7 +413,7 @@ class _LibraryScreenState extends State<LibraryScreen>
               NiuRow(
                 title: '設備預約',
                 subtitle: '研究小間、討論室與 Switch',
-                icon: Icons.meeting_room_outlined,
+                icon: Icons.meeting_room_rounded,
                 hue: NiuHue.indigo,
                 onTap: () => GoRouter.of(context).push('/library/spaces'),
               ),

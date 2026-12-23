@@ -182,7 +182,7 @@ class _CourseDestinationScreenState extends State<CourseDestinationScreen> {
           return _empty(
             '目前沒有問答活動',
             '老師開放的測驗、即時問答、選擇與問卷會出現在這裡。',
-            Icons.quiz_outlined,
+            Icons.quiz_rounded,
           );
         }
         return [
@@ -200,7 +200,7 @@ class _CourseDestinationScreenState extends State<CourseDestinationScreen> {
               rows: [
                 for (final m in s.modules)
                   NiuRow(
-                    icon: Icons.quiz_outlined,
+                    icon: Icons.quiz_rounded,
                     hue: NiuHue.pink,
                     title: plain(m['name']),
                     subtitle: MoodleQuestionKind.entry(m) == null

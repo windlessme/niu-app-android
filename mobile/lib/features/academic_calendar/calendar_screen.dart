@@ -788,12 +788,12 @@ class _MenuPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = NiuColors.of(context);
-    final fg = active ? colors.accent : colors.ink;
+    final fg = active ? colors.onAccent : colors.ink;
     return Container(
       constraints: const BoxConstraints(minHeight: 40),
       padding: const EdgeInsets.fromLTRB(14, 8, 10, 8),
       decoration: BoxDecoration(
-        color: active ? colors.accentSoft : colors.fill,
+        color: active ? colors.accent : colors.fill,
         borderRadius: BorderRadius.circular(NiuRadius.pill),
       ),
       child: Row(

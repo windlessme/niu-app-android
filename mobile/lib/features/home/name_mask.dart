@@ -147,7 +147,7 @@ class NameMaskButton extends StatelessWidget {
         onPressed: NameMask.toggle,
         tooltip: hidden ? '顯示完整姓名' : '隱藏完整姓名',
         icon: Icon(
-          hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          hidden ? Icons.visibility_off_rounded : Icons.visibility_rounded,
           size: 22,
         ),
       );

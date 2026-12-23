@@ -506,6 +506,11 @@ class _LeaveScreenState extends State<LeaveScreen> {
         children: [NiuLoading(message: '正在讀取請假資料')],
       );
     }
+    // The statistics and the list load apart; the older one is the truth.
+    final updated = [
+      for (final part in [stats, list])
+        if (part is Map) ?DateTime.tryParse('${part['updatedAt']}'),
+    ]..sort();
     return NiuScrollPage(
       title: '請假',
       actions: [
@@ -517,6 +522,10 @@ class _LeaveScreenState extends State<LeaveScreen> {
       ],
       onRefresh: refreshAll,
       children: [
+        if (updated.isNotEmpty) ...[
+          NiuSyncStatus(updatedAt: updated.first),
+          const SizedBox(height: NiuSpacing.md),
+        ],
         if (error != null) ...[
           NiuBanner(tone: NiuTone.warning, message: error!),
           const SizedBox(height: NiuSpacing.lg),
@@ -539,12 +548,6 @@ class _LeaveScreenState extends State<LeaveScreen> {
                   ),
                 ],
               ),
-              if (stats is Map) ...[
-                const SizedBox(height: NiuSpacing.xs),
-                NiuSyncStatus(
-                  updatedAt: DateTime.tryParse('${stats['updatedAt']}'),
-                ),
-              ],
               if (periods.isNotEmpty) ...[
                 const SizedBox(height: NiuSpacing.lg),
                 LeaveTypeStatistics(periods: periods),
@@ -563,17 +566,6 @@ class _LeaveScreenState extends State<LeaveScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (list is Map)
-                Padding(
-                  padding: const EdgeInsets.only(
-                    left: NiuSpacing.xs,
-                    bottom: NiuSpacing.md,
-                  ),
-                  child: RelativeUpdateText(
-                    style: theme.textTheme.labelMedium,
-                    updatedAt: DateTime.tryParse('${list['updatedAt']}'),
-                  ),
-                ),
               if (records.isEmpty)
                 NiuCard(
                   child: NiuEmpty(

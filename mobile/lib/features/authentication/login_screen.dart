@@ -514,8 +514,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: () => setState(() => obscure = !obscure),
                 icon: Icon(
                   obscure
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                      ? Icons.visibility_rounded
+                      : Icons.visibility_off_rounded,
                 ),
               ),
             ),

@@ -78,7 +78,7 @@ class ScheduleSettingsScreen extends StatelessWidget {
                 children: [
                   for (final course in courses)
                     NiuRow(
-                      icon: Icons.edit_calendar_outlined,
+                      icon: Icons.edit_calendar_rounded,
                       hue: course.activeOn(today) ? NiuHue.blue : NiuHue.gray,
                       title: course.name,
                       subtitle:

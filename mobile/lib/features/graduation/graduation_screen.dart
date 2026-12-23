@@ -148,6 +148,7 @@ class _GraduationScreenState extends State<GraduationScreen> {
             onPressed: refreshing ? null : refresh,
           ),
         ],
+        onRefresh: refresh,
         children: [
           GraduationDashboard(
             data: data,

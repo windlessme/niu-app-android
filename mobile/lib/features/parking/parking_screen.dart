@@ -270,7 +270,7 @@ class ParkingVehicleCard extends StatelessWidget {
   final void Function(String path, String title) onOpen;
 
   static const _actions = [
-    ('voucher', '繳費單', Icons.receipt_long_outlined),
+    ('voucher', '繳費單', Icons.receipt_long_rounded),
     ('renew', '續約', Icons.autorenew_rounded),
     ('vehicleChange', '車籍變更', Icons.swap_horiz_rounded),
     ('refund', '退租', Icons.logout_rounded),

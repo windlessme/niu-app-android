@@ -133,30 +133,6 @@ class NiuSection extends StatelessWidget {
   }
 }
 
-/// Small uppercase-style eyebrow used above grouped rows.
-class NiuEyebrow extends StatelessWidget {
-  const NiuEyebrow(this.text, {super.key});
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      NiuSpacing.lg,
-      NiuSpacing.xxl,
-      NiuSpacing.lg,
-      NiuSpacing.sm,
-    ),
-    child: Semantics(
-      header: true,
-      child: Text(
-        text,
-        style: Theme.of(
-          context,
-        ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600),
-      ),
-    ),
-  );
-}
-
 /// Grouped list: each row is its own piece, set close together; the group's
 /// outer corners are round and the ones between rows are tight.
 class NiuGroup extends StatelessWidget {

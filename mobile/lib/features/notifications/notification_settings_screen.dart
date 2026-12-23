@@ -168,7 +168,7 @@ class _NotificationSettingsScreenState
       NiuGroup(
         children: [
           _switchRow(
-            icon: Icons.assignment_turned_in_outlined,
+            icon: Icons.assignment_turned_in_rounded,
             hue: NiuHue.blue,
             title: '作業死線通知',
             subtitle: 'M 園區作業截止前一天提醒',
@@ -184,7 +184,7 @@ class _NotificationSettingsScreenState
             ),
           ),
           _switchRow(
-            icon: Icons.event_note_outlined,
+            icon: Icons.event_note_rounded,
             hue: NiuHue.pink,
             title: '重要日期通知',
             subtitle: '學年行事曆重要日期前一天提醒',

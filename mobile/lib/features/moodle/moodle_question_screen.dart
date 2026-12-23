@@ -1054,7 +1054,7 @@ class _MoodleQuestionScreenState extends State<MoodleQuestionScreen>
             shown.fields.isEmpty &&
             shown.actions.isEmpty)
           const NiuEmpty(
-            icon: Icons.quiz_outlined,
+            icon: Icons.quiz_rounded,
             title: '尚無可顯示內容',
             message: '可能尚未開放題目，可從右上角查看校方頁面。',
           ),

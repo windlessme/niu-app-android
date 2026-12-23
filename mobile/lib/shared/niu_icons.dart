@@ -22,7 +22,7 @@ abstract final class NiuIcons {
   static const events = Icons.confirmation_number_rounded;
   static const settings = Icons.settings_rounded;
   static const course = Icons.class_rounded;
-  static const notifications = Icons.notifications_none_rounded;
+  static const notifications = Icons.notifications_rounded;
 
   // Actions
   static const refresh = Icons.refresh_rounded;
@@ -43,35 +43,35 @@ abstract final class NiuIcons {
   static const history = Icons.history_rounded;
 
   // Content
-  static const location = Icons.place_outlined;
-  static const person = Icons.person_outline_rounded;
+  static const location = Icons.place_rounded;
+  static const person = Icons.person_rounded;
   static const time = Icons.schedule_rounded;
-  static const file = Icons.description_outlined;
+  static const file = Icons.description_rounded;
   static const link = Icons.link_rounded;
-  static const folder = Icons.folder_outlined;
-  static const forum = Icons.forum_outlined;
-  static const assignment = Icons.assignment_outlined;
-  static const announcement = Icons.campaign_outlined;
+  static const folder = Icons.folder_rounded;
+  static const forum = Icons.forum_rounded;
+  static const assignment = Icons.assignment_rounded;
+  static const announcement = Icons.campaign_rounded;
   static const qr = Icons.qr_code_2_rounded;
   static const barcode = Icons.barcode_reader;
-  static const lock = Icons.lock_outline_rounded;
-  static const account = Icons.account_circle_outlined;
-  static const palette = Icons.palette_outlined;
-  static const shield = Icons.shield_outlined;
-  static const heart = Icons.favorite_border_rounded;
+  static const lock = Icons.lock_rounded;
+  static const account = Icons.account_circle_rounded;
+  static const palette = Icons.palette_rounded;
+  static const shield = Icons.shield_rounded;
+  static const heart = Icons.favorite_rounded;
   static const code = Icons.code_rounded;
-  static const document = Icons.article_outlined;
+  static const document = Icons.article_rounded;
   static const offline = Icons.cloud_off_rounded;
-  static const sunny = Icons.wb_sunny_outlined;
-  static const rest = Icons.weekend_outlined;
+  static const sunny = Icons.wb_sunny_rounded;
+  static const rest = Icons.weekend_rounded;
   static const flashlight = Icons.flashlight_on_rounded;
   static const brightness = Icons.brightness_high_rounded;
 
   // Status
-  static const warning = Icons.error_outline_rounded;
+  static const warning = Icons.error_rounded;
   static const success = Icons.check_circle_rounded;
-  static const error = Icons.cancel_outlined;
-  static const info = Icons.info_outline_rounded;
+  static const error = Icons.cancel_rounded;
+  static const info = Icons.info_rounded;
   static const neutral = Icons.radio_button_unchecked_rounded;
   static const pending = Icons.hourglass_empty_rounded;
 }

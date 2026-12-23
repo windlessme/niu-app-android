@@ -1,8 +1,14 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-23。目前版本：**1.12.2+203**。
+給接手的 Claude Code session。最後更新：2026-12-23。目前版本：`v2` 分支 **2.0.0+204**（Beta）；`main` **1.12.2+203**。
 
 這份只放「現在」需要知道的事。各功能的校方系統細節在 [docs/feature-notes.md](docs/feature-notes.md)，逐版紀錄在 [docs/archive/version-history.md](docs/archive/version-history.md)，架構規則在 [docs/android-flutter-architecture.md](docs/android-flutter-architecture.md)。
+
+## 2.0 Beta（`v2` 分支）
+
+- 嘗試 Material 3 Expressive，可隨時反悔：2.x 只進 `v2`，`main` 維持能發版的 1.12。`main` 的修正要併進 `v2`，不要反過來。Play 的 versionCode 只能遞增，退回 1.x 要用更高的 versionCode 重發。
+- 規則：藍色只用在操作與選取，選取一律是實心 accent 配 onAccent；固定品牌藍，不用動態取色；同組項目用 `NiuGroup`／`NiuSegmented`（外角大、內角小、間距 3）；標題用 `NiuSection`；圖示用填滿的 rounded，線框只留給未選取狀態。
+- 顯示保存資料的頁面：`NiuSyncStatus` 放內容最上方一次，標題列最右邊放重新整理，並支援下拉更新。
 
 ## 專案概況
 
@@ -30,7 +36,7 @@
 - 正式版由使用者在 Play Console 推（Claude 推 production 會被擋，屬正常）。審查中的正式版在 API 也顯示 `completed`，不能拿來判斷已上線，以使用者說的為準。送審後到審核結束前不要再提交新的正式版。
 - 軌道現況：
   - **正式版：1.6.1**（2026-12-21 使用者確認）。1.9.2 以前的版本 SSO 登入都會 403 `UNSUPPORTED_BROWSER`，正式版要盡快升到 1.9.6 以上。
-  - internal：**1.12.2 (203)**（2026-12-24）。
+  - internal：**2.0.0 (204)**（2026-12-24，2.0 Beta，從 `v2` 建置）。
 - 版本說明（使用者 2026-10-05 要求）：internal 只寫**這一版**改了什麼，沒有使用者看得到的改動就寫「內部調整，功能沒有變化」；正式版寫「從上一個正式版到現在的所有改變」，由使用者貼上。**Play 每種語言上限 500 字。**
 - **下一個正式版的說明草稿**（1.6.1 之後的累計改動，約 460 字）：
   ```

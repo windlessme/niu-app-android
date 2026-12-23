@@ -17,6 +17,26 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('2.0.0', [
+      ReleaseNote(
+        Icons.auto_awesome_rounded,
+        NiuHue.blue,
+        '全新外觀',
+        '整個 App 換上新的形狀、字體層次與動畫。選取的項目和按鈕統一用藍色，一眼就看得出來。',
+      ),
+      ReleaseNote(
+        Icons.home_rounded,
+        NiuHue.orange,
+        '首頁更好用',
+        '下一堂課放到最大，連堂的課合併成一筆。點名、入館碼和信箱就在課表下方，常用服務不用往下滑。',
+      ),
+      ReleaseNote(
+        Icons.view_agenda_rounded,
+        NiuHue.green,
+        '清單更精簡',
+        '活動報名、M 園區待繳作業和設定重新整理過，更新時間統一放在頁面最上方。',
+      ),
+    ]),
     ReleaseNotes('1.12.2', [
       ReleaseNote(
         Icons.qr_code_scanner_rounded,
@@ -123,7 +143,7 @@ class ReleaseNotes {
         '新增「停車位申請」，查看自己的機車、汽車車位與申請進度，以及申請期間、停車清潔費與申請須知。',
       ),
       ReleaseNote(
-        Icons.receipt_long_outlined,
+        Icons.receipt_long_rounded,
         NiuHue.green,
         '申請、續約與繳費單',
         '申請車位、續約、車籍變更和繳費單，直接在 App 裡開啟學校停車系統，不用另外登入。',
@@ -137,7 +157,7 @@ class ReleaseNotes {
         '首頁新增「獎助學金」，列出學校公告的獎助學金，受理中的依截止日排序，可以搜尋資格與身分條件，辦法和申請表直接開啟。',
       ),
       ReleaseNote(
-        Icons.account_balance_outlined,
+        Icons.account_balance_rounded,
         NiuHue.indigo,
         '我的申請與補助紀錄',
         '在同一個地方查看自己的獎助學金申請、學雜費減免與就學貸款紀錄。',
@@ -456,7 +476,7 @@ class WhatsNewList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final release in notes) ...[
-          if (showVersions) NiuEyebrow('版本 ${release.version}'),
+          if (showVersions) NiuSection(title: '版本 ${release.version}'),
           for (final item in release.items)
             Padding(
               padding: const EdgeInsets.only(bottom: NiuSpacing.lg),

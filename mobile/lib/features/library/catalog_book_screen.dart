@@ -89,7 +89,7 @@ class _CatalogBookScreenState extends State<CatalogBookScreen> {
               [] => const NiuCard(
                 child: NiuEmpty(
                   padding: EdgeInsets.symmetric(vertical: NiuSpacing.lg),
-                  icon: Icons.menu_book_outlined,
+                  icon: Icons.menu_book_rounded,
                   title: '沒有實體館藏',
                 ),
               ),

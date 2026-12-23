@@ -396,8 +396,8 @@ class _QuestionnairePasswordCardState extends State<QuestionnairePasswordCard> {
                 tooltip: obscure ? '顯示密碼' : '隱藏密碼',
                 icon: Icon(
                   obscure
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                      ? Icons.visibility_rounded
+                      : Icons.visibility_off_rounded,
                 ),
                 onPressed: () => setState(() => obscure = !obscure),
               ),

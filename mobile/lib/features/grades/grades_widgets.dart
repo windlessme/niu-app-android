@@ -48,7 +48,7 @@ class GradeSummaryCard extends StatelessWidget {
               ),
               IconButton(
                 tooltip: 'GPA 怎麼算',
-                icon: const Icon(Icons.info_outline_rounded),
+                icon: const Icon(Icons.info_rounded),
                 onPressed: () => showDialog<void>(
                   context: context,
                   builder: (_) => const GpaExplanation(),

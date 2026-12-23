@@ -266,16 +266,12 @@ class SpaceOption extends StatelessWidget {
     final colors = NiuColors.of(context);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(NiuRadius.md),
-      side: BorderSide(
-        color: selected ? colors.accent : Colors.transparent,
-        width: 1.5,
-      ),
     );
     return Semantics(
       selected: selected,
       button: true,
       child: Material(
-        color: selected ? colors.accentSoft : colors.fill,
+        color: selected ? colors.accent : colors.fill,
         shape: shape,
         child: InkWell(
           customBorder: shape,
@@ -290,7 +286,7 @@ class SpaceOption extends StatelessWidget {
               child: Row(
                 children: [
                   if (selected) ...[
-                    Icon(Icons.check_rounded, size: 18, color: colors.accent),
+                    Icon(Icons.check_rounded, size: 18, color: colors.onAccent),
                     const SizedBox(width: NiuSpacing.xs),
                   ],
                   Expanded(
@@ -301,11 +297,16 @@ class SpaceOption extends StatelessWidget {
                         Text(
                           title,
                           style: theme.textTheme.titleSmall?.copyWith(
-                            color: selected ? colors.accent : colors.ink,
+                            color: selected ? colors.onAccent : colors.ink,
                           ),
                         ),
                         if (detail != null)
-                          Text(detail!, style: theme.textTheme.labelSmall),
+                          Text(
+                            detail!,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: selected ? colors.onAccent : null,
+                            ),
+                          ),
                       ],
                     ),
                   ),

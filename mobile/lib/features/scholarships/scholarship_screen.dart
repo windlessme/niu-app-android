@@ -341,7 +341,7 @@ class _ScholarshipDetailScreenState extends State<ScholarshipDetailScreen> {
                     icon:
                         Uri.parse(link.url).host == 'acade.niu.edu.tw' ||
                             link.url.toLowerCase().endsWith('.pdf')
-                        ? Icons.picture_as_pdf_outlined
+                        ? Icons.picture_as_pdf_rounded
                         : NiuIcons.link,
                     hue: NiuHue.blue,
                     title: link.label,
@@ -386,12 +386,12 @@ class ScholarshipRecordsHub extends StatelessWidget {
             ),
             (
               ScholarshipRecordKind.waivers,
-              Icons.savings_outlined,
+              Icons.savings_rounded,
               NiuHue.green,
             ),
             (
               ScholarshipRecordKind.loans,
-              Icons.account_balance_outlined,
+              Icons.account_balance_rounded,
               NiuHue.indigo,
             ),
           ])

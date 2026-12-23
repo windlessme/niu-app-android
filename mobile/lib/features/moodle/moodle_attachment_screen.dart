@@ -148,7 +148,7 @@ class _MoodleAttachmentScreenState extends State<MoodleAttachmentScreen> {
                           semanticLabel: widget.name,
                           errorBuilder: (_, error, stack) => const Center(
                             child: NiuEmpty(
-                              icon: Icons.broken_image_outlined,
+                              icon: Icons.broken_image_rounded,
                               title: '無法預覽這張圖片',
                               message: '仍然可以分享或儲存檔案。',
                             ),

@@ -119,7 +119,7 @@ class MoodleCourseCard extends StatelessWidget {
                               Row(
                                 children: [
                                   Icon(
-                                    Icons.visibility_off_outlined,
+                                    Icons.visibility_off_rounded,
                                     size: 14,
                                     color: colors.inkTertiary,
                                   ),
@@ -193,7 +193,7 @@ class MoodleCourseInformation extends StatelessWidget {
                 const SizedBox(height: NiuSpacing.md),
                 TextButton.icon(
                   style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                  icon: const Icon(Icons.mail_outline_rounded, size: 18),
+                  icon: const Icon(Icons.mail_rounded, size: 18),
                   label: Text(email),
                   onPressed: () async {
                     try {

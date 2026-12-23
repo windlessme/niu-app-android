@@ -490,22 +490,22 @@ class _MailScreenState extends State<MailScreen> {
         actions: selecting
             ? [
                 NiuIconButton(
-                  icon: Icons.mark_email_read_outlined,
+                  icon: Icons.mark_email_read_rounded,
                   tooltip: '標為已讀',
                   onPressed: acting ? null : () => bulk('read'),
                 ),
                 NiuIconButton(
-                  icon: Icons.mark_email_unread_outlined,
+                  icon: Icons.mark_email_unread_rounded,
                   tooltip: '標為未讀',
                   onPressed: acting ? null : () => bulk('unread'),
                 ),
                 NiuIconButton(
-                  icon: Icons.drive_file_move_outline,
+                  icon: Icons.drive_file_move_rounded,
                   tooltip: '移到',
                   onPressed: acting ? null : () => bulk('move'),
                 ),
                 NiuIconButton(
-                  icon: Icons.delete_outline_rounded,
+                  icon: Icons.delete_rounded,
                   tooltip: '刪除',
                   onPressed: acting ? null : () => bulk('delete'),
                 ),
@@ -578,7 +578,7 @@ class _MailScreenState extends State<MailScreen> {
                     ? const NiuLoading(message: '正在讀取信件')
                     : NiuEmpty(
                         icon: query.isEmpty
-                            ? Icons.inbox_outlined
+                            ? Icons.inbox_rounded
                             : NiuIcons.search,
                         title: query.isEmpty
                             ? '「${folder?.label ?? box}」沒有信件'

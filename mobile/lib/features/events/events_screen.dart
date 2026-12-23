@@ -261,6 +261,7 @@ class _EventsScreenState extends State<EventsScreen> {
           onPressed: syncing || choosing ? null : sync,
         ),
       ],
+      onRefresh: choosing ? null : sync,
       bottomBar: choosing
           ? selectionBar(context, filtered ?? [], chosen)
           : null,
@@ -285,22 +286,19 @@ class _EventsScreenState extends State<EventsScreen> {
           hint: '搜尋活動名稱、編號、主辦單位或地點',
           onChanged: (_) => setState(() {}),
         ),
-        if (!applied) ...[
-          const SizedBox(height: NiuSpacing.md),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: NiuFilterChip(
-              label: '只看收藏',
-              selected: favoritesOnly,
-              onSelected: (value) => setState(() => favoritesOnly = value),
-            ),
-          ),
-        ],
-        if (categories.isNotEmpty) ...[
+        if (!applied || categories.isNotEmpty) ...[
           const SizedBox(height: NiuSpacing.md),
           NiuFilterBar<String?>(
+            leading: applied
+                ? null
+                : NiuFilterChip(
+                    label: '只看收藏',
+                    selected: favoritesOnly,
+                    onSelected: (value) =>
+                        setState(() => favoritesOnly = value),
+                  ),
             options: [
-              (null, '全部認證'),
+              if (categories.isNotEmpty) (null, '全部認證'),
               for (final category in categories) (category, category),
             ],
             value: credit,

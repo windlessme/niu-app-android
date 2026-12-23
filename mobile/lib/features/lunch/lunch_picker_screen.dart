@@ -33,7 +33,6 @@ class _LunchPickerScreenState extends State<LunchPickerScreen> {
   String? _face;
   Timer? _timer;
 
-  static const _hue = NiuHue.orange;
   static const _areaKey = 'lunchPicker.area';
 
   /// Where to look; remembered, as iOS remembers its choice.
@@ -232,8 +231,6 @@ class _LunchPickerScreenState extends State<LunchPickerScreen> {
               FilledButton.icon(
                 onPressed: () => _search(_area),
                 style: FilledButton.styleFrom(
-                  backgroundColor: _hue.foreground(context),
-                  foregroundColor: Theme.of(context).colorScheme.surface,
                   minimumSize: const Size.fromHeight(48),
                 ),
                 icon: const Icon(Icons.map_rounded),
@@ -264,7 +261,6 @@ class _StepCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hue = _LunchPickerScreenState._hue;
     return NiuCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -280,13 +276,13 @@ class _StepCard extends StatelessWidget {
                   height: 24,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: hue.foreground(context),
+                    color: NiuColors.of(context).accent,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
                     '$number',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.surface,
+                      color: NiuColors.of(context).onAccent,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -320,13 +316,8 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hue = _LunchPickerScreenState._hue;
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(NiuRadius.lg),
-      side: BorderSide(
-        color: selected ? hue.foreground(context) : Colors.transparent,
-        width: 2,
-      ),
     );
     return Semantics(
       button: true,
@@ -335,7 +326,9 @@ class _CategoryTile extends StatelessWidget {
       hint: category.detail,
       excludeSemantics: true,
       child: Material(
-        color: selected ? hue.background(context) : NiuColors.of(context).fill,
+        color: selected
+            ? NiuColors.of(context).accent
+            : NiuColors.of(context).fill,
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -349,7 +342,9 @@ class _CategoryTile extends StatelessWidget {
                 const SizedBox(height: NiuSpacing.xs),
                 Text(
                   category.title,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: selected ? NiuColors.of(context).onAccent : null,
+                  ),
                 ),
               ],
             ),
@@ -404,7 +399,6 @@ class _DishChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hue = _LunchPickerScreenState._hue;
     return AnimatedContainer(
       duration: NiuMotion.duration(context, const Duration(milliseconds: 80)),
       padding: const EdgeInsets.symmetric(
@@ -412,13 +406,13 @@ class _DishChip extends StatelessWidget {
         vertical: NiuSpacing.sm,
       ),
       decoration: BoxDecoration(
-        color: lit ? hue.foreground(context) : NiuColors.of(context).fill,
+        color: lit ? NiuColors.of(context).accent : NiuColors.of(context).fill,
         borderRadius: BorderRadius.circular(NiuRadius.pill),
       ),
       child: Text(
         dish,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: lit ? Theme.of(context).colorScheme.surface : null,
+          color: lit ? NiuColors.of(context).onAccent : null,
         ),
       ),
     );
@@ -440,14 +434,9 @@ class _RollButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hue = _LunchPickerScreenState._hue;
     return FilledButton.icon(
       onPressed: enabled ? onPressed : null,
-      style: FilledButton.styleFrom(
-        backgroundColor: hue.foreground(context),
-        foregroundColor: Theme.of(context).colorScheme.surface,
-        minimumSize: const Size.fromHeight(48),
-      ),
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
       icon: Icon(icon),
       label: Text(rolling ? '抽籤中…' : label),
     );

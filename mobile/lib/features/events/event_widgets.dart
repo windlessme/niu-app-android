@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/time/taipei.dart';
 import '../../shared/shared.dart';
 import 'event_models.dart';
 
@@ -29,6 +30,29 @@ class EventStatusPill extends StatelessWidget {
       child: NiuBadge(label: text.isEmpty ? '-' : text, tone: tone),
     );
   }
+}
+
+/// The school's 「2026/12/31 13:30 ~ 2026/12/31 16:30」 as
+/// 「12/31（四）13:30–16:30」; anything else is shown as the school wrote it.
+String shortEventTime(String time, {DateTime? now}) {
+  final match = RegExp(
+    r'^\s*(\d{4})/(\d{1,2})/(\d{1,2})\s+(\d{1,2}:\d{2})(?::\d{2})?\s*[~～\-–]\s*'
+    r'(\d{4})/(\d{1,2})/(\d{1,2})\s+(\d{1,2}:\d{2})(?::\d{2})?\s*$',
+  ).firstMatch(time);
+  if (match == null) return time;
+  final year = taipeiWallClock(now ?? DateTime.now()).year;
+  DateTime day(int i) => DateTime.utc(
+    int.parse(match[i]!),
+    int.parse(match[i + 1]!),
+    int.parse(match[i + 2]!),
+  );
+  String label(DateTime d) =>
+      '${d.year == year ? '' : '${d.year}/'}${d.month}/${d.day}'
+      '（${'一二三四五六日'[d.weekday - 1]}）';
+  final from = day(1), to = day(5);
+  return from == to
+      ? '${label(from)}${match[4]}–${match[8]}'
+      : '${label(from)}${match[4]} – ${label(to)}${match[8]}';
 }
 
 class EventListCard extends StatelessWidget {
@@ -100,24 +124,11 @@ class EventListCard extends StatelessWidget {
                 ),
             ],
           ),
-          if (event.id.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(
-                '編號 ${event.id}',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: colors.inkTertiary,
-                  fontFeatures: tabularFigures,
-                ),
-              ),
-            ),
-          const SizedBox(height: NiuSpacing.sm),
+          const SizedBox(height: NiuSpacing.xs),
           for (final fact in [
-            (Icons.apartment_rounded, event.department),
-            (NiuIcons.time, event.time),
+            (NiuIcons.time, shortEventTime(event.time)),
             (NiuIcons.location, event.location),
             (NiuIcons.person, event.people),
-            (Icons.check_rounded, event.credits.map((c) => c.label).join('、')),
           ])
             if (fact.$2.trim().isNotEmpty)
               Padding(
