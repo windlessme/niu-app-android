@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../../core/session/campus_session.dart';
+import '../../core/session/session_coordinator.dart';
 import '../authentication/remember_school_login.dart';
 
 /// One domain total from `/Api/MultLearn`, e.g. 服務奉獻 2 / 20.
@@ -425,10 +426,16 @@ class LearningHoursStore {
     if (session.coordinator.epoch != epoch || session.account != owner) {
       return null;
     }
-    await session.vault.write(
-      key,
-      jsonEncode({'account': owner, 'snapshot': snapshot.toJson()}),
-    );
+    try {
+      await session.writeForAccount(
+        epoch,
+        owner,
+        key,
+        jsonEncode({'account': owner, 'snapshot': snapshot.toJson()}),
+      );
+    } on SessionChanged {
+      return null;
+    }
     return snapshot;
   }
 

@@ -42,7 +42,9 @@ class EventFavorites {
     // Never write one account's stars after a logout or switch.
     session.coordinator.requireCurrent(epoch);
     if (session.account != owner) return {};
-    await session.vault.write(
+    await session.writeForAccount(
+      epoch,
+      owner,
       key,
       jsonEncode({'account': owner, 'ids': next.toList()..sort()}),
     );

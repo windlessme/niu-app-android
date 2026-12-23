@@ -63,6 +63,7 @@ import 'auth_gate.dart';
 import 'campus_shell.dart';
 import 'deep_links.dart';
 import '../features/academic_calendar/calendar_providers.dart';
+import '../features/moodle/moodle_announcements.dart';
 import '../features/moodle/moodle_links.dart';
 import '../features/moodle/moodle_course_screen.dart';
 import '../features/whats_new/whats_new.dart';
@@ -463,6 +464,9 @@ class _NiuAppState extends State<NiuApp> {
   void initState() {
     super.initState();
     session.registerCleanup(_clearMoodle);
+    // Per-account preferences whose screens may never have been opened.
+    session.registerCleanup(AnnouncementReads.clear);
+    session.registerCleanup(GradeWarningMemory.forgetDismissed);
     session.addListener(_syncNotifications);
     CustomCourseStore.instance.addListener(_customCoursesChanged);
     heartbeat.start();
@@ -471,7 +475,11 @@ class _NiuAppState extends State<NiuApp> {
     notifications.saveCalendarWidget().catchError((Object _) {});
     _reportWidgets();
     PlayUpdate(messenger).check();
-    PushTopics(messenger: messenger, open: router.push).start();
+    PushTopics(
+      messenger: messenger,
+      open: router.push,
+      resolve: campusDeepLink,
+    ).start();
   }
 
   /// Which home screen widgets are placed, as a user property.

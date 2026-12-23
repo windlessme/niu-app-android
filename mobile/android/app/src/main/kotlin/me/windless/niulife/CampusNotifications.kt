@@ -75,7 +75,7 @@ internal object CampusNotifications {
                     now - at < lateLimit && ScheduleReminders.permitted(c) -> {
                         manager.createNotificationChannel(
                             NotificationChannel(info.first, info.second, NotificationManager.IMPORTANCE_DEFAULT))
-                        manager.notify(notificationId(kind, item), build(c, info.first, item))
+                        manager.notify(notificationId(kind, item), build(c, kind, info.first, item))
                     }
                 }
             }
@@ -88,8 +88,9 @@ internal object CampusNotifications {
     private fun notificationId(kind: String, item: JSONObject) =
         "$kind/${item.getString("id")}".hashCode().let { if (it in 100..199) it + 1000 else it }
 
-    private fun build(c: Context, channel: String, item: JSONObject): Notification {
-        val open = PendingIntent.getActivity(c, notificationId(channel, item),
+    private fun build(c: Context, kind: String, channel: String, item: JSONObject): Notification {
+        // Same request code as the notification id, so each one opens its own link.
+        val open = PendingIntent.getActivity(c, notificationId(kind, item),
             Intent(c, MainActivity::class.java).setAction(Intent.ACTION_VIEW)
                 .setData(Uri.parse(item.optString("link", "niulife://schedule"))),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

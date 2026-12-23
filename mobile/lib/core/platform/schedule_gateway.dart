@@ -102,7 +102,8 @@ class ScheduleGateway {
     );
   }
 
-  /// Replaces every pending notification of [kind] ('assignments', 'calendar').
+  /// Replaces every pending notification of [kind]: 'assignments', 'calendar'
+  /// or 'events' (the only kinds Android accepts; see CampusNotifications.kt).
   Future<void> setNotifications(String kind, List<CampusNotice> items) =>
       channel.invokeMethod<void>('setNotifications', {
         'kind': kind,

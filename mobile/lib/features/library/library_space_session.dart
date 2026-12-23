@@ -58,11 +58,12 @@ class LibrarySpaceSession {
       await owner.coordinator.authenticate(CampusService.library, (_) async {
         final cookie = await web.login(normalized, password);
         _guard(epoch, normalized);
-        await owner.vault.write(
+        await owner.writeForAccount(
+          epoch,
+          normalized,
           key,
           jsonEncode({'account': normalized, 'session': cookie}),
         );
-        _guard(epoch, normalized);
       });
       if (web.session != null) return web;
       // Joined a login already in flight; use the session it saved.

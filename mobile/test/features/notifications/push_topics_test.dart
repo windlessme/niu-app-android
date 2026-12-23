@@ -5,10 +5,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('a push opens its app link, or the notices', () {
-    expect(PushTopics.destination({'link': 'niulife://calendar'}), '/calendar');
-    expect(PushTopics.destination({}), '/announcements');
     expect(
-      PushTopics.destination({'link': 'https://evil.example/x'}),
+      PushTopics.pushDestination({
+        'link': 'niulife://calendar',
+      }, campusDeepLink),
+      '/calendar',
+    );
+    expect(PushTopics.pushDestination({}, campusDeepLink), '/announcements');
+    expect(
+      PushTopics.pushDestination({
+        'link': 'https://evil.example/x',
+      }, campusDeepLink),
       '/announcements',
     );
     expect(

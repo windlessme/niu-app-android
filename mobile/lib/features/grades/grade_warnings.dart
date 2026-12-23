@@ -165,6 +165,15 @@ class GradeWarningMemory {
     }
   }
 
+  /// Which warned courses were dismissed is the account's, so logout
+  /// forgets it; the on/off and folded preferences are the device's.
+  static Future<void> forgetDismissed() async {
+    try {
+      await (await SharedPreferences.getInstance()).remove(_dismissedKey);
+    } catch (_) {}
+    revision.value++;
+  }
+
   static Future<void> dismiss(String signature) async {
     try {
       final prefs = await SharedPreferences.getInstance();

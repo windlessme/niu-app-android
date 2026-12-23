@@ -104,27 +104,30 @@ class MailSession {
       await challenge.client.login(account, password, code.trim());
       _guard(epoch, account);
     });
-    await save(challenge.client);
+    await save(challenge.client, epoch: epoch, account: account);
     return challenge.client;
   }
 
   Future<NumailClient> twoFactor(MailChallenge challenge, String code) async {
     final account = _account;
     if (account == null) throw SessionChanged();
+    final epoch = owner.coordinator.epoch;
     await challenge.client.twoFactor(account, code);
-    await save(challenge.client);
+    await save(challenge.client, epoch: epoch, account: account);
     return challenge.client;
   }
 
-  Future<void> save(NumailClient web) async {
-    final account = _account;
-    if (account == null) throw SessionChanged();
-    final epoch = owner.coordinator.epoch;
-    await owner.vault.write(
+  /// Saves [web]'s cookies for the account that signed in at [epoch]
+  /// (default: now); nothing is written once that session has ended.
+  Future<void> save(NumailClient web, {int? epoch, String? account}) async {
+    final owned = account ?? _account;
+    if (owned == null) throw SessionChanged();
+    await owner.writeForAccount(
+      epoch ?? owner.coordinator.epoch,
+      owned,
       key,
-      jsonEncode({'account': account, 'cookies': web.cookies}),
+      jsonEncode({'account': owned, 'cookies': web.cookies}),
     );
-    _guard(epoch, account);
   }
 
   /// Signs in without asking: up to three codes read on the device. Wrong

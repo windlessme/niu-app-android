@@ -44,6 +44,7 @@ class CampusSession extends ChangeNotifier {
   Future<void>? _graduationWrite;
   int _graduationRevision = 0;
   final Set<Future<void> Function()> _cleanup = {};
+  final Set<Future<void>> _accountWrites = {};
   String? account;
   String? _token;
   int? _academicEpoch;
@@ -76,6 +77,32 @@ class CampusSession extends ChangeNotifier {
   Future<void>? _nativeWrite;
   bool get isSignedIn => account != null && _token != null;
   String get displayName => profile['chName']?.toString() ?? account ?? '訪客';
+
+  /// Saves an account-scoped vault entry for [forAccount], captured at
+  /// [epoch]. Refuses once the session changed; logout waits for writes in
+  /// flight before clearing the vault, so none can land after it.
+  Future<void> writeForAccount(
+    int epoch,
+    String forAccount,
+    String key,
+    String value,
+  ) async {
+    void guard() {
+      coordinator.requireCurrent(epoch);
+      if (!hasLocalAccount || account != forAccount) throw SessionChanged();
+    }
+
+    guard();
+    final task = vault.write(key, value);
+    _accountWrites.add(task);
+    try {
+      await task;
+    } finally {
+      _accountWrites.remove(task);
+    }
+    guard();
+  }
+
   void registerCleanup(Future<void> Function() callback) =>
       _cleanup.add(callback);
   void unregisterCleanup(Future<void> Function() callback) =>
@@ -429,6 +456,11 @@ class CampusSession extends ChangeNotifier {
     try {
       await _graduationWrite;
     } catch (_) {}
+    for (final write in List.of(_accountWrites)) {
+      try {
+        await write;
+      } catch (_) {}
+    }
     for (final cleanup in List.of(_cleanup)) {
       await attempt(cleanup);
     }

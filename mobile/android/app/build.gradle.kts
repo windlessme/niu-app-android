@@ -12,7 +12,7 @@ plugins {
 // analytics off.
 val googleServicesFile = file(
     System.getenv("NIULIFE_GOOGLE_SERVICES")
-        ?: "/root/.config/niulife-firebase/google-services.json"
+        ?: "${System.getProperty("user.home")}/.config/niulife-firebase/google-services.json"
 )
 if (googleServicesFile.exists()) {
     googleServicesFile.copyTo(file("google-services.json"), overwrite = true)
@@ -20,9 +20,11 @@ if (googleServicesFile.exists()) {
 }
 
 // Upload-key signing lives outside the repo. Override the location with
-// NIULIFE_KEY_PROPERTIES; without it, release builds fall back to debug signing.
+// NIULIFE_KEY_PROPERTIES. Without it a release APK falls back to debug signing
+// for local testing, but a Play bundle refuses to build (see below).
 val keyPropertiesFile = file(
-    System.getenv("NIULIFE_KEY_PROPERTIES") ?: "/root/.config/niulife-signing/key.properties"
+    System.getenv("NIULIFE_KEY_PROPERTIES")
+        ?: "${System.getProperty("user.home")}/.config/niulife-signing/key.properties"
 )
 val keyProperties = Properties().apply {
     if (keyPropertiesFile.exists()) keyPropertiesFile.inputStream().use { load(it) }
@@ -39,16 +41,11 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // The permanent Google Play package name.
         applicationId = "me.windless.niulife"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = 26
         targetSdk = 36
-        // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
-        // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
-        // You can force using the value of versionCode by specifying the `-P force-version-code-ignoring-abi=true`
-        // flag during build.
+        // From pubspec.yaml's version.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -72,6 +69,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+    }
+}
+
+// A Play upload signed with the debug key would be rejected, or worse, look
+// fine until upload; fail the bundle instead of falling back.
+tasks.matching { it.name == "bundleRelease" }.configureEach {
+    doFirst {
+        check(keyPropertiesFile.exists()) {
+            "Upload key not found at $keyPropertiesFile; set NIULIFE_KEY_PROPERTIES"
         }
     }
 }

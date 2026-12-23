@@ -4,15 +4,22 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../app/deep_links.dart';
 import '../../core/analytics/app_analytics.dart';
 
 /// Pushes sent to everyone by FCM topic, never to one account: the phone
 /// subscribes to a topic and Firebase keeps its push token, nothing else.
 /// Sent by .github/workflows/push.yml from app-content/announcements.json.
 class PushTopics {
-  PushTopics({required this.messenger, required this.open});
+  PushTopics({
+    required this.messenger,
+    required this.open,
+    required this.resolve,
+  });
   final GlobalKey<ScaffoldMessengerState> messenger;
+
+  /// The app's deep-link whitelist: an app location for a known link, else
+  /// null. Passed in so this feature does not depend on the app layer.
+  final String? Function(Uri link) resolve;
 
   /// Goes to an app location such as `/announcements`.
   final void Function(String location) open;
@@ -41,9 +48,15 @@ class PushTopics {
       : FirebaseMessaging.instance.unsubscribeFromTopic(announcements);
 
   /// Where a push opens: its link when the app knows it, else the notices.
-  static String destination(Map<String, dynamic> data) {
+  String destination(Map<String, dynamic> data) =>
+      pushDestination(data, resolve);
+
+  static String pushDestination(
+    Map<String, dynamic> data,
+    String? Function(Uri link) resolve,
+  ) {
     final link = Uri.tryParse('${data['link'] ?? ''}');
-    return (link == null ? null : campusDeepLink(link)) ?? '/announcements';
+    return (link == null ? null : resolve(link)) ?? '/announcements';
   }
 
   /// Every launch: the subscription is applied again, so one that failed
