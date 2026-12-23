@@ -115,6 +115,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // The notice comes first; the form follows once it is agreed to.
+      for (final step in [
+        find.byType(CheckboxListTile),
+        find.text('同意並開始申請'),
+      ]) {
+        await tester.ensureVisible(step);
+        await tester.pumpAndSettle();
+        await tester.tap(step);
+        await tester.pumpAndSettle();
+      }
       expect(find.text('請假內容'), findsOneWidget);
       expect(tester.takeException(), isNull);
       if (!converted) {
