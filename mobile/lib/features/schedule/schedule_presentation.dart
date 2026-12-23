@@ -1,6 +1,7 @@
+import '../../core/session/cached_schedule.dart';
 import 'schedule_models.dart';
 
-const scheduleWeekdays = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+const scheduleWeekdays = schoolWeekdays;
 
 /// A display-only block. The school API has no course ID or occurrence date:
 /// identity therefore falls back to (name, teacher, room), within one day key.
@@ -76,17 +77,7 @@ int? _number(String label) {
 /// separate lines (one line is the name alone), or the cell given as fields.
 ScheduleCell? scheduleCell(SchedulePeriod period, String day) {
   if (period.cells[day] case final cell?) return cell;
-  final lines = (period.courses[day] ?? '')
-      .split('\n')
-      .map((line) => line.trim())
-      .where((line) => line.isNotEmpty)
-      .toList();
-  if (lines.isEmpty) return null;
-  return ScheduleCell(
-    lines.length > 1 ? lines[1] : lines.first,
-    teacher: lines.length > 1 ? lines.first : '',
-    room: lines.skip(2).join(' '),
-  );
+  return ScheduleCell.parse(period.courses[day]);
 }
 
 List<ScheduleLesson> scheduleLessons(

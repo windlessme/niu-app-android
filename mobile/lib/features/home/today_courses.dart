@@ -21,16 +21,12 @@ List<HomeCourse> todayCourses(
     final start = int.parse(times[0][1]!) * 60 + int.parse(times[0][2]!);
     final end = int.parse(times[1][1]!) * 60 + int.parse(times[1][2]!);
     if (end <= minute) continue;
-    final lines = row.course
-        .split('\n')
-        .map((line) => line.trim())
-        .where((line) => line.isNotEmpty)
-        .toList();
+    final cell = ScheduleCell.parse(row.course);
     result.add(
       HomeCourse(
-        name: lines.length > 1 ? lines[1] : lines.firstOrNull ?? '',
+        name: cell?.name ?? '',
         time: row.time,
-        room: lines.length > 2 ? lines.skip(2).join(' ') : '',
+        room: cell?.room ?? '',
         current: start <= minute,
       ),
     );

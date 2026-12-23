@@ -5,10 +5,11 @@ import '../../core/platform/schedule_gateway.dart';
 import '../../core/platform/schedule_ics.dart';
 import '../../core/session/campus_session.dart';
 import 'course_colors.dart';
+import '../../core/session/cached_schedule.dart';
 import 'schedule_models.dart';
 
 List<ScheduleBlock> scheduleBlocks(ClassSchedule schedule) {
-  const days = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+  const days = schoolWeekdays;
   final result = <ScheduleBlock>[];
   for (var day = 0; day < days.length; day++) {
     ScheduleBlock? pending;
@@ -49,16 +50,10 @@ List<ScheduleBlock> scheduleBlocks(ClassSchedule schedule) {
       if (end <= start || start >= 1440) {
         throw const FormatException('課表時間範圍錯誤');
       }
-      final lines = custom != null
-          ? const <String>[]
-          : raw
-                .split('\n')
-                .map((v) => v.trim())
-                .where((v) => v.isNotEmpty)
-                .toList();
-      final title = custom?.name ?? (lines.length > 1 ? lines[1] : lines.first);
-      final teacher = custom?.note ?? (lines.length > 1 ? lines.first : '');
-      final room = custom?.classroom ?? lines.skip(2).join(' ');
+      final cell = custom == null ? ScheduleCell.parse(raw) : null;
+      final title = custom?.name ?? cell?.name ?? '';
+      final teacher = custom?.note ?? cell?.teacher ?? '';
+      final room = custom?.classroom ?? cell?.room ?? '';
       final tint = customCourseTint(custom?.colorId);
       if (pending != null && raw == identity && start >= pending!.endMinute) {
         pending = ScheduleBlock(

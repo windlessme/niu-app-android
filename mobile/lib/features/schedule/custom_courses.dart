@@ -206,15 +206,8 @@ extension CustomCourseMerge on ClassSchedule {
 }
 
 /// The course name in a school cell (teacher, name, room on separate lines).
-String? schedulePeriodLessonName(String? cell) {
-  final lines = (cell ?? '')
-      .split('\n')
-      .map((l) => l.trim())
-      .where((l) => l.isNotEmpty)
-      .toList();
-  if (lines.isEmpty) return null;
-  return lines.length > 1 ? lines[1] : lines.first;
-}
+String? schedulePeriodLessonName(String? cell) =>
+    ScheduleCell.parse(cell)?.name;
 
 /// Device-local custom courses, kept per account like iOS: logging out
 /// keeps each account's own courses for when it signs in again.

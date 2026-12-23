@@ -25,6 +25,22 @@ class SchedulePeriod {
 class ScheduleCell {
   const ScheduleCell(this.name, {this.teacher = '', this.room = ''});
   final String name, teacher, room;
+
+  /// A school timetable cell: teacher, course and room on separate lines;
+  /// a single line is the course alone. Null for an empty cell.
+  static ScheduleCell? parse(String? text) {
+    final lines = (text ?? '')
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty)
+        .toList();
+    if (lines.isEmpty) return null;
+    return ScheduleCell(
+      lines.length > 1 ? lines[1] : lines.first,
+      teacher: lines.length > 1 ? lines.first : '',
+      room: lines.skip(2).join(' '),
+    );
+  }
 }
 
 class ClassSchedule {

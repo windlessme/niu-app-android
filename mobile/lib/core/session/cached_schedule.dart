@@ -1,6 +1,9 @@
 import '../time/taipei.dart';
 
 /// Account-scoped timetable. Dates and today's courses use Taipei civil time.
+/// The school timetable's day headings, Monday first (ISO weekday - 1).
+const schoolWeekdays = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+
 class CachedSchedule {
   CachedSchedule({
     required this.account,
@@ -27,7 +30,7 @@ class CachedSchedule {
   List<({String period, String time, String course})> coursesForWeekday(
     int weekday,
   ) {
-    const names = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+    const names = schoolWeekdays;
     if (rows.isEmpty || weekday < 1 || weekday > 7) return [];
     final column = rows.first.indexWhere((v) => v.trim() == names[weekday - 1]);
     final firstDay = rows.first.indexWhere((v) => v.contains('星期'));
