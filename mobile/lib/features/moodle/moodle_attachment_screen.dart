@@ -15,7 +15,9 @@ class MoodleAttachmentScreen extends StatefulWidget {
     required this.repository,
     required this.url,
     required this.name,
+    this.session,
   });
+  final CampusSession? session;
   final MoodleRepository repository;
   final String url, name;
   @override
@@ -23,6 +25,7 @@ class MoodleAttachmentScreen extends StatefulWidget {
 }
 
 class _MoodleAttachmentScreenState extends State<MoodleAttachmentScreen> {
+  late final session = widget.session ?? CampusSession.instance;
   late final Future<Uint8List> bytes = widget.repository.download(widget.url);
   Directory? directory;
   Future<void>? writing;
@@ -30,7 +33,7 @@ class _MoodleAttachmentScreenState extends State<MoodleAttachmentScreen> {
   @override
   void initState() {
     super.initState();
-    CampusSession.instance.registerCleanup(clear);
+    session.registerCleanup(clear);
   }
 
   Future<void> clear() async {
@@ -95,7 +98,7 @@ class _MoodleAttachmentScreenState extends State<MoodleAttachmentScreen> {
 
   @override
   void dispose() {
-    clear().whenComplete(() => CampusSession.instance.unregisterCleanup(clear));
+    clear().whenComplete(() => session.unregisterCleanup(clear));
     super.dispose();
   }
 

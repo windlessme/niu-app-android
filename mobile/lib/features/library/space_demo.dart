@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../core/time/campus_date.dart';
 import 'space_models.dart';
+import '../../core/session/campus_session.dart';
+import 'library_space_session.dart';
 
 /// Sample rooms with a few fixed bookings; reservations live in memory.
 class DemoSpaceService implements SpaceService {
@@ -121,3 +123,9 @@ class DemoSpaceService implements SpaceService {
   @visibleForTesting
   static void reset() => _reserved.clear();
 }
+
+/// The booking service [session] can open without asking for a password.
+Future<SpaceService?> spaceServiceFor(CampusSession session) async =>
+    session.isDemo
+    ? DemoSpaceService()
+    : await LibrarySpaceSession(session).restore();

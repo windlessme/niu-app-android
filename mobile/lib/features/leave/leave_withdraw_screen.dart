@@ -29,6 +29,10 @@ abstract class LeaveWithdrawGateway {
   Future<LeaveWithdrawOutcome> withdraw(String formNo);
 }
 
+/// The simulated withdrawal for the review demo; null elsewhere.
+LeaveWithdrawGateway? demoLeaveWithdraw(CampusSession session) =>
+    session.isDemo ? DemoLeaveWithdraw() : null;
+
 class DemoLeaveWithdraw implements LeaveWithdrawGateway {
   @override
   Future<LeaveWithdrawOutcome> withdraw(String formNo) async {
@@ -186,7 +190,7 @@ class _LeaveWithdrawScreenState extends State<LeaveWithdrawScreen> {
   @override
   void initState() {
     super.initState();
-    gateway = widget.gateway ?? (session.isDemo ? DemoLeaveWithdraw() : null);
+    gateway = widget.gateway ?? demoLeaveWithdraw(session);
     WidgetsBinding.instance.addPostFrameCallback((_) => start());
   }
 

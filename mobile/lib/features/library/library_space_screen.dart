@@ -43,8 +43,7 @@ class _LibrarySpaceScreenState extends State<LibrarySpaceScreen> {
 
   Future<SpaceService?> _restore() async {
     if (widget.service != null) return widget.service;
-    if (session.isDemo) return DemoSpaceService();
-    final restored = await LibrarySpaceSession(session).restore();
+    final restored = await spaceServiceFor(session);
     if (restored != null) return restored;
     // A remembered school login signs the library in without asking.
     final saved = await RememberSchoolLogin.forSession(session).restore();

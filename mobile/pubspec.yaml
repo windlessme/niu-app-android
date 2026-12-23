@@ -48,6 +48,7 @@ flutter:
     - assets/academic_calendar/index.json
     - assets/academic_calendar/years/
     - assets/LICENSE
+    - assets/credits.json
     - assets/campus_map/
     - assets/demo/
     - assets/brand/

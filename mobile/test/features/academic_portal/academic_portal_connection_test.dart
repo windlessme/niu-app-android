@@ -3,18 +3,18 @@ import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:niu_mobile/core/session/campus_session.dart';
 import 'package:niu_mobile/core/session/session_coordinator.dart';
 import 'package:niu_mobile/features/academic_portal/academic_portal_screen.dart';
+import 'package:niu_mobile/features/academic_portal/portal_controller.dart';
 import 'package:niu_mobile/shared/shared.dart';
 import '../../support/fakes.dart';
 
 final target = Uri.parse(
   'https://acade.niu.edu.tw/NIU/Application/ENR/ENR50/ENR5020_01.aspx',
 );
-final expired = WebUri('https://acade.niu.edu.tw/NIU/TimeOutPage.aspx');
+final expired = Uri.parse('https://acade.niu.edu.tw/NIU/TimeOutPage.aspx');
 
 class CountingSso extends FreshSso {
   int bridges = 0;
@@ -25,31 +25,29 @@ class CountingSso extends FreshSso {
   }
 }
 
-class PortalController extends Fake implements InAppWebViewController {
+class SchoolPage implements PortalWeb {
   final replies = Queue<Object?>();
-  final loaded = <URLRequest>[];
+  final loaded = <Uri>[];
   int evaluations = 0;
   Completer<Object?>? pending;
 
   @override
-  Future<dynamic> evaluateJavascript({
-    required String source,
-    ContentWorld? contentWorld,
-  }) async {
+  Future<Object?> run(String script) async {
     evaluations++;
     if (pending != null) return pending!.future;
     return replies.isEmpty ? null : replies.removeFirst();
   }
 
   @override
-  Future<void> loadUrl({
-    required URLRequest urlRequest,
-    Uri? iosAllowingReadAccessTo,
-    WebUri? allowingReadAccessTo,
-  }) async => loaded.add(urlRequest);
+  Future<void> open(Uri uri, {Uri? referer}) async => loaded.add(uri);
 
   @override
-  Future<void> stopLoading() async {}
+  Future<void> stop() async {}
+}
+
+PortalController portalOf(WidgetTester tester) {
+  final dynamic state = tester.state(find.byType(AcademicPortalScreen));
+  return state.portal as PortalController;
 }
 
 void main() {
@@ -72,14 +70,14 @@ void main() {
         ),
       );
       await tester.pump();
-      final dynamic state = tester.state(find.byType(AcademicPortalScreen));
+      final state = portalOf(tester);
       expect(state.entry, target);
       expect(api.bridges, 0);
-      final web = PortalController();
-      state.controller = web;
+      final web = SchoolPage();
+      state.web = web;
       await state.loaded(web, expired);
       expect(api.bridges, 1);
-      expect(web.loaded.single.url!.path, '/NIU/Login.aspx');
+      expect(web.loaded.single.path, '/NIU/Login.aspx');
       expect(session.hasAcademicSession, isFalse);
       await state.loaded(web, expired);
       await tester.pump();
@@ -112,14 +110,14 @@ void main() {
     await tester.pump();
     expect(api.bridges, 1);
     expect(session.hasAcademicSession, isFalse);
-    final dynamic state = tester.state(find.byType(AcademicPortalScreen));
-    final web = PortalController()
+    final state = portalOf(tester);
+    final web = SchoolPage()
       ..replies.addAll([
         'ready',
         jsonEncode({'signature': 'document-1', 'value': '{}'}),
         'document-1',
       ]);
-    state.controller = web;
+    state.web = web;
     await state.poll();
     await tester.pump();
     expect(find.text('已取得資料'), findsOneWidget);
@@ -155,9 +153,9 @@ void main() {
     );
     await tester.pump();
     final original = tester.element(find.byKey(host));
-    final dynamic state = tester.state(find.byType(AcademicPortalScreen));
-    final web = PortalController()..replies.add('interaction-required');
-    state.controller = web;
+    final state = portalOf(tester);
+    final web = SchoolPage()..replies.add('interaction-required');
+    state.web = web;
     await state.poll();
     await tester.pump();
     expect(find.text('請在學校網頁完成驗證或登入，完成後會自動繼續。'), findsOneWidget);
@@ -195,9 +193,9 @@ void main() {
         ),
       );
       await tester.pump();
-      final dynamic state = tester.state(find.byType(AcademicPortalScreen));
-      final web = PortalController()..pending = Completer<Object?>();
-      state.controller = web;
+      final state = portalOf(tester);
+      final web = SchoolPage()..pending = Completer<Object?>();
+      state.web = web;
       final Future<void> first = state.poll();
       await state.poll();
       expect(web.evaluations, 1);

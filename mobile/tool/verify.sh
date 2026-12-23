@@ -7,6 +7,7 @@ python3 tool/check_architecture.py
 node tool/check_academic_dom.js
 node tool/check_schedule_lifecycle.js
 cmp assets/LICENSE ../LICENSE
+cmp assets/credits.json ../app-content/credits.json
 for map in ../app-content/campus-map/*.json; do
   cmp "$map" "assets/campus_map/$(basename "$map")"
 done

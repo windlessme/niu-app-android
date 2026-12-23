@@ -1,10 +1,8 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:collection';
 
 import 'package:flutter/material.dart';
 
-import '../../core/analytics/app_analytics.dart';
 import '../../shared/shared.dart';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
@@ -14,7 +12,8 @@ import '../../core/session/campus_session.dart';
 import '../../core/session/portal_snapshot_cache.dart';
 import '../../core/web/portal_policy.dart';
 import 'academic_portal_scripts.dart';
-import 'portal_session_bridge.dart';
+import 'portal_controller.dart';
+export 'portal_controller.dart' show PageRequests, isAcademicSessionExpired;
 export 'academic_portal_scripts.dart';
 
 /// Visible school-page fallback and an optional native presentation of its DOM.
@@ -87,6 +86,24 @@ class AcademicPortalScreen extends StatefulWidget {
   final Future<Uri> Function(CampusSession session)? entryBuilder;
   final String? navigationScript;
   final Future<void> Function(dynamic value, int epoch)? onSnapshot;
+
+  PortalPage get page => PortalPage(
+    title: title,
+    target: target,
+    referer: referer,
+    menuLabel: menuLabel,
+    extractScript: extractScript,
+    prepareScript: prepareScript,
+    navigationScript: navigationScript,
+    bridge: bridge,
+    signInAgain: signInAgain,
+    entryBuilder: entryBuilder,
+    onSnapshot: onSnapshot,
+    loadTimeout: loadTimeout,
+    demoSnapshot: demoSnapshot,
+    cacheKey: cacheKey,
+  );
+
   @override
   State<AcademicPortalScreen> createState() => _AcademicPortalScreenState();
 }
@@ -94,558 +111,58 @@ class AcademicPortalScreen extends StatefulWidget {
 class _AcademicPortalScreenState extends State<AcademicPortalScreen>
     with WidgetsBindingObserver {
   late final session = widget.session ?? CampusSession.instance;
-  late final bridge = PortalSessionBridge(session);
-  InAppWebViewController? controller;
-  Uri? entry;
-  dynamic snapshot;
-  String? error;
-  bool schoolPage = false;
-  int? pollingGeneration;
-  bool menuClicked = false;
-  bool loading = true;
-  int generation = 0;
-  int epoch = 0;
-  Timer? timer;
-  Timer? deadline;
-  final loadWatch = Stopwatch();
-  bool foreground = true;
-  bool routeActive = true;
-  bool reusedAcademicSession = false;
-  bool reconnecting = false;
-  bool interactionRequired = false;
-  final navigated = PageRequests();
-  bool targetReady = false;
-  bool eventLoginRequired = false;
-  bool eventRecoveryAttempted = false;
-  late String readRun;
-  CachedSnapshot? cached;
-  DateTime? snapshotAt;
+  late final portal = PortalController(
+    session: session,
+    page: () => widget.page,
+    foreground:
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed,
+  );
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    foreground =
-        WidgetsBinding.instance.lifecycleState == null ||
-        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
-    session.addListener(sessionChanged);
-    session.registerCleanup(clearWebData);
-    start(preferCache: widget.cacheFirst);
+    portal.start(preferCache: widget.cacheFirst);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    routeActive = ModalRoute.of(context)?.isCurrent ?? true;
-    syncWork();
+    portal.setRouteActive(ModalRoute.of(context)?.isCurrent ?? true);
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    foreground = state == AppLifecycleState.resumed;
-    syncWork();
-    if (foreground && routeActive) unawaited(poll());
-  }
-
-  void syncWork() {
-    final active =
-        foreground &&
-        routeActive &&
-        error == null &&
-        snapshot == null &&
-        !(targetReady && widget.extractScript == null);
-    if (active) {
-      timer ??= Timer.periodic(
-        const Duration(milliseconds: 750),
-        (_) => poll(),
-      );
-    } else {
-      timer?.cancel();
-      timer = null;
-    }
-    if (active && loading) {
-      loadWatch.start();
-      deadline ??= Timer(widget.loadTimeout - loadWatch.elapsed, () {
-        if (!mounted) return;
-        setState(() {
-          loading = false;
-          error = '學校系統回應逾時。可以再試一次，或直接開啟學校網頁。';
-          report('timeout');
-        });
-        syncWork();
-      });
-    } else {
-      loadWatch.stop();
-      deadline?.cancel();
-      deadline = null;
-    }
-  }
-
-  void sessionChanged() {
-    if (session.coordinator.epoch != epoch && mounted) {
-      timer?.cancel();
-      deadline?.cancel();
-      generation++;
-      setState(() {
-        snapshot = null;
-        cached = null;
-        entry = null;
-        error = '已登出，請重新登入。';
-        loading = false;
-      });
-      syncWork();
-    }
-  }
-
-  Future<void> clearWebData() async {
-    await controller?.stopLoading();
-    await controller?.evaluateJavascript(
-      source: 'sessionStorage.clear(); localStorage.clear();',
-    );
-  }
-
-  Future<void> start({bool preferCache = false}) async {
-    final current = ++generation;
-    readRun = '$current-${DateTime.now().microsecondsSinceEpoch}';
-    epoch = session.coordinator.epoch;
-    timer?.cancel();
-    timer = null;
-    deadline?.cancel();
-    deadline = null;
-    loadWatch
-      ..stop()
-      ..reset();
-    try {
-      await controller?.stopLoading();
-    } catch (_) {
-      // A platform view may already have been torn down during navigation.
-    }
-    if (!mounted || current != generation) return;
-    controller = null;
-    navigated.clear();
-    targetReady = false;
-    eventLoginRequired = false;
-    eventRecoveryAttempted = false;
-    interactionRequired = false;
-    reconnecting = false;
-    schoolPage = false;
-    reusedAcademicSession = bridge.canReuse(
-      bridge: widget.bridge,
-      target: widget.target,
-      customEntry: widget.entryBuilder != null,
-    );
-    if (mounted) {
-      setState(() {
-        error = null;
-        loading = true;
-        snapshot = null;
-        entry = null;
-      });
-    }
-    if (session.isDemo) {
-      await showDemo(current);
-      return;
-    }
-    if (preferCache && await showCached(current)) return;
-    if (!mounted || current != generation) return;
-    unawaited(restoreCache(current));
-    syncWork();
-    menuClicked = false;
-    try {
-      final uri = await bridge.entry(
-        bridge: widget.bridge,
-        reuse: reusedAcademicSession,
-        target: widget.target,
-        entryBuilder: widget.entryBuilder,
-      );
-      if (!mounted || current != generation || error != null) return;
-      if (!loading) return;
-      session.coordinator.requireCurrent(epoch);
-      setState(() => entry = uri);
-    } catch (_) {
-      if (mounted && current == generation) {
-        deadline?.cancel();
-        setState(() {
-          error = '沒有連上校務系統，請重新登入後再試。';
-          report('no_session');
-          loading = false;
-        });
-        syncWork();
-      }
-    }
-  }
-
-  /// Why this page could not be read, as a fixed kind (see [AppAnalytics]).
-  void report(String reason) =>
-      AppAnalytics.instance.error(widget.title, reason);
-
-  Future<void> restoreCache(int current) async {
-    final key = widget.cacheKey;
-    if (key == null || cached != null) return;
-    final owner = session.account;
-    final value = await PortalSnapshotCache.of(session).read(key);
-    if (!mounted ||
-        current != generation ||
-        value == null ||
-        session.account != owner) {
-      return;
-    }
-    setState(() => cached = value);
-  }
-
-  /// Shows the cached snapshot as the page; false when there is none.
-  Future<bool> showCached(int current) async {
-    final key = widget.cacheKey;
-    final owner = session.account;
-    if (key == null) return false;
-    final value = await PortalSnapshotCache.of(session).read(key);
-    if (!mounted ||
-        current != generation ||
-        value == null ||
-        session.account != owner) {
-      return false;
-    }
-    setState(() {
-      cached = value;
-      snapshot = value.data;
-      snapshotAt = value.updatedAt;
-      loading = false;
-    });
-    syncWork();
-    return true;
-  }
-
-  /// Pull to refresh: reads the page again and settles when it is done.
-  Future<void> refresh() async {
-    if (loading || reconnecting) return;
-    await start();
-    final until = DateTime.now().add(widget.loadTimeout);
-    while (mounted && loading && DateTime.now().isBefore(until)) {
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    }
-  }
-
-  void saveCache(dynamic value) {
-    final key = widget.cacheKey;
-    final owner = session.account;
-    if (key == null || owner == null || value is! Map<String, dynamic>) return;
-    setState(() => cached = CachedSnapshot(DateTime.now(), value));
-    unawaited(
-      PortalSnapshotCache.of(
-        session,
-      ).write(key, value, epoch: epoch, owner: owner).catchError((_) {}),
-    );
-  }
-
-  Future<void> showDemo(int current) async {
-    timer?.cancel();
-    timer = null;
-    deadline?.cancel();
-    deadline = null;
-    final value = widget.demoSnapshot?.call();
-    if (value == null) {
-      if (mounted && current == generation) {
-        setState(() {
-          error = '示範模式沒有提供這個學校頁面。';
-          loading = false;
-        });
-      }
-      return;
-    }
-    // Same JSON round trip as a school page, so parsers see the real shapes.
-    final parsed = jsonDecode(jsonEncode(value));
-    await widget.onSnapshot?.call(parsed, epoch);
-    if (!mounted || current != generation) return;
-    setState(() {
-      snapshot = parsed;
-      snapshotAt = DateTime.now();
-      loading = false;
-      error = null;
-    });
-  }
-
-  Future<void> expiredAcademicSession(int current) async {
-    if (!mounted ||
-        current != generation ||
-        session.coordinator.epoch != epoch ||
-        reconnecting) {
-      return;
-    }
-    session.invalidateAcademicSession(epoch);
-    if (!reusedAcademicSession) {
-      setState(() {
-        loading = false;
-        error = '校務登入已過期，請重新登入。';
-        report('session_expired');
-        schoolPage = true;
-      });
-      syncWork();
-      return;
-    }
-    // A reused Cookie can expire independently of SSO. Bridge once, never loop
-    // or replay a school form when that bridge also requires user interaction.
-    reusedAcademicSession = false;
-    reconnecting = true;
-    navigated.clear();
-    targetReady = false;
-    try {
-      final uri = await session.academicEntry();
-      if (!mounted ||
-          current != generation ||
-          error != null ||
-          !foreground ||
-          !routeActive) {
-        return;
-      }
-      session.coordinator.requireCurrent(epoch);
-      await controller?.loadUrl(
-        urlRequest: URLRequest(url: WebUri(uri.toString())),
-      );
-    } catch (_) {
-      if (mounted && current == generation) {
-        setState(() {
-          loading = false;
-          error = '沒有連上校務系統，請重新登入後再試。';
-          report('no_session');
-        });
-        syncWork();
-      }
-    } finally {
-      if (current == generation) reconnecting = false;
-    }
-  }
-
-  Future<void> poll() async {
-    if (pollingGeneration == generation ||
-        controller == null ||
-        reconnecting ||
-        !foreground ||
-        !routeActive ||
-        !mounted ||
-        snapshot != null ||
-        error != null) {
-      return;
-    }
-    final current = generation;
-    pollingGeneration = current;
-    try {
-      session.coordinator.requireCurrent(epoch);
-      final web = controller!;
-      if (widget.bridge || widget.navigationScript != null) {
-        final navigation = await web.evaluateJavascript(
-          source:
-              widget.navigationScript ??
-              academicNavigationScript(widget.target),
-        );
-        if (!mounted ||
-            current != generation ||
-            error != null ||
-            !foreground ||
-            !routeActive) {
-          return;
-        }
-        if (navigation == 'session-expired' && widget.bridge) {
-          await expiredAcademicSession(current);
-          return;
-        }
-        if (navigation == 'interaction-required') {
-          if (!interactionRequired) {
-            setState(() {
-              interactionRequired = true;
-              report('interaction_required');
-              loading = false;
-              schoolPage = true;
-            });
-            syncWork();
-          }
-          return;
-        }
-        if (navigation == 'login-required') {
-          final signInAgain = widget.signInAgain;
-          if (!eventRecoveryAttempted &&
-              !widget.bridge &&
-              signInAgain != null) {
-            eventRecoveryAttempted = true;
-            final restored = await bridge.signInAgain(signInAgain, epoch);
-            if (!mounted || current != generation || error != null) return;
-            if (restored) {
-              navigated.clear();
-              await web.loadUrl(
-                urlRequest: URLRequest(url: WebUri(widget.target.toString())),
-              );
-              return;
-            }
-          }
-          deadline?.cancel();
-          if (!eventLoginRequired) {
-            // A prior attempt to visit ApplyMe may have redirected to login.
-            // Permit that same destination once authentication has completed.
-            navigated.clear();
-            targetReady = false;
-            setState(() {
-              eventLoginRequired = true;
-              report('login_required');
-              loading = false;
-              schoolPage = true;
-            });
-            syncWork();
-          }
-          return;
-        }
-        if ((eventLoginRequired || interactionRequired) && navigation != null) {
-          setState(() {
-            eventLoginRequired = false;
-            interactionRequired = false;
-            loading = true;
-            schoolPage = false;
-          });
-          loadWatch.reset();
-          syncWork();
-        }
-        if (navigation == 'ready') {
-          targetReady = true;
-          if (widget.extractScript == null) {
-            deadline?.cancel();
-            timer?.cancel();
-            setState(() => loading = false);
-            syncWork();
-          }
-        } else if (navigation is String) {
-          targetReady = false;
-          final next = Uri.tryParse(navigation);
-          if (next != null &&
-              PortalPolicy.academic.allows(next) &&
-              navigated.allow(next.toString())) {
-            await web.loadUrl(
-              urlRequest: URLRequest(
-                url: WebUri(next.toString()),
-                headers: next == widget.target && widget.bridge
-                    ? {
-                        'Referer':
-                            (widget.referer ??
-                                    Uri.parse(
-                                      'https://acade.niu.edu.tw/NIU/MainFrame.aspx',
-                                    ))
-                                .toString(),
-                      }
-                    : null,
-              ),
-            );
-            return;
-          }
-        } else {
-          targetReady = false;
-        }
-      } else {
-        targetReady = true;
-      }
-      if (widget.menuLabel != null && !menuClicked) {
-        final result = await controller!.evaluateJavascript(
-          source: academicMenuScript(widget.menuLabel!),
-        );
-        menuClicked = result == true;
-      }
-      if (widget.extractScript == null) {
-        syncWork();
-        return;
-      }
-      if (widget.target != null && !targetReady) return;
-      final value = await web.evaluateJavascript(
-        source: academicReadScript(
-          extract: widget.extractScript!,
-          prepare: widget.prepareScript,
-          run: readRun,
-        ),
-      );
-      if (!mounted ||
-          current != generation ||
-          error != null ||
-          !foreground ||
-          !routeActive) {
-        return;
-      }
-      if (value is String && value.isNotEmpty && value != 'null') {
-        final envelope = jsonDecode(value) as Map<String, dynamic>;
-        final identity = await web.evaluateJavascript(
-          source: academicDocumentIdentityScript(readRun),
-        );
-        if (!mounted ||
-            current != generation ||
-            error != null ||
-            !foreground ||
-            !routeActive ||
-            envelope['signature'] != identity) {
-          return;
-        }
-        final parsed = jsonDecode(envelope['value'] as String);
-        if (parsed != null &&
-            mounted &&
-            current == generation &&
-            error == null) {
-          session.coordinator.requireCurrent(epoch);
-          if (widget.bridge) session.confirmAcademicSession(epoch);
-          await widget.onSnapshot?.call(parsed, epoch);
-          if (!mounted || current != generation || error != null) return;
-          saveCache(parsed);
-          setState(() {
-            snapshot = parsed;
-            snapshotAt = DateTime.now();
-            loading = false;
-            error = null;
-          });
-          timer?.cancel();
-          deadline?.cancel();
-          syncWork();
-        }
-      }
-    } catch (_) {
-      // Frames can navigate independently; bounded polling retries their DOM.
-    } finally {
-      if (pollingGeneration == current) pollingGeneration = null;
-    }
-  }
-
-  Future<void> loaded(InAppWebViewController web, WebUri? url) async {
-    if (!mounted ||
-        url == null ||
-        web != controller ||
-        error != null ||
-        !foreground ||
-        !routeActive) {
-      return;
-    }
-    final current = generation;
-    final uri = Uri.parse(url.toString());
-    if (widget.bridge && isAcademicSessionExpired(uri)) {
-      await expiredAcademicSession(current);
-      return;
-    }
-    if (widget.extractScript == null &&
-        widget.navigationScript == null &&
-        mounted) {
-      deadline?.cancel();
-      setState(() => loading = false);
-      syncWork();
-    }
-    await poll();
-  }
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      portal.setForeground(state == AppLifecycleState.resumed);
 
   @override
   void dispose() {
-    generation++;
-    timer?.cancel();
-    deadline?.cancel();
-    loadWatch.stop();
     WidgetsBinding.instance.removeObserver(this);
-    session.removeListener(sessionChanged);
-    session.unregisterCleanup(clearWebData);
-    controller?.stopLoading();
+    portal.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final viewGeneration = generation;
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: portal,
+    builder: (context, _) => buildPortal(context),
+  );
+
+  Widget buildPortal(BuildContext context) {
+    final PortalController(
+      :snapshot,
+      :cached,
+      :schoolPage,
+      :error,
+      :interactionRequired,
+      :eventLoginRequired,
+      :loading,
+      :reconnecting,
+      :entry,
+      :snapshotAt,
+    ) = portal;
+    final viewGeneration = portal.generation;
     // A fresh snapshot, or the cached one while that loads or fails.
     final shown = snapshot ?? cached?.data;
     final showContent =
@@ -664,12 +181,12 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
               icon: schoolPage
                   ? Icons.dashboard_rounded
                   : Icons.language_rounded,
-              onPressed: () => setState(() => schoolPage = !schoolPage),
+              onPressed: () => portal.showSchoolPage(!schoolPage),
             ),
           NiuIconButton(
             tooltip: '重新整理',
             icon: NiuIcons.refresh,
-            onPressed: loading || reconnecting ? null : () => start(),
+            onPressed: loading || reconnecting ? null : () => portal.start(),
           ),
         ],
       ),
@@ -714,7 +231,7 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
               banner(
                 NiuBanner(
                   tone: NiuTone.error,
-                  message: error!,
+                  message: error,
                   actionLabel: '重新登入',
                   onAction: signIn,
                 ),
@@ -734,132 +251,10 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
                               !schoolPage &&
                               widget.snapshotBuilder != null,
                           child: buildWebView(
-                            () => InAppWebView(
-                              key: ValueKey(generation),
-                              initialUrlRequest: URLRequest(
-                                url: WebUri(entry.toString()),
-                                headers: reusedAcademicSession
-                                    ? {
-                                        'Referer':
-                                            (widget.referer ??
-                                                    Uri.parse(
-                                                      'https://acade.niu.edu.tw/NIU/MainFrame.aspx',
-                                                    ))
-                                                .toString(),
-                                      }
-                                    : null,
-                              ),
-                              initialSettings: InAppWebViewSettings(
-                                javaScriptEnabled: true,
-                                sharedCookiesEnabled: true,
-                                useShouldOverrideUrlLoading: true,
-                                supportMultipleWindows: true,
-                                javaScriptCanOpenWindowsAutomatically: true,
-                                allowFileAccess: false,
-                              ),
-                              initialUserScripts: UnmodifiableListView([
-                                UserScript(
-                                  source: academicNavigationWakeupScript,
-                                  injectionTime:
-                                      UserScriptInjectionTime.AT_DOCUMENT_START,
-                                  forMainFrameOnly: false,
-                                ),
-                              ]),
-                              onWebViewCreated: (web) {
-                                if (!mounted || viewGeneration != generation) {
-                                  return;
-                                }
-                                controller = web;
-                                final captured = viewGeneration;
-                                web.addJavaScriptHandler(
-                                  handlerName: 'academicSnapshot',
-                                  callback: (arguments) async {
-                                    if (!mounted ||
-                                        captured != generation ||
-                                        session.coordinator.epoch != epoch ||
-                                        error != null ||
-                                        snapshot != null) {
-                                      return;
-                                    }
-                                    // Frame messages are wakeups, never authoritative
-                                    // data: a queued message may belong to an old DOM.
-                                    await poll();
-                                  },
-                                );
-                              },
-                              onLoadStop: loaded,
-                              onLoadStart: (web, _) {
-                                if (web == controller) targetReady = false;
-                              },
-                              onCreateWindow: (web, action) async {
-                                if (web != controller ||
-                                    viewGeneration != generation) {
-                                  return false;
-                                }
-                                final uri = Uri.tryParse(
-                                  action.request.url?.toString() ?? '',
-                                );
-                                if (uri != null &&
-                                    PortalPolicy.academic.allows(uri)) {
-                                  await web.loadUrl(
-                                    urlRequest: URLRequest(
-                                      url: WebUri(uri.toString()),
-                                    ),
-                                  );
-                                }
-                                return false;
-                              },
-                              shouldOverrideUrlLoading: (_, action) async {
-                                if (action.isForMainFrame == false) {
-                                  return NavigationActionPolicy.ALLOW;
-                                }
-                                final uri = Uri.tryParse(
-                                  action.request.url?.toString() ?? '',
-                                );
-                                return uri != null &&
-                                        (uri.toString() == 'about:blank' ||
-                                            PortalPolicy.academic.allows(uri))
-                                    ? NavigationActionPolicy.ALLOW
-                                    : NavigationActionPolicy.CANCEL;
-                              },
-                              onReceivedError: (web, request, failure) {
-                                if (web == controller &&
-                                    request.isForMainFrame == true &&
-                                    mounted) {
-                                  deadline?.cancel();
-                                  timer?.cancel();
-                                  setState(() {
-                                    error = '學校網頁載入失敗，檢查網路後再試一次。';
-                                    report('network');
-                                    loading = false;
-                                  });
-                                  syncWork();
-                                }
-                              },
-                              onReceivedHttpError:
-                                  (web, request, response) async {
-                                    if (!mounted ||
-                                        web != controller ||
-                                        request.isForMainFrame != true) {
-                                      return;
-                                    }
-                                    if (widget.bridge &&
-                                        [
-                                          401,
-                                          403,
-                                        ].contains(response.statusCode)) {
-                                      await expiredAcademicSession(
-                                        viewGeneration,
-                                      );
-                                      return;
-                                    }
-                                    setState(() {
-                                      error = '學校系統暫時沒有回應，稍後再試。';
-                                      report('http_error');
-                                      loading = false;
-                                    });
-                                    syncWork();
-                                  },
+                            () => _PortalWebView(
+                              key: ValueKey(portal.generation),
+                              portal: portal,
+                              generation: viewGeneration,
                             ),
                           ),
                         ),
@@ -881,20 +276,20 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
                                 ),
                                 child: NiuSyncStatus(
                                   updatedAt: stale
-                                      ? cached!.updatedAt
+                                      ? cached.updatedAt
                                       : snapshotAt,
                                   refreshing: stale && !blocked,
                                   failed: stale && blocked,
                                   offline: stale && session.isOffline,
                                   onRetry: stale && error != null
-                                      ? () => start()
+                                      ? () => portal.start()
                                       : null,
                                 ),
                               ),
                             Expanded(
                               child: widget.cacheFirst
                                   ? RefreshIndicator(
-                                      onRefresh: refresh,
+                                      onRefresh: portal.refresh,
                                       child: widget.snapshotBuilder!(
                                         context,
                                         shown,
@@ -924,9 +319,7 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
                                     action: FilledButton(
                                       onPressed: entry == null
                                           ? null
-                                          : () => setState(
-                                              () => schoolPage = true,
-                                            ),
+                                          : () => portal.showSchoolPage(true),
                                       child: const Text('開啟學校網頁'),
                                     ),
                                   )
@@ -935,15 +328,14 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
                                   TextButton(
                                     onPressed: entry == null
                                         ? null
-                                        : () =>
-                                              setState(() => schoolPage = true),
+                                        : () => portal.showSchoolPage(true),
                                     child: const Text('開啟學校網頁'),
                                   ),
                                 ] else
                                   NiuError(
                                     title: '無法取得資料',
-                                    message: error!,
-                                    onRetry: () => start(),
+                                    message: error,
+                                    onRetry: () => portal.start(),
                                     secondaryAction: Wrap(
                                       alignment: WrapAlignment.center,
                                       children: [
@@ -954,9 +346,8 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
                                         TextButton(
                                           onPressed: entry == null
                                               ? null
-                                              : () => setState(
-                                                  () => schoolPage = true,
-                                                ),
+                                              : () =>
+                                                    portal.showSchoolPage(true),
                                           child: const Text('開啟學校網頁'),
                                         ),
                                       ],
@@ -1000,47 +391,111 @@ class _AcademicPortalScreenState extends State<AcademicPortalScreen>
     final ok = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => LoginScreen(session: session)),
     );
-    if (ok == true && mounted) start();
+    if (ok == true && mounted) portal.start();
   }
 }
 
-bool isAcademicSessionExpired(Uri uri) {
-  if (!PortalPolicy.academic.allows(uri)) return false;
-  final path = uri.path.toLowerCase();
-  if (uri.host == 'ccsys1.niu.edu.tw' &&
-      (path == '/sso' || path.startsWith('/sso/'))) {
-    return true;
-  }
-  final guid = uri.queryParameters.entries.any(
-    (e) => e.key.toLowerCase() == 'guid' && e.value.isNotEmpty,
-  );
-  return path.endsWith('/timeoutpage.aspx') ||
-      path.endsWith('/default.aspx') ||
-      (path.endsWith('/login.aspx') && !guid) ||
-      path.endsWith('/account/login');
-}
+/// The school page itself, wired to a [PortalController].
+class _PortalWebView extends StatelessWidget {
+  const _PortalWebView({
+    super.key,
+    required this.portal,
+    required this.generation,
+  });
+  final PortalController portal;
 
-/// Each school page is asked for once, unless the WebView is still on the
-/// page that asked for it a while later: Android can drop a load issued
-/// while the school's frames are still settling, which left 在學證明 on the
-/// acade home page.
-class PageRequests {
-  PageRequests({DateTime Function()? clock}) : clock = clock ?? DateTime.now;
-  final DateTime Function() clock;
-  static const retryAfter = Duration(seconds: 4);
-  static const maxTries = 3;
-  final _asked = <String, ({DateTime at, int tries})>{};
+  /// The read this view belongs to; its events after a restart are ignored.
+  final int generation;
 
-  bool allow(String url) {
-    final now = clock();
-    final last = _asked[url];
-    if (last != null &&
-        (last.tries >= maxTries || now.difference(last.at) < retryAfter)) {
+  @override
+  Widget build(BuildContext context) => InAppWebView(
+    initialUrlRequest: URLRequest(
+      url: WebUri('${portal.entry}'),
+      headers: portal.reusedAcademicSession
+          ? {'Referer': '${portal.page.from}'}
+          : null,
+    ),
+    initialSettings: InAppWebViewSettings(
+      javaScriptEnabled: true,
+      sharedCookiesEnabled: true,
+      useShouldOverrideUrlLoading: true,
+      supportMultipleWindows: true,
+      javaScriptCanOpenWindowsAutomatically: true,
+      allowFileAccess: false,
+    ),
+    initialUserScripts: UnmodifiableListView([
+      UserScript(
+        source: academicNavigationWakeupScript,
+        injectionTime: UserScriptInjectionTime.AT_DOCUMENT_START,
+        forMainFrameOnly: false,
+      ),
+    ]),
+    onWebViewCreated: (web) {
+      portal.attach(_InAppPortalWeb(web), generation);
+      web.addJavaScriptHandler(
+        handlerName: 'academicSnapshot',
+        callback: (_) => portal.frameChanged(generation),
+      );
+    },
+    onLoadStart: (web, _) => portal.loadStarted(_InAppPortalWeb(web)),
+    onLoadStop: (web, url) async {
+      if (url != null) {
+        await portal.loaded(_InAppPortalWeb(web), Uri.parse('$url'));
+      }
+    },
+    onCreateWindow: (web, action) async {
+      final from = _InAppPortalWeb(web);
+      if (from != portal.web || generation != portal.generation) return false;
+      final uri = Uri.tryParse('${action.request.url ?? ''}');
+      if (uri != null && PortalPolicy.academic.allows(uri)) {
+        await from.open(uri);
+      }
       return false;
-    }
-    _asked[url] = (at: now, tries: (last?.tries ?? 0) + 1);
-    return true;
-  }
+    },
+    shouldOverrideUrlLoading: (_, action) async {
+      if (action.isForMainFrame == false) return NavigationActionPolicy.ALLOW;
+      final uri = Uri.tryParse('${action.request.url ?? ''}');
+      return uri != null &&
+              ('$uri' == 'about:blank' || PortalPolicy.academic.allows(uri))
+          ? NavigationActionPolicy.ALLOW
+          : NavigationActionPolicy.CANCEL;
+    },
+    onReceivedError: (web, request, _) {
+      if (request.isForMainFrame == true) {
+        portal.loadFailed(_InAppPortalWeb(web));
+      }
+    },
+    onReceivedHttpError: (web, request, response) async {
+      if (request.isForMainFrame == true) {
+        await portal.httpFailed(
+          _InAppPortalWeb(web),
+          response.statusCode,
+          generation,
+        );
+      }
+    },
+  );
+}
 
-  void clear() => _asked.clear();
+/// Equal when it is the same browser, so callbacks can be matched up.
+class _InAppPortalWeb implements PortalWeb {
+  const _InAppPortalWeb(this.web);
+  final InAppWebViewController web;
+  @override
+  Future<Object?> run(String script) async =>
+      web.evaluateJavascript(source: script);
+  @override
+  Future<void> open(Uri uri, {Uri? referer}) => web.loadUrl(
+    urlRequest: URLRequest(
+      url: WebUri('$uri'),
+      headers: referer == null ? null : {'Referer': '$referer'},
+    ),
+  );
+  @override
+  Future<void> stop() => web.stopLoading();
+  @override
+  bool operator ==(Object other) =>
+      other is _InAppPortalWeb && identical(other.web, web);
+  @override
+  int get hashCode => identityHashCode(web);
 }

@@ -15,14 +15,17 @@ import 'appearance_controller.dart';
 import 'moodle_hub.dart';
 
 class NiuApp extends StatefulWidget {
-  const NiuApp({super.key});
+  const NiuApp({super.key, this.session});
+
+  /// Test seam; the app's one session by default.
+  final CampusSession? session;
   @override
   State<NiuApp> createState() => _NiuAppState();
 }
 
 /// Puts the app together; each part lives in its own file.
 class _NiuAppState extends State<NiuApp> {
-  final session = CampusSession.instance;
+  late final session = widget.session ?? CampusSession.instance;
   final messenger = GlobalKey<ScaffoldMessengerState>();
   final appearance = AppearanceController();
   final credits = ValueNotifier<CreditsRepository?>(null);

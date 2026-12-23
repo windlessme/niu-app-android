@@ -109,8 +109,7 @@ class _MailScreenState extends State<MailScreen> {
     });
     try {
       MailService? next =
-          widget.service ??
-          (session.isDemo ? DemoMailService() : await mailSession.restore());
+          widget.service ?? await mailServiceFor(session, mailSession);
       if (next == null) {
         final saved = await RememberSchoolLogin.forSession(session).restore();
         if (saved != null && saved.account == session.account) {

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import '../../core/network/public_content.dart';
+import 'package:flutter/services.dart';
 
 class CreditsDocument {
   CreditsDocument._(
@@ -89,8 +90,12 @@ class CreditsSnapshot {
 }
 
 class CreditsRepository {
-  CreditsRepository({this.cacheDirectory, PublicContentFetch? fetch})
-    : fetch = fetch ?? fetchPublicContent;
+  CreditsRepository({
+    this.cacheDirectory,
+    PublicContentFetch? fetch,
+    this.bundle,
+  }) : fetch = fetch ?? fetchPublicContent;
+  final AssetBundle? bundle;
   final Directory? cacheDirectory;
   final PublicContentFetch fetch;
   CreditsSnapshot? _current;
@@ -98,14 +103,17 @@ class CreditsRepository {
   static final url = Uri.parse(
     'https://raw.githubusercontent.com/windlessme/niu-app-android/main/app-content/credits.json',
   );
-  // Same reviewed public content as app-content/credits.json; available offline.
-  static const bundled =
-      '''{"schemaVersion":1,"revision":3,"introduction":"感謝下列開源專案與開發者提供靈感與參考：","entries":[{"id":"qian403-niu-app","name":"qian403","description":"iOS NIU-app 開發者與維護者","projectName":"NIU-app","url":"https://github.com/qian403/NIU-app","order":5},{"id":"kennyyang0726-niu-app-ios","name":"KennyYang0726","description":"NIU_APP_IOS 開發者","projectName":"NIU_APP_IOS","url":"https://github.com/KennyYang0726/NIU_APP_IOS","order":10}]}''';
+
+  /// A copy of app-content/credits.json for the first offline start;
+  /// tool/verify.sh checks they match.
+  static const asset = 'assets/credits.json';
 
   Future<CreditsSnapshot> local() async {
     if (_current != null) return _current!;
     var result = CreditsSnapshot(
-      CreditsDocument.decode(utf8.encode(bundled)),
+      CreditsDocument.decode(
+        utf8.encode(await (bundle ?? rootBundle).loadString(asset)),
+      ),
       'App 內建名單',
     );
     try {

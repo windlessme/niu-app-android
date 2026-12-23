@@ -88,8 +88,7 @@ class _LeaveApplicationScreenState extends State<LeaveApplicationScreen>
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
     session.addListener(sessionChanged);
     session.registerCleanup(clear);
-    gateway =
-        widget.gateway ?? (session.isDemo ? DemoLeaveGateway(leave) : null);
+    gateway = widget.gateway ?? demoLeaveGateway(session, leave);
     WidgetsBinding.instance.addPostFrameCallback((_) => start());
   }
 

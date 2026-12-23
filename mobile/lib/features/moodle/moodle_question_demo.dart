@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../core/demo/demo_documents.dart';
 import 'moodle_question_screen.dart';
+import 'moodle_repository.dart';
 
 /// The review demo's quiz: its entry page, a timed two-page attempt, the
 /// summary, Moodle's submit confirmation and the review. Nothing reaches
@@ -392,3 +393,7 @@ class DemoQuestionDriver implements MoodleQuestionDriver {
   @override
   Future<void> focus(String questionId) async {}
 }
+
+/// Answers for the review demo; null where a real M 園區 page is driven.
+MoodleQuestionDriver? questionDriverFor(MoodleRepository repository) =>
+    repository.isDemo ? DemoQuestionDriver() : null;

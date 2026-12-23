@@ -10,6 +10,7 @@ import '../demo/demo_data.dart';
 import '../network/school_clients.dart';
 import '../platform/schedule_gateway.dart';
 import '../storage/credential_vault.dart';
+import 'account_value_cache.dart';
 import 'session_coordinator.dart';
 import 'cached_schedule.dart';
 import 'cached_graduation.dart';
@@ -38,11 +39,25 @@ class CampusSession extends ChangeNotifier {
   int _identityGeneration = 0;
   Future<void>? _revalidation;
   bool cleanupPending = false;
-  CachedSchedule? cachedSchedule;
-  CachedGraduation? cachedGraduation;
-  Future<void>? _cacheWrite;
-  Future<void>? _graduationWrite;
-  int _graduationRevision = 0;
+
+  late final _schedule = AccountValueCache<CachedSchedule>(
+    vault: vault,
+    key: 'scheduleCache',
+    decode: CachedSchedule.fromJson,
+    encode: (value) => value.toJson(),
+    accountOf: (value) => value.account,
+  );
+  late final _graduation = AccountValueCache<CachedGraduation>(
+    vault: vault,
+    key: 'graduationCache',
+    decode: CachedGraduation.fromJson,
+    encode: (value) => value.toJson(),
+    accountOf: (value) => value.account,
+  );
+  CachedSchedule? get cachedSchedule => _schedule.value;
+  set cachedSchedule(CachedSchedule? value) => _schedule.value = value;
+  CachedGraduation? get cachedGraduation => _graduation.value;
+  set cachedGraduation(CachedGraduation? value) => _graduation.value = value;
   final Set<Future<void> Function()> _cleanup = {};
   final Set<Future<void>> _accountWrites = {};
   String? account;
@@ -145,7 +160,8 @@ class CampusSession extends ChangeNotifier {
     await recoverCleanup();
     final epoch = coordinator.epoch;
     final identityGeneration = _identityGeneration;
-    final graduationRevision = _graduationRevision;
+    final scheduleRevision = _schedule.revision;
+    final graduationRevision = _graduation.revision;
     final savedAccount = await vault.read('ssoAccount');
     final savedToken = await vault.read('ssoToken');
     if (savedAccount == null || savedToken == null) return;
@@ -158,29 +174,8 @@ class CampusSession extends ChangeNotifier {
       return;
     }
     final cachedProfile = await vault.read('ssoProfile');
-    final cached = await vault.read('scheduleCache');
-    coordinator.requireCurrent(epoch);
-    if (identityGeneration != _identityGeneration) return;
-    CachedSchedule? schedule;
-    try {
-      if (cached != null) {
-        schedule = CachedSchedule.fromJson(
-          jsonDecode(cached) as Map<String, dynamic>,
-        );
-      }
-    } catch (_) {}
-    CachedGraduation? graduation;
-    try {
-      final raw = await vault.read('graduationCache');
-      if (raw != null && raw.isNotEmpty) {
-        final restored = CachedGraduation.fromJson(
-          jsonDecode(raw) as Map<String, dynamic>,
-        );
-        if (restored.account == savedAccount) graduation = restored;
-      }
-    } catch (_) {
-      // A damaged optional cache must not block restoration of other services.
-    }
+    final schedule = await _schedule.read(savedAccount);
+    final graduation = await _graduation.read(savedAccount);
     coordinator.requireCurrent(epoch);
     if (identityGeneration != _identityGeneration) return;
     try {
@@ -192,10 +187,8 @@ class CampusSession extends ChangeNotifier {
       profile = verified;
       isOffline = false;
       ssoNeedsReauthentication = false;
-      cachedSchedule = schedule?.account == savedAccount ? schedule : null;
-      if (graduationRevision == _graduationRevision) {
-        cachedGraduation = graduation;
-      }
+      _schedule.restore(schedule, scheduleRevision);
+      _graduation.restore(graduation, graduationRevision);
       notifyListeners();
     } catch (error) {
       coordinator.requireCurrent(epoch);
@@ -216,10 +209,8 @@ class CampusSession extends ChangeNotifier {
       } catch (_) {
         profile = {};
       }
-      cachedSchedule = schedule?.account == savedAccount ? schedule : null;
-      if (graduationRevision == _graduationRevision) {
-        cachedGraduation = graduation;
-      }
+      _schedule.restore(schedule, scheduleRevision);
+      _graduation.restore(graduation, graduationRevision);
       notifyListeners();
     }
   }
@@ -381,26 +372,20 @@ class CampusSession extends ChangeNotifier {
     required int epoch,
     required String owner,
   }) async {
+    await _schedule.save(
+      CachedSchedule(
+        account: owner,
+        fetchedAt: DateTime.now().toUtc(),
+        rows: rows,
+      ),
+      guard: () => _requireSignedIn(epoch, owner),
+    );
+    notifyListeners();
+  }
+
+  void _requireSignedIn(int epoch, String owner) {
     coordinator.requireCurrent(epoch);
     if (!isSignedIn || account != owner) throw SessionChanged();
-    final cached = CachedSchedule(
-      account: owner,
-      fetchedAt: DateTime.now().toUtc(),
-      rows: rows,
-    );
-    final previous = _cacheWrite;
-    final task = () async {
-      try {
-        await previous;
-      } catch (_) {}
-      coordinator.requireCurrent(epoch);
-      await vault.write('scheduleCache', jsonEncode(cached.toJson()));
-      coordinator.requireCurrent(epoch);
-      cachedSchedule = cached;
-      notifyListeners();
-    }();
-    _cacheWrite = task;
-    await task;
   }
 
   Future<void> recoverCleanup() async {
@@ -414,31 +399,11 @@ class CampusSession extends ChangeNotifier {
     required int epoch,
     required String owner,
   }) async {
-    void guard() {
-      coordinator.requireCurrent(epoch);
-      if (!isSignedIn || account != owner) throw SessionChanged();
-    }
-
-    guard();
-    final cached = CachedGraduation(
-      account: owner,
-      fetchedAt: DateTime.now(),
-      data: data,
+    await _graduation.save(
+      CachedGraduation(account: owner, fetchedAt: DateTime.now(), data: data),
+      guard: () => _requireSignedIn(epoch, owner),
     );
-    final previous = _graduationWrite;
-    final task = () async {
-      try {
-        await previous;
-      } catch (_) {}
-      guard();
-      await vault.write('graduationCache', jsonEncode(cached.toJson()));
-      guard();
-      cachedGraduation = cached;
-      _graduationRevision++;
-      notifyListeners();
-    }();
-    _graduationWrite = task;
-    await task;
+    notifyListeners();
   }
 
   Future<void> logout() => coordinator.logout(() async {
@@ -474,12 +439,8 @@ class CampusSession extends ChangeNotifier {
     } catch (_) {
       /* Clear after any in-flight native write. */
     }
-    try {
-      await _cacheWrite;
-    } catch (_) {}
-    try {
-      await _graduationWrite;
-    } catch (_) {}
+    await _schedule.settle();
+    await _graduation.settle();
     for (final write in List.of(_accountWrites)) {
       try {
         await write;

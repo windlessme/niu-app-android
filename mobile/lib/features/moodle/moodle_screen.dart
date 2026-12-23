@@ -16,7 +16,9 @@ class MoodleScreen extends StatefulWidget {
     this.password,
     this.repository,
     this.onAuthenticated,
+    this.session,
   });
+  final CampusSession? session;
   final String? account, password;
   final MoodleRepository? repository;
   final ValueChanged<MoodleRepository>? onAuthenticated;
@@ -25,21 +27,22 @@ class MoodleScreen extends StatefulWidget {
 }
 
 class _MoodleScreenState extends State<MoodleScreen> {
+  late final session = widget.session ?? CampusSession.instance;
   late final account = TextEditingController(text: widget.account);
   late final password = TextEditingController(text: widget.password);
   MoodleRepository? repository;
   String? error;
   bool busy = false;
   int loginGeneration = 0;
-  late final sessionStore = MoodleSessionStore(CampusSession.instance);
+  late final sessionStore = MoodleSessionStore(session);
   @override
   void initState() {
     super.initState();
     repository = widget.repository;
-    if (CampusSession.instance.hasLocalAccount) {
-      repository?.bindSession(CampusSession.instance);
+    if (session.hasLocalAccount) {
+      repository?.bindSession(session);
     }
-    CampusSession.instance.registerCleanup(clearSession);
+    session.registerCleanup(clearSession);
     if (repository == null &&
         widget.account != null &&
         widget.password != null) {
@@ -74,19 +77,19 @@ class _MoodleScreenState extends State<MoodleScreen> {
   Future<void> login() async {
     if (busy) return;
     final generation = ++loginGeneration;
-    final epoch = CampusSession.instance.coordinator.epoch;
+    final epoch = session.coordinator.epoch;
     setState(() {
       busy = true;
       error = null;
     });
     try {
-      final result = await MoodleLoginService(CampusSession.instance).establish(
+      final result = await MoodleLoginService(session).establish(
         account: account.text.trim(),
         password: password.text,
         epoch: epoch,
       );
       if (!mounted || generation != loginGeneration) return;
-      CampusSession.instance.coordinator.requireCurrent(epoch);
+      session.coordinator.requireCurrent(epoch);
       if (!mounted || generation != loginGeneration) return;
       password.clear();
       setState(() => repository = result);
@@ -122,7 +125,7 @@ class _MoodleScreenState extends State<MoodleScreen> {
   @override
   void dispose() {
     sessionStore.dispose();
-    CampusSession.instance.unregisterCleanup(clearSession);
+    session.unregisterCleanup(clearSession);
     account.dispose();
     password.dispose();
     super.dispose();

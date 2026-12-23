@@ -7,6 +7,7 @@ import '../../core/demo/demo_data.dart';
 import 'leave_application_data.dart';
 import 'leave_application_service.dart';
 import 'leave_manage.dart';
+import '../../core/session/campus_session.dart';
 
 /// Simulates the school form; nothing is submitted.
 class DemoLeaveGateway implements LeaveApplicationGateway {
@@ -180,3 +181,10 @@ class DemoLeaveGateway implements LeaveApplicationGateway {
   @override
   void dispose() {}
 }
+
+/// Simulated leave forms for the review demo; null where the screen drives
+/// the school's own page instead.
+LeaveApplicationGateway? demoLeaveGateway(
+  CampusSession session,
+  LeaveEntry leave,
+) => session.isDemo ? DemoLeaveGateway(leave) : null;

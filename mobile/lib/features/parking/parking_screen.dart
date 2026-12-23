@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
-import '../../core/demo/demo_data.dart';
 import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
 import 'parking_client.dart';
 import 'parking_data.dart';
+import 'parking_repository.dart';
 
 /// 停車位申請: the student's scooter and car spaces, application periods,
 /// rates and notes, read natively. Applying, renewing and the rest happen on
@@ -32,21 +32,8 @@ class _ParkingScreenState extends State<ParkingScreen> {
     super.dispose();
   }
 
-  Future<ParkingOverview> _load() async {
-    if (widget.load != null) return widget.load!();
-    if (session.isDemo) return ParkingOverview(DemoData.parking);
-    final epoch = session.coordinator.epoch;
-    final client = ParkingClient();
-    try {
-      await client.signIn(await session.grantedGuid(parkingAddress));
-      session.coordinator.requireCurrent(epoch);
-      final result = await client.overview();
-      session.coordinator.requireCurrent(epoch);
-      return result;
-    } finally {
-      client.close();
-    }
-  }
+  Future<ParkingOverview> _load() =>
+      (widget.load ?? () => loadParking(session))();
 
   Future<void> reload() => overview.reload();
 

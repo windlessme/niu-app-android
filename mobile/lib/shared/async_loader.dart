@@ -41,6 +41,11 @@ class AsyncLoader<T> extends ValueNotifier<LoadState<T>> {
     }
   }
 
+  /// Shows [data] (a saved copy) without ending a load in progress.
+  void show(T data) {
+    if (!_disposed) value = LoadState<T>(data: data, loading: value.loading);
+  }
+
   @override
   void dispose() {
     _disposed = true;

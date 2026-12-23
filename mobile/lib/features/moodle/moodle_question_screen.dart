@@ -105,7 +105,7 @@ class _MoodleQuestionScreenState extends State<MoodleQuestionScreen>
   late final Future<Uri> entry = _entry();
   InAppWebViewController? web;
   late MoodleQuestionDriver? driver =
-      widget.driver ?? (widget.repository.isDemo ? DemoQuestionDriver() : null);
+      widget.driver ?? questionDriverFor(widget.repository);
 
   /// No school page behind the view (demo and tests).
   late final bool simulated = widget.driver != null || widget.repository.isDemo;

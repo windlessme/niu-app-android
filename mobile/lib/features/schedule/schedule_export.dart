@@ -99,7 +99,9 @@ class ScheduleExportBar extends StatefulWidget {
     required this.schedule,
     required this.onDevice,
     this.calendar,
+    this.session,
   });
+  final CampusSession? session;
 
   /// The school's courses, which the export writes out.
   final ClassSchedule schedule;
@@ -112,7 +114,7 @@ class ScheduleExportBar extends StatefulWidget {
 }
 
 class _ScheduleExportBarState extends State<ScheduleExportBar> {
-  final session = CampusSession.instance;
+  late final session = widget.session ?? CampusSession.instance;
   final gateway = const ScheduleGateway();
   late final epoch = session.coordinator.epoch;
   late final owner = session.account;

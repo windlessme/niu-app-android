@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import '../../core/demo/demo_documents.dart';
 import 'mail_models.dart';
 import 'numail_client.dart';
+import '../../core/session/campus_session.dart';
+import 'mail_session.dart';
 
 /// Sample mailbox; reading, moving, drafts and sending stay in memory.
 class DemoMailService implements MailService {
@@ -291,3 +293,10 @@ class DemoMailService implements MailService {
   @override
   void close() {}
 }
+
+/// The mail service for [session]: sample mail in the review demo, the saved
+/// NUMail sign-in otherwise (null when there is none).
+Future<MailService?> mailServiceFor(
+  CampusSession session,
+  MailSession mail,
+) async => session.isDemo ? DemoMailService() : await mail.restore();

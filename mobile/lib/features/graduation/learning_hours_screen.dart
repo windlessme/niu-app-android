@@ -4,6 +4,7 @@ import '../../core/analytics/app_analytics.dart';
 import '../../core/session/campus_session.dart';
 import '../../shared/shared.dart';
 import 'learning_hours.dart';
+import '../../core/session/session_coordinator.dart';
 
 /// 多元學習認證時數紀錄 from the student portal, which needs the campus
 /// network. The last snapshot shows first and stays until a refresh loads.
@@ -19,10 +20,12 @@ class LearningHoursScreen extends StatefulWidget {
 class _LearningHoursScreenState extends State<LearningHoursScreen> {
   late final session = widget.session ?? CampusSession.instance;
   late final store = widget.store ?? LearningHoursStore(session);
-  LearningHoursSnapshot? snapshot;
-  bool loading = true, refreshing = false;
-  String? error;
+  late final hours = AsyncLoader<LearningHoursSnapshot>(_load, start: false);
   String? ability;
+
+  /// Still looking for a saved copy; only without one does opening the page
+  /// ask the campus network.
+  bool opening = true;
 
   @override
   void initState() {
@@ -33,52 +36,54 @@ class _LearningHoursScreenState extends State<LearningHoursScreen> {
   Future<void> _start() async {
     final cached = await store.cached();
     if (!mounted) return;
-    setState(() {
-      snapshot = cached;
-      loading = false;
-    });
+    if (cached != null) hours.show(cached);
+    setState(() => opening = false);
     if (cached == null) await refresh();
   }
 
   Future<void> refresh() async {
-    if (refreshing) return;
-    setState(() {
-      refreshing = true;
-      error = null;
-    });
+    if (!hours.value.loading) await hours.reload();
+  }
+
+  Future<LearningHoursSnapshot> _load() async {
     try {
       final fresh = await store.refresh();
       AppAnalytics.instance.result('learning_hours', true);
-      if (!mounted || fresh == null) return;
-      setState(() {
-        snapshot = fresh;
-        if (ability != null &&
-            !fresh.records.any((r) => r.ability == ability)) {
-          ability = null;
-        }
-      });
-    } on LearningHoursException catch (failure) {
-      AppAnalytics.instance.error('learning_hours', failure.reason);
-      AppAnalytics.instance.result('learning_hours', false, {
-        'reason': failure.reason,
-      });
-      if (mounted) setState(() => error = failure.message);
-    } catch (_) {
-      AppAnalytics.instance.error('learning_hours', 'unknown');
-      AppAnalytics.instance.result('learning_hours', false, {
-        'reason': 'unknown',
-      });
-      if (mounted) {
-        setState(() => error = LearningHoursException.invalidResponse.message);
-      }
-    } finally {
-      if (mounted) setState(() => refreshing = false);
+      if (fresh == null) throw SessionChanged();
+      if (!fresh.records.any((r) => r.ability == ability)) ability = null;
+      return fresh;
+    } on SessionChanged {
+      rethrow;
+    } catch (failure) {
+      final reason = failure is LearningHoursException
+          ? failure.reason
+          : 'unknown';
+      AppAnalytics.instance.error('learning_hours', reason);
+      AppAnalytics.instance.result('learning_hours', false, {'reason': reason});
+      rethrow;
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final snapshot = this.snapshot;
+  void dispose() {
+    hours.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: hours,
+    builder: (context, state, _) => page(context, state),
+  );
+
+  Widget page(BuildContext context, LoadState<LearningHoursSnapshot> state) {
+    final snapshot = state.data;
+    final loading = opening, refreshing = state.loading;
+    final error = switch (state.error) {
+      null => null,
+      LearningHoursException(:final message) => message,
+      _ => LearningHoursException.invalidResponse.message,
+    };
     if (snapshot == null) {
       return NiuScrollPage(
         title: '時數紀錄',
@@ -162,7 +167,7 @@ class _LearningHoursScreenState extends State<LearningHoursScreen> {
         if (error != null) ...[
           const SizedBox(height: NiuSpacing.xs),
           Text(
-            error!,
+            error,
             textAlign: TextAlign.center,
             style: theme.textTheme.labelMedium,
           ),

@@ -19,7 +19,9 @@ class LibraryScreen extends StatefulWidget {
     required this.account,
     this.repository,
     this.now,
+    this.session,
   });
+  final CampusSession? session;
   final String account;
   final LibraryRepository? repository;
   final DateTime Function()? now;
@@ -29,8 +31,8 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen>
     with WidgetsBindingObserver, RouteAware {
-  late final repository =
-      widget.repository ?? libraryRepositoryFor(CampusSession.instance);
+  late final session = widget.session ?? CampusSession.instance;
+  late final repository = widget.repository ?? libraryRepositoryFor(session);
   LibraryCodeKind kind = LibraryCodeKind.entrance;
   Uint8List? image;
   DateTime? updated;
@@ -51,7 +53,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    CampusSession.instance.registerCleanup(clearSession);
+    session.registerCleanup(clearSession);
     foreground =
         WidgetsBinding.instance.lifecycleState == null ||
         WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
@@ -147,7 +149,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   Future<void> refresh() async {
     if (sessionCleared || !active || !mounted || loading) return;
     final request = generation;
-    final epoch = CampusSession.instance.coordinator.epoch;
+    final epoch = session.coordinator.epoch;
     final start = now();
     final account = widget.account;
     final requestedKind = kind;
@@ -167,7 +169,7 @@ class _LibraryScreenState extends State<LibraryScreen>
         codec.dispose();
       }
       if (!mounted || request != generation || !active) return;
-      CampusSession.instance.coordinator.requireCurrent(epoch);
+      session.coordinator.requireCurrent(epoch);
       if (day(now()) != day(start) ||
           now().difference(start) >= const Duration(minutes: 5)) {
         pending = true;
@@ -238,7 +240,7 @@ class _LibraryScreenState extends State<LibraryScreen>
 
   @override
   void dispose() {
-    CampusSession.instance.unregisterCleanup(clearSession);
+    session.unregisterCleanup(clearSession);
     libraryRouteObserver.unsubscribe(this);
     generation++;
     timer?.cancel();
