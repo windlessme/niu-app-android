@@ -11,7 +11,7 @@ class AttendanceOpenFlow {
     required Future<void> Function() resume,
   }) async {
     if (busy) return;
-    final uri = attendanceQr(raw);
+    final uri = scannedAttendance(raw);
     if (uri == null) throw const FormatException('請掃描 M 園區點名 QR Code');
     busy = true;
     try {

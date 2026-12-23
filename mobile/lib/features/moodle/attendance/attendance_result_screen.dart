@@ -51,7 +51,7 @@ class AttendanceResultScreen extends StatefulWidget {
   });
   final MoodleRepository repository;
 
-  /// A link already validated by [attendanceQr].
+  /// A link already validated by [scannedAttendance].
   final Uri target;
   final VoidCallback? onExpired;
 
@@ -81,7 +81,12 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
   int? confirmWait;
   bool confirming = false;
 
+  /// A rehearsal from niu-life.app/attendance-test. It never gets a M 園區
+  /// sign-in, and says so on every step.
+  late final bool test = isAttendanceTest(widget.target);
+
   Future<Uri> _entry() async {
+    if (test) return widget.target;
     try {
       return await widget.repository.webUri(widget.target);
     } catch (_) {
@@ -92,7 +97,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
   }
 
   /// Review demo: a simulated success, never a request to M 園區.
-  bool get demo => widget.repository.isDemo;
+  bool get demo => widget.repository.isDemo && !test;
 
   @override
   void initState() {
@@ -144,9 +149,11 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
   @override
   void dispose() {
     // One report per scan, with the result the student last saw.
-    AppAnalytics.instance.event('attendance', {
-      'outcome': outcome?.name ?? 'no_answer',
-    });
+    if (!test) {
+      AppAnalytics.instance.event('attendance', {
+        'outcome': outcome?.name ?? 'no_answer',
+      });
+    }
     timeout?.cancel();
     watch?.cancel();
     controller?.stopLoading();
@@ -168,16 +175,17 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
       outcome == AttendanceOutcome.recorded ||
       outcome == AttendanceOutcome.alreadyRecorded;
 
-  bool allowed(Uri u) =>
-      u.scheme == 'https' &&
-      u.port == 443 &&
-      u.userInfo.isEmpty &&
-      const {
-        'euni.niu.edu.tw',
-        'sso.niu.edu.tw',
-        'ccsys.niu.edu.tw',
-        'ccsys1.niu.edu.tw',
-      }.contains(u.host);
+  bool allowed(Uri u) => test
+      ? isAttendanceTest(u)
+      : u.scheme == 'https' &&
+            u.port == 443 &&
+            u.userInfo.isEmpty &&
+            const {
+              'euni.niu.edu.tw',
+              'sso.niu.edu.tw',
+              'ccsys.niu.edu.tw',
+              'ccsys1.niu.edu.tw',
+            }.contains(u.host);
 
   static String _defaultMessage(AttendanceOutcome value) => switch (value) {
     AttendanceOutcome.recorded => 'M 園區已記錄這次出席。',
@@ -194,7 +202,10 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
     WebUri? url, {
     bool poll = false,
   }) async {
-    if (url == null || Uri.parse('$url').host != 'euni.niu.edu.tw') return;
+    if (url == null ||
+        attendanceAsMoodle(Uri.parse('$url')).host != 'euni.niu.edu.tw') {
+      return;
+    }
     final raw = await web.evaluateJavascript(source: attendanceInspectScript);
     if (!mounted || raw is! String) return;
     AttendanceOutcome next;
@@ -341,6 +352,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
         !shareDismissed &&
         !showWeb &&
         !demo &&
+        !test &&
         !isQuickCheckIn(widget.target);
     return Scaffold(
       appBar: AppBar(
@@ -351,7 +363,7 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
           onPressed: goHome,
         ),
         titleSpacing: NiuSpacing.xs,
-        title: const Text('點名結果'),
+        title: Text(test ? '測試點名' : '點名結果'),
         actions: [
           if (showWeb && (!onPage || nativeStep))
             TextButton(
@@ -364,77 +376,94 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
       bottomNavigationBar: showShare ? _sharePrompt(context) : null,
       body: SafeArea(
         top: false,
-        child: demo
-            ? _summary(context)
-            : FutureBuilder<Uri>(
-                future: entry,
-                builder: (context, snapshot) {
-                  if (!snapshot.hasData) return _loading(context);
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Opacity(
-                        opacity: showWeb ? 1 : 0,
-                        child: IgnorePointer(
-                          ignoring: !showWeb,
-                          child: InAppWebView(
-                            initialUrlRequest: URLRequest(
-                              url: WebUri('${snapshot.data}'),
-                            ),
-                            initialSettings: InAppWebViewSettings(
-                              useShouldOverrideUrlLoading: true,
-                              javaScriptEnabled: true,
-                              allowFileAccess: false,
-                              allowContentAccess: true,
-                              supportMultipleWindows: false,
-                              geolocationEnabled: true,
-                            ),
-                            onGeolocationPermissionsShowPrompt:
-                                schoolLocationPrompt,
-                            onWebViewCreated: (web) => controller = web,
-                            shouldOverrideUrlLoading: (_, action) async =>
-                                action.request.url != null &&
-                                    allowed(Uri.parse('${action.request.url}'))
-                                ? NavigationActionPolicy.ALLOW
-                                : NavigationActionPolicy.CANCEL,
-                            onLoadStop: inspect,
-                            onReceivedError: (_, request, failure) {
-                              if (request.isForMainFrame == true &&
-                                  mounted &&
-                                  outcome == null) {
-                                timeout?.cancel();
-                                setState(() => error = '無法連上 M 園區，請檢查網路後重新掃描。');
-                              }
-                            },
-                          ),
-                        ),
-                      ),
-                      if (!showWeb)
-                        ColoredBox(
-                          color: Theme.of(context).scaffoldBackgroundColor,
-                          child: error != null
-                              ? _result(
-                                  context,
-                                  icon: NiuIcons.warning,
-                                  tone: NiuTone.warning,
-                                  title: '無法完成點名',
-                                  message: error!,
-                                )
-                              : outcome == AttendanceOutcome.pending
-                              ? _pendingStep(context)
-                              : nativeStep
-                              ? _confirmStep(context)
-                              : outcome == null || onPage
-                              ? _loading(context, canShowWeb: true)
-                              : _summary(context),
-                        ),
-                    ],
-                  );
-                },
+        child: Column(
+          children: [
+            if (test)
+              Padding(
+                padding: NiuLayout.page(
+                  context,
+                  top: NiuSpacing.xs,
+                  bottom: NiuSpacing.xs,
+                ),
+                child: const NiuBanner(
+                  tone: NiuTone.warning,
+                  message: '這是測試，不會送到 M 園區，也不算出席。',
+                ),
               ),
+            Expanded(child: _body(context)),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _body(BuildContext context) => demo
+      ? _summary(context)
+      : FutureBuilder<Uri>(
+          future: entry,
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) return _loading(context);
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Opacity(
+                  opacity: showWeb ? 1 : 0,
+                  child: IgnorePointer(
+                    ignoring: !showWeb,
+                    child: InAppWebView(
+                      initialUrlRequest: URLRequest(
+                        url: WebUri('${snapshot.data}'),
+                      ),
+                      initialSettings: InAppWebViewSettings(
+                        useShouldOverrideUrlLoading: true,
+                        javaScriptEnabled: true,
+                        allowFileAccess: false,
+                        allowContentAccess: true,
+                        supportMultipleWindows: false,
+                        geolocationEnabled: true,
+                      ),
+                      onGeolocationPermissionsShowPrompt: schoolLocationPrompt,
+                      onWebViewCreated: (web) => controller = web,
+                      shouldOverrideUrlLoading: (_, action) async =>
+                          action.request.url != null &&
+                              allowed(Uri.parse('${action.request.url}'))
+                          ? NavigationActionPolicy.ALLOW
+                          : NavigationActionPolicy.CANCEL,
+                      onLoadStop: inspect,
+                      onReceivedError: (_, request, failure) {
+                        if (request.isForMainFrame == true &&
+                            mounted &&
+                            outcome == null) {
+                          timeout?.cancel();
+                          setState(() => error = '無法連上 M 園區，請檢查網路後重新掃描。');
+                        }
+                      },
+                    ),
+                  ),
+                ),
+                if (!showWeb)
+                  ColoredBox(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    child: error != null
+                        ? _result(
+                            context,
+                            icon: NiuIcons.warning,
+                            tone: NiuTone.warning,
+                            title: '無法完成點名',
+                            message: error!,
+                          )
+                        : outcome == AttendanceOutcome.pending
+                        ? _pendingStep(context)
+                        : nativeStep
+                        ? _confirmStep(context)
+                        : outcome == null || onPage
+                        ? _loading(context, canShowWeb: true)
+                        : _summary(context),
+                  ),
+              ],
+            );
+          },
+        );
 
   Widget _loading(BuildContext context, {bool canShowWeb = false}) => Center(
     child: SingleChildScrollView(
@@ -521,11 +550,15 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
 
   Widget _summary(BuildContext context) {
     final (icon, tone, title) = switch (outcome!) {
-      AttendanceOutcome.recorded => (NiuIcons.success, NiuTone.success, '點名成功'),
+      AttendanceOutcome.recorded => (
+        NiuIcons.success,
+        NiuTone.success,
+        test ? '測試點名成功' : '點名成功',
+      ),
       AttendanceOutcome.alreadyRecorded => (
         Icons.verified_rounded,
         NiuTone.success,
-        '已完成點名',
+        test ? '測試：已完成點名' : '已完成點名',
       ),
       AttendanceOutcome.expired => (
         NiuIcons.attendance,
@@ -638,7 +671,9 @@ class _AttendanceResultScreenState extends State<AttendanceResultScreen> {
   Widget _detailCard(BuildContext context, NiuTone tone, bool accepted) {
     final theme = Theme.of(context);
     final time = resolvedAt == null ? '—' : formatTaipeiClock(resolvedAt!);
-    final session = widget.target.queryParameters['sessid'] ?? '—';
+    final session = test
+        ? '測試'
+        : widget.target.queryParameters['sessid'] ?? '—';
     return NiuCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

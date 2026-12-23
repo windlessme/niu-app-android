@@ -74,7 +74,7 @@ class _AttendanceScannerScreenState extends State<AttendanceScannerScreen>
 
   Future<void> open(String raw) async {
     if (!active || flow.busy || warning != null) return;
-    final uri = attendanceQr(raw);
+    final uri = scannedAttendance(raw);
     if (uri == null) {
       warn('這不是 M 園區點名 QR Code');
       return;
