@@ -35,7 +35,7 @@
 - 上傳流程：`flutter build appbundle --release`（不要和 `flutter test` 同時跑：test 會改寫 `GeneratedPluginRegistrant.java`），再用 google-play-developer MCP 依序 `edits_insert` → `bundles_upload` → `tracks_update`（internal，status `completed`）→ `edits_commit`。release 名稱用 `X.Y.Z (versionCode)`，附一句 zh-TW 版本說明。
 - 正式版預設由使用者在 Play Console 推；使用者明確要求時可以用 MCP 推（2.0.0 就是），送出前先給使用者看更新說明。審查中的正式版在 API 也顯示 `completed`，不能拿來判斷已上線，以使用者說的為準。送審後到審核結束前不要再提交新的正式版。
 - 軌道現況：
-  - **正式版：1.9.6**（2026-12-24 使用者確認）；**2.0.0 (205) 已於 2026-12-24 送審**，連同新的手機截圖與主題圖片。審核結束前不要再提交新的正式版。
+  - **正式版：2.0.0 (205)**（2026-12-24 送審，2026-12-25 使用者確認審查通過）。
   - internal：**2.0.0 (205)**（2026-12-24，2.0 Beta，從 `v2` 建置）。
 - 版本說明（使用者 2026-10-05 要求）：internal 只寫**這一版**改了什麼，沒有使用者看得到的改動就寫「內部調整，功能沒有變化」；正式版寫「從上一個正式版到現在的所有改變」，由使用者貼上。**Play 每種語言上限 500 字。**
 - **下一個正式版的說明草稿**（2.0.0 之後的累計改動）：還沒有。
