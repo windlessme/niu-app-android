@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../shared/shared.dart';
-import '../tools/campus_map_data.dart';
+import '../tools/campus_map_store.dart';
 import '../tools/campus_map_screen.dart';
 import 'course_colors.dart';
 import 'schedule_models.dart';
@@ -245,7 +245,7 @@ class ScheduleWeekView extends StatelessWidget {
   Future<void> _showLesson(BuildContext context, ScheduleLesson lesson) async {
     final place = lesson.room.isEmpty
         ? null
-        : (await CampusMap.load()).locate(lesson.room);
+        : (await CampusMapStore.instance.load()).rooms.locate(lesson.room);
     if (!context.mounted) return;
     await showModalBottomSheet<void>(
       context: context,

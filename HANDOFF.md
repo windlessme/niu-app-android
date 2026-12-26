@@ -1,6 +1,6 @@
 # HANDOFF
 
-給接手的 Claude Code session。最後更新：2026-12-25。目前版本：`main` **2.0.0+205**（正式版）。
+給接手的 Claude Code session。最後更新：2026-12-26。目前版本：`main` **2.0.1+206**（internal；正式版是 2.0.0）。
 
 這份只放「現在」需要知道的事。各功能的校方系統細節在 [docs/feature-notes.md](docs/feature-notes.md)，逐版紀錄在 [docs/archive/version-history.md](docs/archive/version-history.md)，架構規則在 [docs/android-flutter-architecture.md](docs/android-flutter-architecture.md)。
 
@@ -36,9 +36,9 @@
 - 正式版預設由使用者在 Play Console 推；使用者明確要求時可以用 MCP 推（2.0.0 就是），送出前先給使用者看更新說明。審查中的正式版在 API 也顯示 `completed`，不能拿來判斷已上線，以使用者說的為準。送審後到審核結束前不要再提交新的正式版。
 - 軌道現況：
   - **正式版：2.0.0 (205)**（2026-12-24 送審，2026-12-25 使用者確認審查通過）。
-  - internal：**2.0.0 (205)**（2026-12-24，和正式版相同）。
+  - internal：**2.0.1 (206)**（2026-12-26，校園地圖自動更新）。
 - 版本說明（使用者 2026-10-05 要求）：internal 只寫**這一版**改了什麼，沒有使用者看得到的改動就寫「內部調整，功能沒有變化」；正式版寫「從上一個正式版到現在的所有改變」，由使用者貼上。**Play 每種語言上限 500 字。**
-- **下一個正式版的說明草稿**（2.0.0 之後的累計改動）：還沒有。
+- **下一個正式版的說明草稿**（2.0.0 之後的累計改動）：「・校園地圖會自動更新：新的大樓與教室資料不用等 App 改版就看得到」
 - **商店完整說明草稿**（由使用者更新）：簡短說明建議「宜大生的校園 App：課表、M 園區、成績、選課試排、教學評量，一個 App 搞定。」完整說明：
   ```
   宜大生的校園 App。課表、M 園區、成績、校園信箱、選課試排，用學校帳號登入就能全部搞定，不用再開一堆網頁。
@@ -94,7 +94,8 @@
 - 推到 `main` 時，`Publish` workflow 先驗證，全部通過才用 GitHub Pages 發布到 **https://api.niu-life.app/v1/**。DNS 是 Cloudflare 的 `api` CNAME → `niu-life.github.io`，**必須維持「僅 DNS」（灰色雲朵）**，否則 GitHub 無法續約憑證。
 - 公告推播（`Push announcements`，repo secret `FCM_SERVICE_ACCOUNT`）和學校系統監控（`School monitor`，每兩小時）都在那個 repo 跑。監控結果發布在 `/v1/status/school.json`，狀態存在 `monitor-state` 分支。**iOS 目前沒有接 FCM**，推播只有 Android 收得到。
 - App 讀 `PublicData`（`lib/core/network/public_content.dart`）：先讀 api.niu-life.app，失敗再退回舊的 GitHub raw 網址。
-- **舊版 App 還在讀舊網址**：Android 1.9.x 以前讀本 repo 的 `course-data/`、`app-content/announcements.json`；iOS 讀 `qian403/NIU-app` 的 `calendar-data/`，也讀本 repo 的 `course-data/`。本 repo 的 `Mirror shared data` workflow 每三小時從 NIU-Life/data 複製回這些路徑，順便更新 App 內建的校園地圖與校曆。**這些鏡像不要直接改**，改正本。
+- **舊版 App 還在讀舊網址**：Android 1.9.x 以前讀本 repo 的 `course-data/`、`app-content/announcements.json`；iOS 讀 `qian403/NIU-app` 的 `calendar-data/`，也讀本 repo 的 `course-data/`。本 repo 的 `Mirror shared data` workflow 每三小時從 NIU-Life/data 複製回這些路徑，順便更新 App 內建的校園地圖與校曆。校園地圖新增大樓時，要把 id 加進 `CampusMapStore.buildingIds`（測試會提醒），內建版才會包含它；已安裝的 2.0.1 以後版本會自己下載。**這些鏡像不要直接改**，改正本。
+- **校園地圖的更新**：App（2.0.1 起）啟動和開啟地圖時檢查 `campus-map/index.json`，只下載 SHA-256 不同的檔案，全部核對並解析成功才整套換上，下次開地圖時顯示（`campus_map_store.dart`）。網站由 niu-life-site 的 `Sync campus map` workflow 每三小時同步並重新部署。**改地圖格式時要讓舊版 App 仍能解析，否則舊版會停在原本的地圖。**
 - 致謝名單（`credits.json`）不搬，兩個 App 各自維護。
 
 ## 慣例
@@ -102,7 +103,7 @@
 - 回覆一律用**繁體中文**。
 - 對外窗口一致：聯絡信箱 **hi@niu-life.app**；隱私權政策 **https://niu-life.app/privacy**（三方共用，唯一來源是 niu-life-site 的 `src/content/privacy.md`；App 內「設定 → 隱私權」是摘要）；網站 https://niu-life.app/，下載連結 https://niu-life.app/download；問題回報表單 https://forms.gle/2ok6fydShrfe6PHr5。
 - 查詢類畫面不要加「以學校為準」「資料來源」這類免責文字。
-- commit 結尾要加 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`。
+- commit 結尾要加 `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`。
 - **專案 ID、服務帳戶、金鑰位置、主機位址都不寫進 repo**，只記在本機 memory。Play 審查用示範帳號的密碼也不寫進 repo，repo 只存它的 SHA-256。
 
 ## 重要決策
@@ -135,9 +136,7 @@
 
 1. **用真實帳號驗收 1.10.x**（見上一節第一點），沒問題再考慮推正式版。
 2. **請 Qian 讓 iOS 改讀 api.niu-life.app**：校曆、選課、校園地圖（iOS 的 `renguan.json` 還是舊版），並在 `qian403/NIU-app` 加校曆的鏡像 workflow，或等 iOS 新版普及後停止更新舊路徑。
-3. **網站改讀 api.niu-life.app 的校園地圖**：niu-life-site 的 `scripts/sync-campus-map.mjs` 目前從本 repo 複製。
-4. **學校系統異常提示**：`/v1/status/school.json` 已經發布，App 還沒有讀。
-5. **校園地圖遠端更新**：App 只用內建地圖，地圖改了仍要發新版。`campus-map/index.json` 有各檔的 SHA-256 可以用來判斷要下載哪些。
-6. **CI 發版**：需要把 upload key 放進 GitHub secrets，要使用者決定；目前在本機建置再用 MCP 上傳。
-7. **平板優化第二階段**：校園信箱、M 園區、請假紀錄改左右分欄；製作 7 吋與 10 吋平板商店截圖。
-8. **校園地圖內容**：繼續補大樓（產生器在 NIU-Life/data 的 `campus-map/generators/`）、指北針；之後串接校務系統的「教師／教室／班級課表查詢」，在地圖上查教室課表、標示空教室。
+3. **學校系統異常提示**：`/v1/status/school.json` 已經發布，App 還沒有讀。
+4. **CI 發版**：需要把 upload key 放進 GitHub secrets，要使用者決定；目前在本機建置再用 MCP 上傳。
+5. **平板優化第二階段**：校園信箱、M 園區、請假紀錄改左右分欄；製作 7 吋與 10 吋平板商店截圖。
+6. **校園地圖內容**：繼續補大樓（產生器在 NIU-Life/data 的 `campus-map/generators/`）、指北針；之後串接校務系統的「教師／教室／班級課表查詢」，在地圖上查教室課表、標示空教室。

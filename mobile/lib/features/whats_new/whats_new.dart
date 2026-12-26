@@ -17,6 +17,14 @@ class ReleaseNotes {
 
   /// Newest first.
   static const catalog = [
+    ReleaseNotes('2.0.1', [
+      ReleaseNote(
+        Icons.map_rounded,
+        NiuHue.green,
+        '校園地圖自動更新',
+        '有新的大樓或教室資料時，地圖會自己更新，不用等 App 改版。沒有網路時也能照常使用。',
+      ),
+    ]),
     ReleaseNotes('2.0.0', [
       ReleaseNote(
         Icons.auto_awesome_rounded,

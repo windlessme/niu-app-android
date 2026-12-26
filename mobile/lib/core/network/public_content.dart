@@ -2,7 +2,8 @@ import 'package:dio/dio.dart';
 
 import 'http_client.dart';
 
-/// Fetches public JSON (calendar, courses, announcements, credits). Never
+/// Fetches public JSON (calendar, courses, announcements, credits,
+/// campus map). Never
 /// carries school credentials; injectable so tests stay offline.
 typedef PublicContentFetch = Future<List<int>> Function(Uri url);
 
@@ -12,6 +13,7 @@ abstract final class PublicData {
   static final root = Uri.parse('https://api.niu-life.app/v1/');
   static final calendar = root.resolve('calendar/');
   static final courses = root.resolve('courses/');
+  static final campusMap = root.resolve('campus-map/');
   static final announcements = root.resolve('announcements.json');
 
   /// Where the same file lived before api.niu-life.app, still kept current

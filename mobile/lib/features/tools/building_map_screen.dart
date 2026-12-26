@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../shared/shared.dart';
 import 'campus_map_data.dart';
+import 'campus_map_store.dart';
 import 'floor_map_painter.dart';
 import 'map_controls.dart';
 
 /// One building, a floor at a time: the plan fills the screen, controls
 /// float over it, and a drawer at the bottom holds the floor's rooms.
-class BuildingMapScreen extends StatelessWidget {
+class BuildingMapScreen extends StatefulWidget {
   const BuildingMapScreen({
     super.key,
     required this.buildingId,
@@ -23,11 +24,20 @@ class BuildingMapScreen extends StatelessWidget {
   final Future<CampusMap>? map;
 
   @override
+  State<BuildingMapScreen> createState() => _BuildingMapScreenState();
+}
+
+class _BuildingMapScreenState extends State<BuildingMapScreen> {
+  /// Kept while open, so a map update can't swap the building underneath.
+  late final Future<CampusMap> map =
+      widget.map ?? CampusMapStore.instance.load().then((m) => m.rooms);
+
+  @override
   Widget build(BuildContext context) => FutureBuilder<CampusMap>(
-    future: map ?? CampusMap.load(),
+    future: map,
     builder: (context, snapshot) {
       final data = snapshot.data;
-      final building = data?.building(buildingId);
+      final building = data?.building(widget.buildingId);
       if (data == null || building == null) {
         return Scaffold(
           appBar: const NiuAppBar(title: '校園地圖'),
@@ -36,7 +46,8 @@ class BuildingMapScreen extends StatelessWidget {
               : const SizedBox.shrink(),
         );
       }
-      final found = room == null ? null : data.locate(room!);
+      final room = widget.room;
+      final found = room == null ? null : data.locate(room);
       return _BuildingView(
         map: data,
         building: building,

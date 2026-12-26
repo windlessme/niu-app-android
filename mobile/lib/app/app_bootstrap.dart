@@ -18,6 +18,7 @@ import '../features/notifications/push_topics.dart';
 import '../features/schedule/course_weeks.dart';
 import '../features/schedule/custom_courses.dart';
 import '../features/settings/credits_repository.dart';
+import '../features/tools/campus_map_store.dart';
 import 'deep_links.dart';
 
 /// Work the app starts once and keeps running: session restore, reminders
@@ -47,6 +48,7 @@ class AppBootstrap {
     CourseWeekStore.instance.addListener(_customCoursesChanged);
     _heartbeat.start();
     unawaited(_openCredits());
+    CampusMapStore.instance.refresh().ignore();
     session.restore().catchError((Object _) {});
     notifications.saveCalendarWidget().catchError((Object _) {});
     unawaited(_reportWidgets());

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../shared/shared.dart';
 import 'campus_map_data.dart';
+import 'campus_map_store.dart';
 import 'campus_overview_data.dart';
 import 'campus_overview_painter.dart';
 import 'map_controls.dart';
@@ -23,10 +24,16 @@ class CampusMapScreen extends StatefulWidget {
 class _CampusMapScreenState extends State<CampusMapScreen> {
   late final Future<(CampusOverview, CampusMap)> data = _load();
 
-  Future<(CampusOverview, CampusMap)> _load() async => (
-    await (widget.overview ?? CampusOverview.load()),
-    await (widget.map ?? CampusMap.load()),
-  );
+  Future<(CampusOverview, CampusMap)> _load() async {
+    final store = CampusMapStore.instance;
+    final result = (
+      await (widget.overview ?? store.load().then((m) => m.overview)),
+      await (widget.map ?? store.load().then((m) => m.rooms)),
+    );
+    // Newer maps show the next time this opens, not under the user's finger.
+    store.refresh().ignore();
+    return result;
+  }
 
   @override
   Widget build(BuildContext context) =>

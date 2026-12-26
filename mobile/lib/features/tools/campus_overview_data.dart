@@ -1,7 +1,4 @@
-import 'dart:convert';
 import 'dart:ui';
-
-import 'package:flutter/services.dart';
 
 /// One building outline; [plan] names its floor plans when they exist.
 class CampusBuilding {
@@ -94,18 +91,6 @@ class CampusOverview {
           ),
       ],
     );
-  }
-
-  static const asset = 'assets/campus_map/campus.json';
-  static Future<CampusOverview>? _shared;
-
-  /// Parsed once per app run.
-  static Future<CampusOverview> load([AssetBundle? bundle]) {
-    Future<CampusOverview> read() async => CampusOverview.fromJson(
-      jsonDecode(await (bundle ?? rootBundle).loadString(asset))
-          as Map<String, dynamic>,
-    );
-    return bundle == null ? _shared ??= read() : read();
   }
 
   final String attribution;

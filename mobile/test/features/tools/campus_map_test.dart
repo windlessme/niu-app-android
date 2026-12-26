@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:niu_mobile/features/tools/building_map_screen.dart';
 import 'package:niu_mobile/features/tools/campus_map_data.dart';
 import 'package:niu_mobile/features/tools/campus_map_screen.dart';
+import 'package:niu_mobile/features/tools/campus_map_store.dart';
 import 'package:niu_mobile/features/tools/campus_overview_data.dart';
 import 'package:niu_mobile/features/tools/campus_overview_painter.dart';
 import 'package:niu_mobile/features/tools/floor_map_painter.dart';
@@ -17,8 +17,9 @@ void main() {
   late CampusOverview overview;
   setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(() async {
-    map = await CampusMap.load(rootBundle);
-    overview = await CampusOverview.load(rootBundle);
+    final maps = await CampusMapStore(directory: () async => null).load();
+    map = maps.rooms;
+    overview = maps.overview;
   });
 
   test('the overview holds the campus and its buildings', () {

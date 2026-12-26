@@ -1,8 +1,5 @@
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
-
-import 'package:flutter/services.dart';
 
 /// What a space on a floor plan is; drawn and hit-tested by kind.
 enum MapSpaceKind {
@@ -318,49 +315,11 @@ class MapBuilding {
 typedef RoomLocation = ({MapBuilding building, MapFloor floor, MapSpace space});
 
 /// Buildings drawn from each floor's evacuation sign; the JSON is shared with
-/// iOS via NIU-Life/data (campus-map/) and bundled here for offline use.
+/// iOS via NIU-Life/data (campus-map/) and loaded by CampusMapStore.
 class CampusMap {
   CampusMap(this.buildings);
 
-  static const assets = [
-    'assets/campus_map/jiaose.json',
-    'assets/campus_map/gongxue.json',
-    'assets/campus_map/shixi.json',
-    'assets/campus_map/dianzi.json',
-    'assets/campus_map/shihua.json',
-    'assets/campus_map/gezhi.json',
-    'assets/campus_map/zonghe.json',
-    'assets/campus_map/tuzi.json',
-    'assets/campus_map/dongwu.json',
-    'assets/campus_map/shengzi.json',
-    'assets/campus_map/tiyu.json',
-    'assets/campus_map/xingzheng.json',
-    'assets/campus_map/jingde.json',
-    'assets/campus_map/tongshi.json',
-    'assets/campus_map/yuyan.json',
-    'assets/campus_map/huodong.json',
-    'assets/campus_map/shipin.json',
-    'assets/campus_map/renguan.json',
-  ];
-
   final List<MapBuilding> buildings;
-
-  static Future<CampusMap>? _shared;
-
-  /// Parsed once per app run.
-  static Future<CampusMap> load([AssetBundle? bundle]) {
-    Future<CampusMap> read() async {
-      final source = bundle ?? rootBundle;
-      return CampusMap([
-        for (final path in assets)
-          MapBuilding.fromJson(
-            jsonDecode(await source.loadString(path)) as Map<String, dynamic>,
-          ),
-      ]);
-    }
-
-    return bundle == null ? _shared ??= read() : read();
-  }
 
   MapBuilding? building(String id) {
     for (final b in buildings) {

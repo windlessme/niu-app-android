@@ -4,6 +4,7 @@ import 'package:niu_mobile/features/schedule/schedule_models.dart';
 import 'package:niu_mobile/features/schedule/schedule_screen.dart';
 import 'package:niu_mobile/features/schedule/schedule_week_view.dart';
 import 'package:niu_mobile/shared/shared.dart';
+import 'package:niu_mobile/features/tools/campus_map_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _rows = [
@@ -67,7 +68,10 @@ void main() {
     final single = tester.getSize(find.bySemanticsLabel(RegExp('^線性代數')));
     expect(block.height, greaterThan(single.height * 1.8));
     expect(find.bySemanticsLabel(RegExp('資料結構.*上課中')), findsOneWidget);
+    // The sheet looks the room up on the campus map, read from real files.
+    await tester.runAsync(CampusMapStore.instance.load);
     await tester.tap(find.text('英文'));
+    await tester.runAsync(CampusMapStore.instance.load);
     await tester.pumpAndSettle();
     expect(find.text('星期五・第 5 節・13:10–14:00'), findsOneWidget);
     expect(find.text('B202'), findsWidgets);
